@@ -10,7 +10,8 @@
 | 2026-12-26 | Word entry | Start with Direct typing and keep a Full or Internal preview local until the user accepts it. | agent | in force | README.md:9 |
 | 2026-12-26 | Final word | Require a distinct confirmation before submission so a pending word cannot accidentally send a message. | agent | in force | README.md:11 |
 | 2026-12-26 | Tablet layout | Use a five-row grid with upper characters on full-size iPad and compact rows when floating. | agent | in force | README.md:13 |
-| 2026-12-26 | Keyboard identity | Use the ar.binjamshid.TashkeelKitab identifier family and check the preferred language list before changing the prefix. | agent | in force | ios/README.md:5 |
+| 2026-12-26 | Keyboard identity | Use the ar.binjamshid.TashkeelKitab identifier family and check the preferred language list before changing the prefix. | agent | superseded → 2026-12-26 Keyboard removal | docs/plans/ios-keyboard-execution.md:46 |
+| 2026-12-26 | Keyboard removal | Use binjamshid.TashkeelKitab with Arabic declared in the extension and compare preferred languages before enabling, while typing and after removal. | agent | in force | ios/README.md:5 |
 
 ## Unanswered / pending
 
