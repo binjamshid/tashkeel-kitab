@@ -38,6 +38,16 @@ struct WritingView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("writing.title")
         .toolbar {
+            if source.isEditing {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        source.editor?.resignFirstResponder()
+                    } label: {
+                        Label("writing.dismiss", systemImage: "keyboard.chevron.compact.down")
+                    }
+                    .accessibilityIdentifier("tashkeel.dismiss")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     KeyboardSetupView()

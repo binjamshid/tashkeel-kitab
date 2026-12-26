@@ -94,4 +94,57 @@ final class KeyboardTypingUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
         XCTAssertFalse(key("key.text.643").exists)
     }
+
+    func testExplicitSelectionAndSplitMarkBoundary() {
+        app.buttons["fixture.select"].tap()
+        tap("candidate.full")
+        expect("· كَتَبَ ·", in: paragraph)
+        app.buttons["fixture.split"].tap()
+        expect("· بَ ·", in: paragraph)
+        XCTAssertFalse(key("candidate.full").exists)
+        XCTAssertFalse(key("candidate.internalOnly").exists)
+    }
+
+    func testHostSubmissionExcludesPendingWord() {
+        tap("mode.full")
+        typeLetters("كتب")
+        XCTAssertTrue(key("key.confirm").waitForExistence(timeout: 4))
+        app.buttons["fixture.send"].tap()
+        XCTAssertEqual(app.staticTexts["fixture.submissions"].label, "Sent 0")
+        XCTAssertTrue((paragraph.value as? String ?? "").isEmpty)
+        paragraph.tap()
+        tap("mode.full")
+        typeLetters("كتب")
+        tap("key.space")
+        typeLetters("كتب")
+        app.buttons["fixture.send"].tap()
+        XCTAssertEqual(app.staticTexts["fixture.submissions"].label, "Sent 7")
+        expect("كَتَبَ ", in: paragraph)
+    }
+
+    func testWriterPreviewUpdatesAfterEditingAndCopy() {
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let editor = app.textViews["tashkeel.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        tap("mode.literal")
+        typeLetters("كتب")
+        expect("كتب", in: editor)
+        let preview = app.staticTexts["tashkeel.preview"]
+        let expected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "كَتَبَ"), object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [expected], timeout: 5), .completed)
+        app.buttons["tashkeel.dismiss"].tap()
+        let copy = app.buttons["tashkeel.copy"]
+        XCTAssertTrue(copy.isEnabled)
+        copy.tap()
+        XCTAssertTrue(copy.label.contains("Copied"))
+        capture("Vocalized passage")
+        editor.tap()
+        tap("key.delete")
+        expect("كت", in: editor)
+        XCTAssertFalse(copy.label.contains("Copied"))
+        XCTAssertNotEqual(preview.label, "كَتَبَ")
+    }
 }

@@ -9,8 +9,14 @@
 
 "candidate.pending" = "الكلمة المعلّقة، %@";
 "candidate.form" = "الصيغة %1$@، %2$@";
-"hint.candidatePending" = "أدرج هذه الصيغة دون إضافة مسافة.";
-"hint.candidateSelection" = "طبّق هذه الصيغة على النص المحدّد.";
+"candidate.rawFallback" = "لا اقتراحات";
+"candidate.rawFallback.accessibility" = "اقتراحات التشكيل غير متاحة. ستُدرَج الكلمة المعلّقة كما كُتبت.";
+"hint.candidatePending" = "أدرج هذه الصيغة دون إضافة مسافة. اضغط مطوّلًا للمعاينة.";
+"hint.candidateSelection" = "طبّق هذه الصيغة على النص المحدّد. اضغط مطوّلًا للمعاينة.";
+"review.open" = "معاينة الصيغة";
+"review.close" = "إغلاق المعاينة";
+"review.scrollForward" = "تمرير لأسفل";
+"review.scrollBack" = "تمرير لأعلى";
 
 "key.globe" = "لوحة المفاتيح التالية";
 "key.marks" = "علامات التشكيل";

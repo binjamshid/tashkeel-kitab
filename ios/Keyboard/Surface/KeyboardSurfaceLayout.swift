@@ -43,10 +43,14 @@ struct KeyboardSurfaceLayout {
 
     let bounds: CGRect
     let stripFrame: CGRect
+    let stripStatusFrame: CGRect
     let strip: [Slot]
     let rows: [[Slot]]
 
-    init(viewport: KeyboardSurfaceViewport, strip: [KeyboardControlSpec], rows: [[KeyboardControlSpec]]) {
+    init(
+        viewport: KeyboardSurfaceViewport, strip: [KeyboardControlSpec], rows: [[KeyboardControlSpec]],
+        leadingStatusWidth: CGFloat = 0, stripDirection: UIUserInterfaceLayoutDirection = .leftToRight
+    ) {
         let outer = viewport.bounds
         let safe = viewport.safeAreaInsets
         let left = min(outer.maxX, outer.minX + safe.left)
@@ -59,7 +63,14 @@ struct KeyboardSurfaceLayout {
         let keysTop = min(bottom, max(top, viewport.pixel(top + suggestionHeight)))
         let stripFrame = CGRect(x: left, y: top, width: bounds.width, height: max(0, keysTop - top))
         self.stripFrame = stripFrame
-        self.strip = Self.slots(strip, frame: stripFrame, viewport: viewport, isStrip: true)
+        let statusWidth = min(bounds.width, max(0, viewport.pixel(leadingStatusWidth)))
+        let rtl = stripDirection == .rightToLeft
+        stripStatusFrame = CGRect(
+            x: rtl ? right - statusWidth : left, y: top, width: statusWidth, height: stripFrame.height)
+        let choicesFrame = CGRect(
+            x: rtl ? left : left + statusWidth, y: top,
+            width: bounds.width - statusWidth, height: stripFrame.height)
+        self.strip = Self.slots(strip, frame: choicesFrame, viewport: viewport, isStrip: true)
 
         let height = max(0, bottom - keysTop) / CGFloat(max(1, rows.count))
         self.rows = rows.enumerated().map { index, row in
@@ -188,23 +199,27 @@ struct KeyboardSurfacePopupLayout {
     }
 }
 
-struct KeyboardTouchOrder<ID: Hashable, Action> {
+struct KeyboardTouchOrder<Action> {
     private struct Entry {
-        let id: ID
+        let sequence: UInt64
         var isFinished = false
         var action: Action?
     }
 
     private var entries: [Entry] = []
+    private var lastSequence: UInt64 = 0
 
-    func isFirst(_ id: ID) -> Bool { entries.first?.id == id }
+    func isFirst(_ sequence: UInt64) -> Bool { entries.first?.sequence == sequence }
 
-    mutating func begin(_ id: ID) {
-        entries.append(Entry(id: id))
+    mutating func begin() -> UInt64 {
+        lastSequence += 1
+        entries.append(Entry(sequence: lastSequence))
+        return lastSequence
     }
 
-    mutating func finish(_ id: ID, action: Action?) {
-        guard let index = entries.firstIndex(where: { $0.id == id }), !entries[index].isFinished else { return }
+    mutating func finish(_ sequence: UInt64, action: Action?) {
+        guard let index = entries.firstIndex(where: { $0.sequence == sequence }),
+              !entries[index].isFinished else { return }
         entries[index].action = action
         entries[index].isFinished = true
     }

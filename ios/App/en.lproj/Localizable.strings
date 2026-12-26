@@ -1,5 +1,6 @@
 "writing.title" = "Tashkeel";
 "writing.keyboard" = "Keyboard";
+"writing.dismiss" = "Hide keyboard";
 "writing.source" = "Original text";
 "writing.placeholder" = "Type or paste Arabic text";
 "writing.editor.hint" = "Edit the original passage. Its preview appears below.";

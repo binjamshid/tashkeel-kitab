@@ -7,6 +7,7 @@ enum KeyboardInputAction {
     case backspace
     case returnKey
     case move(Int)
+    case scrub(offset: Int, finishingPendingRevision: UInt64?)
     case selectMode(VowelMode)
     case chooseCandidate(mode: VowelMode, revision: UInt64)
     case finishComposition
@@ -29,6 +30,14 @@ struct KeyboardInputToken {
     fileprivate let documentID: UUID?
     fileprivate let generation: UInt64
     fileprivate let returnGeneration: UInt64
+    fileprivate let sequence: UInt64
+    fileprivate let pendingPreview: KeyboardPendingPreview?
+}
+
+fileprivate struct KeyboardPendingPreview {
+    let editRevision: UInt64
+    let presentationRevision: UInt64
+    let text: String
 }
 
 struct KeyboardInputCandidate {
@@ -62,6 +71,9 @@ final class KeyboardInputSession {
     private var awaitingInsert: InsertEcho?
     private var literalContinuation = false
     private var revision: UInt64 = 0
+    private var pendingEditRevision: UInt64 = 0
+    private var inputSequence: UInt64 = 0
+    private var completedScrubSequence: UInt64?
     private var generation: UInt64 = 0
     private var returnGeneration: UInt64 = 0
     private var mode: VowelMode = .literal
@@ -69,9 +81,8 @@ final class KeyboardInputSession {
     private var isActive = true
     private var isHandlingInput = false
 
-    // Callbacks caused by a synchronous proxy operation can use refresh().
-    // Independently known document, text or selection changes use externalChange().
     private(set) var isPerformingProxyOperation = false
+    private var receivedProxyCallback = false
 
     init(
         proxy: any KeyboardDocumentProxy,
@@ -127,6 +138,20 @@ final class KeyboardInputSession {
     }
 
     @discardableResult
+    func proxyDidChange() -> KeyboardInputState {
+        guard isActive else { return state }
+        if isPerformingProxyOperation {
+            receivedProxyCallback = true
+            return state
+        }
+        if isHandlingInput { return externalChange() }
+        isHandlingInput = true
+        defer { isHandlingInput = false }
+        _ = observeLatest(knownChange: true)
+        return state
+    }
+
+    @discardableResult
     func refreshPrediction() -> KeyboardInputState {
         guard isActive, !isHandlingInput else { return state }
         isHandlingInput = true
@@ -146,10 +171,15 @@ final class KeyboardInputSession {
         guard isActive, !isHandlingInput else { return nil }
         refresh()
         guard let observed else { return nil }
+        inputSequence &+= 1
         return KeyboardInputToken(
             documentID: observed.documentID,
             generation: generation,
-            returnGeneration: returnGeneration
+            returnGeneration: returnGeneration,
+            sequence: inputSequence,
+            pendingPreview: pendingText.map {
+                KeyboardPendingPreview(editRevision: pendingEditRevision, presentationRevision: revision, text: $0)
+            }
         )
     }
 
@@ -180,12 +210,14 @@ final class KeyboardInputSession {
         feedback = nil
 
         switch action {
+        case let .scrub(offset, finishingRevision):
+            scrub(offset: offset, finishingPendingRevision: finishingRevision, token: token)
         case let .text(text):
-            insertPrintable(text, on: observed)
+            insertPrintable(text, on: observed, preview: token?.pendingPreview)
         case let .mark(mark):
             applyMark(mark, on: observed)
         case .space:
-            insertPrintable(" ", on: observed)
+            insertPrintable(" ", on: observed, preview: token?.pendingPreview)
         case .backspace:
             backspace()
         case .returnKey:
@@ -198,6 +230,8 @@ final class KeyboardInputSession {
         case let .move(offset):
             if pending != nil {
                 feedback = .finishPendingWord
+            } else if awaitingInsert != nil {
+                feedback = .documentChanged
             } else if offset != 0 {
                 write(.move(offset))
             }
@@ -233,36 +267,41 @@ final class KeyboardInputSession {
         observed = nil
         awaitingInsert = nil
         literalContinuation = false
+        completedScrubSequence = nil
         clearPresentation()
         self.feedback = feedback
     }
 
     private func clearPresentation() {
         // A touch captured while confirming a word cannot become a host Return.
-        if pending != nil { returnGeneration &+= 1 }
+        if pending != nil {
+            returnGeneration &+= 1
+            pendingEditRevision &+= 1
+        }
         pending = nil
         candidates.removeAll()
         revision &+= 1
     }
 
     @discardableResult
-    private func observeLatest() -> Bool {
+    private func observeLatest(knownChange: Bool = false) -> Bool {
         let readGeneration = generation
         let live = proxy.read()
         guard isActive, generation == readGeneration else { return false }
-        reconcile(live)
+        reconcile(live, knownChange: knownChange)
         return isActive && observed != nil
     }
 
-    private func reconcile(_ live: KeyboardDocumentSnapshot) {
+    private func reconcile(_ live: KeyboardDocumentSnapshot, knownChange: Bool = false) {
         guard let previous = observed else {
             observed = live
             updateCandidates()
             return
         }
-        if previous.matches(live) { return }
+        let unchanged = previous.matches(live)
+        if unchanged && !knownChange { return }
 
-        if awaitingInsert?.matches(live) == true {
+        if !unchanged, awaitingInsert?.outcome(in: live) == .observed {
             awaitingInsert = nil
         } else {
             invalidate(feedback: pending == nil ? nil : .compositionCancelled)
@@ -271,7 +310,9 @@ final class KeyboardInputSession {
         updateCandidates()
     }
 
-    private func insertPrintable(_ text: String, on snapshot: KeyboardDocumentSnapshot) {
+    private func insertPrintable(
+        _ text: String, on snapshot: KeyboardDocumentSnapshot, preview: KeyboardPendingPreview?
+    ) {
         guard let first = text.unicodeScalars.first, let last = text.unicodeScalars.last else { return }
         let scalar = KeyboardArabicEditing.singleScalar(in: text)
         if let scalar, KeyboardArabicEditing.isMark(scalar) {
@@ -300,7 +341,15 @@ final class KeyboardInputSession {
         let extendsPendingBase = first == KeyboardArabicEditing.tatweel
             || KeyboardArabicEditing.canAttachToPrevious(first)
         if let pending {
-            let word = extendsPendingBase ? pending.raw : (pendingText ?? pending.raw)
+            let word: String
+            if extendsPendingBase {
+                word = pending.raw
+            } else if let preview, preview.editRevision == pendingEditRevision {
+                word = preview.text
+            } else {
+                // Touches queued ahead of this delimiter may have edited the word.
+                word = pendingText ?? pending.raw
+            }
             write(.insert(word + text), keepLiteralContinuation: !endsAtBoundary)
         } else {
             let keepLiteral = (literalContinuation || first == KeyboardArabicEditing.tatweel)
@@ -365,6 +414,8 @@ final class KeyboardInputSession {
 
     private func save(_ word: KeyboardPendingWord) {
         if word.fits {
+            pendingEditRevision &+= 1
+            completedScrubSequence = nil
             pending = word
             updateCandidates()
         } else {
@@ -378,8 +429,7 @@ final class KeyboardInputSession {
             if word.isEmpty {
                 clearPresentation()
             } else {
-                pending = word
-                updateCandidates()
+                save(word)
             }
         } else {
             write(.delete, keepLiteralContinuation: literalContinuation)
@@ -392,6 +442,7 @@ final class KeyboardInputSession {
         if newMode == .literal, let pending {
             write(.insert(pending.raw))
         } else {
+            pendingEditRevision &+= 1
             updateCandidates()
         }
     }
@@ -513,14 +564,67 @@ final class KeyboardInputSession {
         case move(Int)
     }
 
-    private func write(_ operation: Write, keepLiteralContinuation: Bool = false) {
-        guard let anchor = observed else { return }
+    private enum WriteOutcome: Equatable {
+        case observed
+        case unconfirmed
+        case invalidated
+    }
+
+    private func scrub(offset: Int, finishingPendingRevision: UInt64?, token: KeyboardInputToken?) {
+        guard offset != 0 else { return }
+        guard observed?.documentID != nil else {
+            feedback = .contextUnavailable
+            return
+        }
+        guard awaitingInsert == nil else {
+            feedback = .documentChanged
+            return
+        }
+        if let finishingPendingRevision {
+            guard let pending else { return }
+            if let token {
+                guard let preview = token.pendingPreview,
+                      preview.presentationRevision == finishingPendingRevision,
+                      preview.editRevision == pendingEditRevision else {
+                    feedback = .finishPendingWord
+                    return
+                }
+            } else if finishingPendingRevision != revision {
+                return
+            }
+            switch write(.insert(pending.raw), requiresCompleteInsertEcho: true) {
+            case .observed:
+                completedScrubSequence = token?.sequence
+            case .unconfirmed:
+                generation &+= 1
+                feedback = .documentChanged
+                return
+            case .invalidated:
+                return
+            }
+        } else {
+            guard pending == nil else {
+                feedback = .finishPendingWord
+                return
+            }
+            if let token, token.pendingPreview != nil, token.sequence != completedScrubSequence {
+                return
+            }
+        }
+        write(.move(offset))
+    }
+
+    @discardableResult
+    private func write(
+        _ operation: Write, keepLiteralContinuation: Bool = false, requiresCompleteInsertEcho: Bool = false
+    ) -> WriteOutcome {
+        guard let anchor = observed else { return .invalidated }
         let writeGeneration = generation
         let live = proxy.read()
-        guard isActive, generation == writeGeneration else { return }
+        guard isActive, generation == writeGeneration else { return .invalidated }
         guard anchor.matches(live) else {
             reconcile(live)
-            return
+            return .invalidated
         }
 
         // A delivery attempt consumes the preview even if the host ignores it.
@@ -528,69 +632,153 @@ final class KeyboardInputSession {
         literalContinuation = keepLiteralContinuation
         awaitingInsert = nil
         var echo: InsertEcho?
+        receivedProxyCallback = false
         isPerformingProxyOperation = true
         switch operation {
         case let .insert(text):
+            completedScrubSequence = nil
             echo = InsertEcho(anchor: anchor, text: text)
             proxy.insertText(text)
         case .delete:
+            completedScrubSequence = nil
             proxy.deleteBackward()
         case let .move(offset):
             proxy.adjustTextPosition(byCharacterOffset: offset)
         }
         isPerformingProxyOperation = false
 
-        guard isActive else { return }
+        guard isActive else { return .invalidated }
         let readGeneration = generation
         let reply = proxy.read()
-        guard isActive, generation == readGeneration else { return }
+        guard isActive, generation == readGeneration else { return .invalidated }
         if generation != writeGeneration {
             reconcile(reply)
-            return
+            return .invalidated
         }
 
-        if anchor.documentID != reply.documentID || anchor.traits != reply.traits {
-            reconcile(reply)
-            return
-        }
         let replyIsUnchanged = anchor.matches(reply)
+        let outcome: WriteOutcome
         if let echo {
-            let matchesEcho = echo.matches(reply)
-            if replyIsUnchanged || matchesEcho == nil {
+            outcome = replyIsUnchanged
+                ? .unconfirmed
+                : echo.outcome(in: reply, requiresCompleteText: requiresCompleteInsertEcho)
+            if outcome == .unconfirmed {
                 awaitingInsert = echo
-            } else if matchesEcho == false {
-                invalidate(feedback: .documentChanged)
             }
+        } else {
+            let matchesEdit = anchor.documentID == reply.documentID && anchor.traits == reply.traits
+                && (!replyIsUnchanged || !receivedProxyCallback)
+                && matchesDeleteOrMove(operation, from: anchor, to: reply)
+            outcome = matchesEdit ? .observed : .invalidated
+        }
+        if outcome == .invalidated {
+            invalidate(feedback: .documentChanged)
         }
         observed = reply
         if !replyIsUnchanged { updateCandidates() }
+        if outcome == .invalidated { feedback = .documentChanged }
+        return outcome
+    }
+
+    private func matchesDeleteOrMove(
+        _ operation: Write, from anchor: KeyboardDocumentSnapshot, to reply: KeyboardDocumentSnapshot
+    ) -> Bool {
+        guard !reply.selection.exists else { return false }
+        switch operation {
+        case .insert:
+            return false
+        case .delete:
+            guard keyboardTextEquals(anchor.after, reply.after),
+                  anchor.afterWasTruncated == reply.afterWasTruncated else { return false }
+            let replyHasVisibleText = reply.before?.isEmpty == false || reply.after?.isEmpty == false
+            guard reply.hasText == replyHasVisibleText else { return false }
+            if anchor.selection.exists {
+                return keyboardTextEquals(anchor.before, reply.before)
+                    && anchor.beforeWasTruncated == reply.beforeWasTruncated
+            }
+            guard let before = anchor.before else { return !anchor.hasText && anchor.matches(reply) }
+            return Self.matchesResizedContext(
+                reply.before, expected: String(before.dropLast()), previous: before,
+                fromEnd: true, growing: false, wasTruncated: anchor.beforeWasTruncated
+            )
+        case let .move(offset):
+            guard !anchor.selection.exists, anchor.hasText == reply.hasText else { return false }
+            let before = anchor.before ?? ""
+            let after = anchor.after ?? ""
+            let towardStart = offset < 0
+            let source = towardStart ? before : after
+            let count = Int(min(offset.magnitude, UInt(source.count)))
+            if count == 0 {
+                // A missing edge alone cannot establish that a requested step was a no-op.
+                let edge = towardStart ? anchor.before : anchor.after
+                return (edge != nil || !anchor.hasText) && anchor.matches(reply)
+            }
+            let left = towardStart ? String(before.dropLast(count)) : before + String(after.prefix(count))
+            let right = towardStart ? String(before.suffix(count)) + after : String(after.dropFirst(count))
+            return Self.matchesResizedContext(
+                reply.before, expected: left, previous: before, fromEnd: true,
+                growing: !towardStart, wasTruncated: anchor.beforeWasTruncated
+            ) && Self.matchesResizedContext(
+                reply.after, expected: right, previous: after, fromEnd: false,
+                growing: towardStart, wasTruncated: anchor.afterWasTruncated
+            )
+        }
+    }
+
+    private static func matchesResizedContext(
+        _ reply: String?, expected: String, previous: String, fromEnd: Bool, growing: Bool, wasTruncated: Bool
+    ) -> Bool {
+        guard let reply else { return expected.isEmpty && !wasTruncated }
+        let projected = KeyboardContextWindow(expected, fromEnd: fromEnd).text
+        if keyboardTextEquals(projected, reply) { return !reply.isEmpty || !wasTruncated }
+        guard wasTruncated || sameWindowSize(previous, reply) else { return false }
+        let shorter = growing ? reply : projected
+        let longer = growing ? expected : reply
+        return !shorter.isEmpty && matchesEdge(shorter, in: longer, fromEnd: fromEnd)
+    }
+
+    nonisolated private static func sameWindowSize(_ previous: String, _ current: String) -> Bool {
+        previous.count == current.count || previous.utf16.count == current.utf16.count
+    }
+
+    nonisolated private static func matchesEdge(_ edge: String, in text: String, fromEnd: Bool) -> Bool {
+        let count = edge.utf8.count
+        return fromEnd
+            ? text.utf8.suffix(count).elementsEqual(edge.utf8)
+            : text.utf8.prefix(count).elementsEqual(edge.utf8)
     }
 
     private struct InsertEcho {
         let anchor: KeyboardDocumentSnapshot
-        let tail: String
-        let expectedBefore: String?
+        let text: String
 
-        init(anchor: KeyboardDocumentSnapshot, text: String) {
-            self.anchor = anchor
-            let inserted = KeyboardContextWindow(text, fromEnd: true)
-            tail = inserted.text
-            if !inserted.truncated, !anchor.beforeWasTruncated, let before = anchor.before {
-                expectedBefore = KeyboardContextWindow(before + text, fromEnd: true).text
-            } else {
-                expectedBefore = nil
-            }
-        }
-
-        // nil represents an echo that the available context cannot establish.
-        func matches(_ current: KeyboardDocumentSnapshot) -> Bool? {
+        func outcome(in current: KeyboardDocumentSnapshot, requiresCompleteText: Bool = false) -> WriteOutcome {
             guard anchor.documentID == current.documentID, anchor.traits == current.traits,
-                  !current.selection.exists, current.hasText else { return false }
-            if let after = anchor.after, let currentAfter = current.after,
-               !keyboardTextEquals(after, currentAfter) { return false }
-            guard let before = current.before, !tail.isEmpty else { return nil }
-            if let expectedBefore { return keyboardTextEquals(before, expectedBefore) }
-            return before.utf8.suffix(tail.utf8.count).elementsEqual(tail.utf8)
+                  !current.selection.exists, current.hasText,
+                  anchor.afterWasTruncated == current.afterWasTruncated,
+                  keyboardTextEquals(anchor.after, current.after) else { return .invalidated }
+            guard let currentBefore = current.before, !currentBefore.isEmpty,
+                  let before = anchor.before ?? (anchor.hasText ? nil : "") else { return .unconfirmed }
+            let expected = before + text
+            let projected = KeyboardContextWindow(expected, fromEnd: true).text
+            if keyboardTextEquals(currentBefore, projected) {
+                if requiresCompleteText && !KeyboardInputSession.matchesEdge(text, in: currentBefore, fromEnd: true) {
+                    return .unconfirmed
+                }
+                return .observed
+            }
+            guard currentBefore.utf8.count < expected.utf8.count,
+                  KeyboardInputSession.matchesEdge(currentBefore, in: expected, fromEnd: true) else {
+                return .invalidated
+            }
+
+            // A shorter rolling window must show the insertion and unchanged context.
+            let overlap = String(decoding: currentBefore.utf8.dropLast(text.utf8.count), as: UTF8.self)
+            guard !overlap.isEmpty,
+                  anchor.beforeWasTruncated || current.beforeWasTruncated
+                    || KeyboardInputSession.sameWindowSize(before, currentBefore)
+            else { return .unconfirmed }
+            return .observed
         }
     }
 }

@@ -11,6 +11,7 @@ struct PassageSnapshot {
 @MainActor
 final class PassageSource: ObservableObject {
     @Published private(set) var snapshot = PassageSnapshot(revision: 0, text: "", hasMarkedText: false)
+    @Published var isEditing = false
     weak var editor: UITextView?
 
     func observe(_ view: UITextView) {
@@ -74,6 +75,10 @@ struct PassageEditor: UIViewRepresentable {
             self.source = source
         }
 
+        func textViewDidBeginEditing(_ textView: UITextView) {
+            source.isEditing = true
+        }
+
         func textViewDidChange(_ textView: UITextView) {
             source.observe(textView)
         }
@@ -83,6 +88,7 @@ struct PassageEditor: UIViewRepresentable {
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
+            source.isEditing = false
             source.observe(textView)
         }
     }

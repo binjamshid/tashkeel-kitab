@@ -23,6 +23,11 @@ struct KeyboardSurfaceSnapshot {
     var revision: UInt64 = 0
     var hasPendingWord = false
     var candidates: [KeyboardSurfaceCandidate] = []
+
+    var isUsingRawFallback: Bool {
+        // A successful composition includes the preferred mode, even if its text equals the raw input.
+        hasPendingWord && mode != .literal && candidates.count == 1 && candidates.first?.mode == .literal
+    }
 }
 
 struct KeyboardSurfaceTraits {

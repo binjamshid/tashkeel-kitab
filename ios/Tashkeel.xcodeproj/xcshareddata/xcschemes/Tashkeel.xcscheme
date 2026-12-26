@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D4AD0EE48C4068BDCE5B7F5BDC80E007"
+               BlueprintIdentifier = "B16AB85E678799E673A111ECB9D60073"
                BuildableName = "TashkeelTests.xctest"
                BlueprintName = "TashkeelTests"
                ReferencedContainer = "container:Tashkeel.xcodeproj">
@@ -69,7 +69,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D4AD0EE48C4068BDCE5B7F5BDC80E007"
+               BlueprintIdentifier = "B16AB85E678799E673A111ECB9D60073"
                BuildableName = "TashkeelTests.xctest"
                BlueprintName = "TashkeelTests"
                ReferencedContainer = "container:Tashkeel.xcodeproj">

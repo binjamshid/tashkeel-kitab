@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import plistlib
+import re
 import subprocess
 from pathlib import Path
 
@@ -27,6 +28,35 @@ def contents(file: Path) -> str:
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def check_signing(bundle: Path, expect_signed: bool) -> None:
+    result = subprocess.run(["codesign", "--display", str(bundle)], capture_output=True)
+    if result.returncode:
+        require(b"code object is not signed at all" in result.stderr, f"unknown signature state for {bundle.name}")
+        require(not expect_signed, f"unexpected unsigned product {bundle.name}")
+        require(not (bundle / "embedded.mobileprovision").exists(), "profile inside unsigned product")
+        print(f"{bundle.name}  unsigned")
+        return
+    require(expect_signed, f"unexpected signature on {bundle.name}")
+    subprocess.run(["codesign", "--verify", "--strict", str(bundle)], check=True)
+    raw = subprocess.check_output(["codesign", "--display", "--entitlements", "-", "--xml", str(bundle)],
+                                  stderr=subprocess.DEVNULL)
+    entitlements = plistlib.loads(raw) if raw else {}
+    expected = {"application-identifier", "com.apple.developer.team-identifier",
+                "keychain-access-groups", "get-task-allow", "beta-reports-active"}
+    require(not (set(entitlements) - expected), f"unrequested entitlement on {bundle.name}")
+    require(entitlements.get("application-identifier", "").endswith("." + read_plist(
+        bundle / "Info.plist")["CFBundleIdentifier"]), "missing or mismatched signing identifier")
+    print(f"{bundle.name}  signed and checked")
+
+
+def check_symbols(executable: Path, symbols: Path) -> None:
+    def uuids(path: Path) -> set[tuple[str, str]]:
+        output = subprocess.check_output(["xcrun", "dwarfdump", "--uuid", str(path)], text=True)
+        return set(re.findall(r"UUID: ([0-9a-fA-F-]{36}) \(([^)]+)\)", output))
+    binary = uuids(executable)
+    require(bool(binary) and binary == uuids(symbols), f"symbol UUID mismatch for {executable.name}")
+
+
 def check_product(bundle: Path, identifier: str, kind: str) -> dict:
     info = read_plist(bundle / "Info.plist")
     require(info["CFBundleIdentifier"] == identifier, f"unexpected target {identifier}")
@@ -39,9 +69,10 @@ def check_product(bundle: Path, identifier: str, kind: str) -> dict:
     require(arch == ["arm64"], f"unexpected device slices {arch}")
     require(contents(bundle / "TashkeelKitab.ttf") == FONT_HASH, "wrong bundled font")
     require(contents(bundle / "LICENSE.txt") == contents(ROOT / "LICENSE"), "MIT notice drift")
-    for name in ("OFL.txt", "PrivacyInfo.xcprivacy"):
-        require(contents(bundle / name) == contents(ROOT / "ios" / "Resources" / name), f"{name} drift")
+    resources = ROOT / "ios" / "Resources"
+    require(contents(bundle / "OFL.txt") == contents(resources / "OFL.txt"), "OFL notice drift")
     manifest = read_plist(bundle / "PrivacyInfo.xcprivacy")
+    require(manifest == read_plist(resources / "PrivacyInfo.xcprivacy"), "manifest drift")
     require(manifest["NSPrivacyTracking"] is False and not manifest["NSPrivacyCollectedDataTypes"],
             "unexpected data collection")
     for language in ("ar", "en"):
@@ -59,7 +90,9 @@ def check_product(bundle: Path, identifier: str, kind: str) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    archive = parser.parse_args().archive
+    parser.add_argument("--signed", action="store_true", help="Expect and verify provisioning signatures")
+    args = parser.parse_args()
+    archive = args.archive
     products = archive / "Products" / "Applications"
     apps = list(products.glob("*.app"))
     require(len(apps) == 1, "expected exactly one archived application")
@@ -85,6 +118,8 @@ def main() -> None:
     for product in (app, extension):
         dsym = archive / "dSYMs" / (product.name + ".dSYM")
         require(dsym.is_dir(), f"missing {product.name} archive symbols")
+        check_symbols(product / read_plist(product / "Info.plist")["CFBundleExecutable"], dsym)
+        check_signing(product, expect_signed=args.signed)
     print("Verified device products, localization, symbols, original font, notices and keyboard access.")
 
 

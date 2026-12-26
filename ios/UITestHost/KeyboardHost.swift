@@ -68,6 +68,12 @@ struct KeyboardHost: UIViewControllerRepresentable {
                 self?.line.text = ""
                 self?.result.text = "0"
             })
+            actions.addArrangedSubview(button("Send") { [weak self] in
+                guard let self else { return }
+                let count = self.paragraph.text.utf16.count
+                self.view.endEditing(true)
+                self.result.text = "Sent \(count)"
+            })
             actions.heightAnchor.constraint(equalToConstant: 44).isActive = true
             stack.addArrangedSubview(actions)
             result.text = "0"

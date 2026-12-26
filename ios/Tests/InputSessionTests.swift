@@ -790,6 +790,328 @@ final class InputSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testDelegateCallbacksReconcileExpectedDeleteButCancelUnexpectedRepeats() async {
+        for transition in ["expected", "selection", "caret", "identity"] {
+            let host = InputFakeDocument(before: "ابت", after: "ثج")
+            let session = makeSession(host)
+            let held = session.beginInput()
+            let generation = session.state.generation
+            host.onWrite = { [weak host, weak session] in
+                guard let host, let session else { return }
+                if host.writes.count == 1 {
+                    switch transition {
+                    case "selection":
+                        host.selectedText = host.before
+                        host.before = ""
+                    case "caret":
+                        host.before = "ا"
+                        host.after = "بثج"
+                    case "identity":
+                        host.documentID = UUID()
+                    default:
+                        break
+                    }
+                }
+                XCTAssertTrue(session.isPerformingProxyOperation)
+                session.proxyDidChange()
+                session.proxyDidChange()
+            }
+
+            session.perform(.backspace, token: held)
+            session.perform(.backspace, token: held)
+            if transition == "expected" {
+                XCTAssertEqual(session.state.generation, generation)
+                XCTAssertEqual(host.writes, [.delete, .delete])
+                XCTAssertEqual(host.before, "ا")
+            } else {
+                XCTAssertNotEqual(session.state.generation, generation, transition)
+                XCTAssertEqual(host.writes, [.delete], transition)
+            }
+            if transition == "selection" { XCTAssertEqual(host.selectedText, "اب") }
+        }
+    }
+
+    @MainActor
+    func testDelegateCallbacksReconcileExpectedScrubButCancelUnexpectedSteps() async {
+        for transition in ["expected", "selection", "caret", "identity"] {
+            let host = InputFakeDocument(before: "ابتث", after: "ج")
+            let session = makeSession(host)
+            let held = session.beginInput()
+            let generation = session.state.generation
+            host.onWrite = { [weak host, weak session] in
+                guard let host, let session else { return }
+                if host.writes.count == 1 {
+                    switch transition {
+                    case "selection":
+                        host.selectedText = "ث"
+                        host.after = "ج"
+                    case "caret":
+                        host.before = "ا"
+                        host.after = "بتثج"
+                    case "identity":
+                        host.documentID = UUID()
+                    default:
+                        break
+                    }
+                }
+                session.proxyDidChange()
+            }
+
+            session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: held)
+            session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: held)
+            XCTAssertEqual(host.writes, transition == "expected" ? [.move(-1), .move(-1)] : [.move(-1)])
+            XCTAssertEqual(session.state.generation == generation, transition == "expected")
+        }
+    }
+
+    @MainActor
+    func testDelegateCallbackOutsideWriteCancelsHeldActionsEvenWithIdenticalAnchors() async {
+        let host = InputFakeDocument(before: " ")
+        let session = makeSession(host)
+        session.perform(.selectMode(.full))
+        let pending = session.perform(.text("ك"))
+        let held = session.beginInput()
+        XCTAssertEqual(session.refresh().revision, pending.revision)
+
+        session.proxyDidChange()
+        session.perform(.scrub(offset: -1, finishingPendingRevision: pending.revision), token: held)
+        session.perform(.backspace, token: held)
+        XCTAssertTrue(host.writes.isEmpty)
+        XCTAssertFalse(session.state.hasPendingWord)
+    }
+
+    @MainActor
+    func testScrubMovesOnlyAfterThePendingInsertionIsObservedAtItsAnchor() async {
+        for behavior in [
+            InputFakeDocument.Behavior.echoing, .ignoring, .delayed, .normalizing
+        ] {
+            let host = InputFakeDocument(before: "ب ", after: " ،", behavior: behavior)
+            let session = makeSession(host)
+            session.perform(.selectMode(.full))
+            session.perform(.text("ك"))
+            session.perform(.mark("\u{0651}"))
+            let pending = session.perform(.mark("\u{064e}"))
+            let held = session.beginInput()
+            let otherTouch = session.beginInput()
+            host.onWrite = { [weak session] in _ = session?.proxyDidChange() }
+
+            let scrub = session.perform(.scrub(offset: -1, finishingPendingRevision: pending.revision), token: held)
+            XCTAssertFalse(scrub.hasPendingWord)
+            let insertion = InputFakeDocument.Write.insertion("ك\u{0651}\u{064e}")
+            if behavior == .echoing {
+                XCTAssertEqual(host.writes, [insertion, .move(-1)])
+                XCTAssertEqual(scrub.generation, pending.generation)
+                session.perform(.scrub(offset: 1, finishingPendingRevision: nil), token: otherTouch)
+                XCTAssertEqual(host.writes, [insertion, .move(-1)])
+                session.perform(.scrub(offset: 1, finishingPendingRevision: nil), token: held)
+                XCTAssertEqual(host.writes, [insertion, .move(-1), .move(1)])
+            } else {
+                XCTAssertEqual(scrub.feedback, .documentChanged)
+                XCTAssertNotEqual(scrub.generation, pending.generation)
+                if behavior == .delayed {
+                    host.deliverDelayedWrites()
+                    session.proxyDidChange()
+                }
+                session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: held)
+                XCTAssertEqual(host.writes, [insertion])
+            }
+        }
+    }
+
+    @MainActor
+    func testRedirectedPendingScrubNeverMovesEitherField() async {
+        for redirect in ["different field", "same field caret", "same field selection"] {
+            let host = InputFakeDocument(before: "ب ", after: " ،")
+            let session = makeSession(host)
+            session.perform(.selectMode(.full))
+            let pending = session.perform(.text("ك"))
+            let held = session.beginInput()
+            host.onWrite = { [weak host, weak session] in
+                guard let host, let session else { return }
+                switch redirect {
+                case "different field":
+                    host.documentID = UUID()
+                case "same field caret":
+                    host.before = "ب "
+                    host.after = "ك ،"
+                default:
+                    host.selectedText = "ك"
+                    host.before = "ب "
+                }
+                session.proxyDidChange()
+            }
+
+            session.perform(.scrub(offset: -1, finishingPendingRevision: pending.revision), token: held)
+            session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: held)
+            XCTAssertEqual(host.writes, [.insertion("ك")], redirect)
+            XCTAssertNotEqual(session.state.generation, pending.generation, redirect)
+        }
+    }
+
+    @MainActor
+    func testRollingHostKeepsOverlappingLettersAndExactManualMarks() async {
+        for limit in [2, 3, 5, 11] {
+            let prefix = String(repeating: "س", count: limit) + "ابج"
+            let host = InputFakeDocument(before: prefix, after: " ،")
+            host.beforeCharacterLimit = limit
+            let session = makeSession(host)
+            let first = session.beginInput()
+            let second = session.beginInput()
+            let mark = session.beginInput()
+            let last = session.beginInput()
+            let generation = session.state.generation
+            host.onWrite = { [weak session] in _ = session?.proxyDidChange() }
+
+            session.perform(.text("د"), token: first)
+            session.perform(.text("ر"), token: second)
+            session.perform(.mark("\u{064e}"), token: mark)
+            session.perform(.text("ز"), token: last)
+
+            XCTAssertEqual(host.writes, [.insertion("د"), .insertion("ر"), .insertion("\u{064e}"), .insertion("ز")])
+            assertBytes(host.before, prefix + "درَز")
+            XCTAssertEqual(session.state.generation, generation)
+            XCTAssertNil(session.state.feedback)
+        }
+    }
+
+    @MainActor
+    func testRollingHostWithoutUnchangedOverlapCannotAuthorizeScrub() async {
+        let host = InputFakeDocument(before: "ب ", after: " ،")
+        host.beforeCharacterLimit = 1
+        let session = makeSession(host)
+        session.perform(.selectMode(.full))
+        let pending = session.perform(.text("ك"))
+        let touch = session.beginInput()
+        let result = session.perform(.scrub(offset: -1, finishingPendingRevision: pending.revision), token: touch)
+        XCTAssertEqual(result.feedback, .documentChanged)
+        XCTAssertEqual(host.writes, [.insertion("ك")])
+    }
+
+    @MainActor
+    func testTruncatedEchoCannotAuthorizeScrubbingPastAPendingWord() async throws {
+        let host = InputFakeDocument(before: "ب ", after: " ،")
+        let session = makeSession(host)
+        session.perform(.selectMode(.full))
+        for _ in 0..<32 {
+            session.perform(.text("ل"))
+            session.perform(.mark("\u{0651}"))
+            session.perform(.mark("\u{064e}"))
+            session.perform(.mark("\u{0670}"))
+        }
+        let pending = session.state
+        let touch = session.beginInput()
+        let raw = try XCTUnwrap(pending.pendingRawText)
+        XCTAssertEqual(raw.utf16.count, 128)
+        let result = session.perform(.scrub(offset: -1, finishingPendingRevision: pending.revision), token: touch)
+        XCTAssertEqual(result.feedback, .documentChanged)
+        XCTAssertEqual(host.writes, [.insertion(raw)])
+    }
+
+    @MainActor
+    func testDelimitersFreezeTheTouchDownPreviewAcrossEngineAvailabilityChanges() async {
+        for startedReady in [false, true] {
+            for (action, delimiter) in [
+                (KeyboardInputAction.space, " "), (.text("،"), "،"), (.text("١"), "١")
+            ] {
+                let host = InputFakeDocument()
+                var ready = startedReady
+                let session = KeyboardInputSession(proxy: host, predictionAvailable: { ready }, predict: syntheticPrediction)
+                session.perform(.selectMode(.full))
+                for letter in "كتب" { session.perform(.text(String(letter))) }
+                let shown = startedReady ? "كَتَبَ" : "كتب"
+                XCTAssertEqual(session.state.pendingText, shown)
+                let touch = session.beginInput()
+                let beforeRefresh = session.state.revision
+
+                ready.toggle()
+                XCTAssertNotEqual(session.refreshPrediction().revision, beforeRefresh)
+                session.perform(action, token: touch)
+                XCTAssertEqual(host.writes, [.insertion(shown + delimiter)])
+            }
+        }
+    }
+
+    @MainActor
+    func testEarlierQueuedLetterIsIncludedWhenDelimiterTouchSnapshotHasAnOlderWord() async {
+        let host = InputFakeDocument()
+        var ready = false
+        let session = KeyboardInputSession(proxy: host, predictionAvailable: { ready }, predict: syntheticPrediction)
+        session.perform(.selectMode(.full))
+        session.perform(.text("ك"))
+        let earlierLetter = session.beginInput()
+        let delimiter = session.beginInput()
+        ready = true
+        session.refreshPrediction()
+        session.perform(.text("ت"), token: earlierLetter)
+        session.perform(.space, token: delimiter)
+        XCTAssertEqual(host.writes, [.insertion("كَتَ ")])
+    }
+
+    @MainActor
+    func testScrubAcceptsTheSameRawRevisionAcrossPredictionRefreshButRejectsQueuedEdits() async {
+        let host = InputFakeDocument(before: "ب ")
+        var ready = false
+        let session = KeyboardInputSession(proxy: host, predictionAvailable: { ready }, predict: syntheticPrediction)
+        session.perform(.selectMode(.full))
+        let pending = session.perform(.text("ك"))
+        let earlierLetter = session.beginInput()
+        let originalTouch = session.beginInput()
+        ready = true
+        let readyPreview = session.refreshPrediction()
+        let readyTouch = session.beginInput()
+        session.perform(.text("ت"), token: earlierLetter)
+        session.perform(.scrub(offset: -1, finishingPendingRevision: readyPreview.revision), token: readyTouch)
+        XCTAssertTrue(host.writes.isEmpty)
+        XCTAssertEqual(session.state.pendingRawText, "كت")
+
+        session.perform(.backspace)
+        session.perform(.scrub(offset: -1, finishingPendingRevision: pending.revision), token: originalTouch)
+        XCTAssertTrue(host.writes.isEmpty, "Undo restored the bytes, but not the old editing revision.")
+        let current = session.state
+        let currentTouch = session.beginInput()
+        ready = false
+        session.refreshPrediction()
+        session.perform(.scrub(offset: -1, finishingPendingRevision: current.revision), token: currentTouch)
+        XCTAssertEqual(host.writes, [.insertion("ك"), .move(-1)])
+    }
+
+    @MainActor
+    func testSelectionRequiresCompleteGraphemesAtBothContextEdges() async {
+        for (before, selected, after) in [
+            ("\r", "\nكتب", ""),
+            ("", "كتب\r", "\n"),
+            ("🇦", "🇧 كتب", ""),
+            ("", "كتب 🇦", "🇧"),
+            ("✈", "\u{fe0f} كتب", ""),
+            ("", "كتب ✈", "\u{fe0f}"),
+            (String(repeating: "🇦", count: 60), "🇧 كتب", "")
+        ] {
+            let host = InputFakeDocument(before: before, after: after, selectedText: selected)
+            let session = makeSession(host)
+            let state = session.refresh()
+            XCTAssertEqual(state.feedback, .contextUnavailable)
+            XCTAssertTrue(state.candidates.isEmpty)
+            session.perform(.chooseCandidate(mode: .full, revision: state.revision))
+            XCTAssertTrue(host.writes.isEmpty)
+        }
+
+        for (before, selected, after, predicted) in [
+            ("", "\r\nكتب", "", "\r\nكَتَبَ"),
+            ("", "كتب\r\n", "", "كَتَبَ\r\n"),
+            ("🇦🇧", "🇨🇩 كتب", "", "🇨🇩 كَتَبَ"),
+            ("", "كتب 🇦🇧", "🇨🇩", "كَتَبَ 🇦🇧"),
+            ("✈️ ", "كتب", " ✈️", "كَتَبَ")
+        ] {
+            let host = InputFakeDocument(before: before, after: after, selectedText: selected)
+            let session = makeSession(host)
+            let state = session.refresh()
+            XCTAssertEqual(state.candidates.first?.text, predicted)
+            session.perform(.chooseCandidate(mode: .full, revision: state.revision))
+            XCTAssertEqual(host.writes, [.insertion(predicted)])
+        }
+    }
+
+    @MainActor
     private func makeSession(
         _ host: InputFakeDocument,
         predict: @escaping (String) -> VocalizedForms? = syntheticPrediction
@@ -828,6 +1150,7 @@ private final class InputFakeDocument: KeyboardDocumentProxy {
     var before: String?
     var after: String?
     var selectedText: String?
+    var beforeCharacterLimit: Int?
     var hasTextOverride: Bool?
     var traits = KeyboardInputTraits()
     var onRead: (() -> Void)?
@@ -854,10 +1177,11 @@ private final class InputFakeDocument: KeyboardDocumentProxy {
         readCount += 1
         onRead?()
         let hasText = [before, selectedText, after].compactMap { $0 }.contains { !$0.isEmpty }
+        let visibleBefore = beforeCharacterLimit.flatMap { limit in before.map { String($0.suffix(limit)) } } ?? before
         return KeyboardDocumentSnapshot(
             documentID: documentID,
             hasText: hasTextOverride ?? hasText,
-            before: before,
+            before: visibleBefore,
             after: after,
             selectedText: selectedText,
             traits: traits

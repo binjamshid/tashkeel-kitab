@@ -9,8 +9,14 @@
 
 "candidate.pending" = "Pending word, %@";
 "candidate.form" = "%1$@ form, %2$@";
-"hint.candidatePending" = "Enter this form without adding a space.";
-"hint.candidateSelection" = "Apply this form to the selected text.";
+"candidate.rawFallback" = "No suggestions";
+"candidate.rawFallback.accessibility" = "Vowel suggestions unavailable. The pending word will be entered as typed.";
+"hint.candidatePending" = "Enter this form without adding a space. Hold to preview.";
+"hint.candidateSelection" = "Apply this form to the selected text. Hold to preview.";
+"review.open" = "Preview form";
+"review.close" = "Close preview";
+"review.scrollForward" = "Scroll down";
+"review.scrollBack" = "Scroll up";
 
 "key.globe" = "Next keyboard";
 "key.marks" = "Vowel marks";

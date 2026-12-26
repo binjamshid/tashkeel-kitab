@@ -121,7 +121,8 @@ enum KeyboardArabicEditing {
         guard let before = snapshot.before, let after = snapshot.after,
               !before.isEmpty || !snapshot.beforeWasTruncated,
               !after.isEmpty || !snapshot.afterWasTruncated,
-              let first = source.unicodeScalars.first, let last = source.unicodeScalars.last else {
+              let first = source.unicodeScalars.first, let last = source.unicodeScalars.last,
+              hasSelectionGraphemeBoundaries(before: before, source: source, after: after) else {
             return false
         }
 
@@ -143,6 +144,15 @@ enum KeyboardArabicEditing {
             }
         }
         return hasArabicLetter
+    }
+
+    private static func hasSelectionGraphemeBoundaries(before: String, source: String, after: String) -> Bool {
+        // The snapshot already bounds both contexts and the selected text.
+        let joined = before + source + after
+        let selectionStart = joined.utf8.index(joined.utf8.startIndex, offsetBy: before.utf8.count)
+        let selectionEnd = joined.utf8.index(selectionStart, offsetBy: source.utf8.count)
+        return joined.indices.contains(selectionStart)
+            && (selectionEnd == joined.endIndex || joined.indices.contains(selectionEnd))
     }
 
     static func validSelectionForm(_ form: String, source: String) -> Bool {

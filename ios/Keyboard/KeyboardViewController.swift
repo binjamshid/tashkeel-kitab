@@ -45,10 +45,10 @@ private final class UIKitDocument: KeyboardDocumentProxy {
 final class KeyboardViewController: UIInputViewController {
     private let surface = KeyboardSurfaceView()
     private var engine: TashkeelEngine?
+    private var loadFailed = false
     private var loading: Task<Void, Never>?
     private var isAttached = false
     private var displayedGeneration: UInt64?
-    private var displayedFeedback: KeyboardSurfaceFeedback?
     private var lastNeedsGlobe: Bool?
     private var isLandscape: Bool { traitCollection.verticalSizeClass == .compact }
 
@@ -99,7 +99,6 @@ final class KeyboardViewController: UIInputViewController {
         surface.cancelInteractions()
         surface.reportFeedback(nil)
         surface.update(snapshot: KeyboardSurfaceSnapshot(), traits: KeyboardSurfaceTraits())
-        displayedFeedback = nil
         super.viewWillDisappear(animated)
     }
 
@@ -114,7 +113,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func loadEngine() {
-        guard engine == nil, loading == nil else { return }
+        guard engine == nil, loading == nil, !loadFailed else { return }
         let url = Bundle.main.url(forResource: "TashkeelKitab", withExtension: "ttf")
         loading = Task { [weak self] in
             let loaded = await Task.detached(priority: .userInitiated) {
@@ -122,6 +121,7 @@ final class KeyboardViewController: UIInputViewController {
             }.value
             guard let self, !Task.isCancelled else { return }
             self.loading = nil
+            self.loadFailed = loaded == nil
             self.engine = loaded
             if self.isAttached { self.render(self.session.refreshPrediction()) }
         }
@@ -138,8 +138,9 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func observeFieldChange() {
-        guard isAttached, !session.isPerformingProxyOperation else { return }
-        render(session.externalChange())
+        guard isAttached else { return }
+        let state = session.proxyDidChange()
+        if !session.isPerformingProxyOperation { render(state) }
     }
 
     private func handle(_ action: KeyboardSurfaceAction, token: KeyboardInputToken?) {
@@ -162,12 +163,7 @@ final class KeyboardViewController: UIInputViewController {
         case let .acceptCandidate(mode, revision):
             operation = .chooseCandidate(mode: mode, revision: revision)
         case let .moveCursor(offset, revision):
-            if let revision {
-                guard session.state.hasPendingWord, session.state.revision == revision else { return }
-                let finished = session.perform(.finishComposition, token: token)
-                guard !finished.hasPendingWord else { render(finished); return }
-            }
-            operation = .move(offset)
+            operation = .scrub(offset: offset, finishingPendingRevision: revision)
         case .cancel: operation = .cancel
         }
         render(session.perform(operation, token: token))
@@ -191,6 +187,10 @@ final class KeyboardViewController: UIInputViewController {
         }
         let needsGlobe = needsInputModeSwitchKey
         lastNeedsGlobe = needsGlobe
+        let rtl = state.hasPendingWord || CursorDirection.isRTL(
+            before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput,
+            defaultRTL: proxy.keyboardType != .URL && proxy.keyboardType != .emailAddress
+        )
         surface.update(
             snapshot: KeyboardSurfaceSnapshot(
                 mode: state.mode, revision: state.revision, hasPendingWord: state.hasPendingWord,
@@ -199,7 +199,7 @@ final class KeyboardViewController: UIInputViewController {
             traits: KeyboardSurfaceTraits(
                 needsInputModeSwitchKey: needsGlobe, keyboardType: proxy.keyboardType ?? .default,
                 returnKeyType: proxy.returnKeyType ?? .default, isReturnKeyEnabled: state.isReturnEnabled,
-                isLandscape: isLandscape
+                isLandscape: isLandscape, cursorDirection: rtl ? .rightToLeft : .leftToRight
             )
         )
         let feedback: KeyboardSurfaceFeedback?
@@ -212,9 +212,6 @@ final class KeyboardViewController: UIInputViewController {
         case .documentChanged: feedback = .editNotApplied
         case .compositionCancelled, .finishPendingWord, nil: feedback = nil
         }
-        if feedback != displayedFeedback {
-            displayedFeedback = feedback
-            surface.reportFeedback(feedback)
-        }
+        surface.reportFeedback(feedback)
     }
 }

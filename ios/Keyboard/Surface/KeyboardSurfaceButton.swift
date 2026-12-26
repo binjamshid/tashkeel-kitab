@@ -13,6 +13,7 @@ final class KeyboardSurfaceButton: UIButton {
     private var isTracked = false
 
     var onActivate: (() -> Bool)?
+    var blocksNativeActions = false
 
     override var isHighlighted: Bool {
         didSet { applyColors() }
@@ -46,8 +47,14 @@ final class KeyboardSurfaceButton: UIButton {
     required init?(coder: NSCoder) { fatalError("Use init()") }
 
     override func accessibilityActivate() -> Bool {
+        guard !blocksNativeActions else { return false }
         if let onActivate { return onActivate() }
         return super.accessibilityActivate()
+    }
+
+    override func sendAction(_ action: Selector, to target: Any?, for event: UIEvent?) {
+        guard !blocksNativeActions else { return }
+        super.sendAction(action, to: target, for: event)
     }
 
     @discardableResult

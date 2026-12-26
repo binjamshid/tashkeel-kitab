@@ -1,5 +1,6 @@
 "writing.title" = "تشكيل";
 "writing.keyboard" = "لوحة المفاتيح";
+"writing.dismiss" = "إخفاء لوحة المفاتيح";
 "writing.source" = "النص الأصلي";
 "writing.placeholder" = "اكتب نصًا عربيًا أو الصقه";
 "writing.editor.hint" = "حرّر النص الأصلي. تظهر معاينته أدناه.";
