@@ -1,0 +1,65 @@
+"mode.full" = "كامل";
+"mode.internalOnly" = "داخلي";
+"mode.literal" = "مباشر";
+"mode.menuValue" = "وضع التشكيل، %@";
+"hint.mode.full" = "اكتب كلمات بكل الحركات المقترحة.";
+"hint.mode.internalOnly" = "اكتب كلمات دون حركات الإعراب أو التنوين أو السكون المقترح في آخرها.";
+"hint.mode.literal" = "اكتب مباشرة. تُدرَج الكلمة المعلّقة كما كُتبت.";
+"hint.modeMenu" = "اختر التشكيل الكامل أو الداخلي أو الكتابة المباشرة.";
+
+"candidate.pending" = "الكلمة المعلّقة، %@";
+"candidate.form" = "الصيغة %1$@، %2$@";
+"hint.candidatePending" = "أدرج هذه الصيغة دون إضافة مسافة.";
+"hint.candidateSelection" = "طبّق هذه الصيغة على النص المحدّد.";
+
+"key.globe" = "لوحة المفاتيح التالية";
+"key.marks" = "علامات التشكيل";
+"key.space" = "مسافة";
+"key.delete" = "حذف";
+"key.confirm" = "أدرج الكلمة المعلّقة";
+"key.tatweel" = "تطويل";
+"key.at" = "علامة آت";
+"key.slash" = "شرطة مائلة";
+"key.period" = "نقطة";
+"key.arabicQuestion" = "علامة استفهام عربية";
+"key.arabicSemicolon" = "فاصلة منقوطة عربية";
+"key.arabicComma" = "فاصلة عربية";
+"hint.globe" = "اضغط مطوّلًا لإظهار قائمة لوحات المفاتيح.";
+"hint.marks" = "اضغط لإضافة فتحة، أو اضغط مطوّلًا لعرض بقية العلامات.";
+"hint.alternates" = "اضغط مطوّلًا لعرض البدائل.";
+"hint.delete" = "اضغط مطوّلًا لمواصلة الحذف.";
+"hint.space" = "اضغط مطوّلًا واسحب لتحريك المؤشر.";
+"cursor.left" = "حرّك المؤشر إلى اليسار";
+"cursor.right" = "حرّك المؤشر إلى اليمين";
+
+"mark.fatha" = "فتحة";
+"mark.damma" = "ضمّة";
+"mark.kasra" = "كسرة";
+"mark.shadda" = "شدّة";
+"mark.sukun" = "سكون";
+"mark.fathatan" = "تنوين الفتح";
+"mark.dammatan" = "تنوين الضمّ";
+"mark.kasratan" = "تنوين الكسر";
+"mark.dagger" = "ألف خنجرية";
+
+"layer.letters" = "حروف عربية";
+"layer.numbers" = "أرقام وعلامات ترقيم";
+"layer.symbols" = "مزيد من الرموز والأرقام الغربية";
+
+"return.default" = "سطر جديد";
+"return.go" = "انتقال";
+"return.search" = "بحث";
+"return.join" = "انضمام";
+"return.next" = "التالي";
+"return.route" = "المسار";
+"return.send" = "إرسال";
+"return.done" = "تم";
+"return.emergencyCall" = "طوارئ";
+"return.continue" = "متابعة";
+
+"feedback.engineUnavailable" = "اقتراحات التشكيل غير متاحة";
+"feedback.invalidPrediction" = "تعذّر اقتراح تشكيل";
+"feedback.inputTooLong" = "الكلمة أطول من حدّ الاقتراحات";
+"feedback.contextUnavailable" = "تعذّرت قراءة النص حول المؤشر";
+"feedback.markUnavailable" = "لا يمكن إضافة العلامة هنا";
+"feedback.editNotApplied" = "لم يطبّق الحقل التعديل";

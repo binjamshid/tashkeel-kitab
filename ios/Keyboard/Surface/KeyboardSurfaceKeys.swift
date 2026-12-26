@@ -1,0 +1,368 @@
+import UIKit
+
+enum KeyboardSurfaceAction: Equatable {
+    case text(String)
+    case mark(String)
+    case space
+    case delete
+    case returnKey
+    case confirmPending(revision: UInt64)
+    case selectMode(VowelMode)
+    case acceptCandidate(mode: VowelMode, revision: UInt64)
+    case moveCursor(offset: Int, finishingPendingRevision: UInt64?)
+    case cancel
+}
+
+struct KeyboardSurfaceCandidate {
+    let mode: VowelMode
+    let text: String
+}
+
+struct KeyboardSurfaceSnapshot {
+    var mode: VowelMode = .literal
+    var revision: UInt64 = 0
+    var hasPendingWord = false
+    var candidates: [KeyboardSurfaceCandidate] = []
+}
+
+struct KeyboardSurfaceTraits {
+    var needsInputModeSwitchKey = false
+    var keyboardType: UIKeyboardType = .default
+    var returnKeyType: UIReturnKeyType = .default
+    var isReturnKeyEnabled = true
+    var isLandscape = false
+    var cursorDirection: UIUserInterfaceLayoutDirection = .rightToLeft
+}
+
+enum KeyboardSurfaceFeedback: String {
+    case engineUnavailable
+    case invalidPrediction
+    case inputTooLong
+    case contextUnavailable
+    case markUnavailable
+    case editNotApplied
+}
+
+enum KeyboardSurfaceLayer: Equatable {
+    case letters
+    case numbers
+    case symbols
+
+    init(keyboardType: UIKeyboardType) {
+        switch keyboardType {
+        case .numberPad, .phonePad, .decimalPad, .asciiCapableNumberPad, .numbersAndPunctuation:
+            self = .numbers
+        default:
+            self = .letters
+        }
+    }
+}
+
+enum KeyboardControlCommand: Equatable {
+    case action(KeyboardSurfaceAction)
+    case layer(KeyboardSurfaceLayer)
+    case showModes
+    case globe
+}
+
+struct KeyboardControlSpec: Equatable {
+    enum Style: Equatable {
+        case character, function, hostAction, confirmation, strip
+    }
+
+    var id: String
+    var accessibilityID: String? = nil
+    var title = ""
+    var symbol: String? = nil
+    var accessory: String? = nil
+    var label: String
+    var hint: String? = nil
+    var speechLanguage: String? = nil
+    var command: KeyboardControlCommand
+    var style: Style = .character
+    var alternatives: [KeyboardControlSpec] = []
+    var weight: CGFloat = 1
+    var minimumWidth: CGFloat = 0
+    var isEnabled = true
+    var isSelected = false
+    var reviewText: String? = nil
+
+    var accessibilityIdentifier: String { "keyboard." + (accessibilityID ?? id) }
+}
+
+struct KeyboardSurfaceStrings {
+    let bundle: Bundle
+
+    init(bundle: Bundle = .main) {
+        self.bundle = bundle
+    }
+
+    subscript(key: String) -> String {
+        bundle.localizedString(forKey: key, value: nil, table: nil)
+    }
+
+    func candidateLabel(_ text: String, isPending: Bool, mode: VowelMode) -> String {
+        if isPending {
+            return String(format: self["candidate.pending"], text)
+        }
+        return String(format: self["candidate.form"], self["mode.\(mode.rawValue)"], text)
+    }
+
+    func returnLabel(_ type: UIReturnKeyType) -> String {
+        let key: String
+        switch type {
+        case .default: key = "default"
+        case .go: key = "go"
+        case .google, .yahoo, .search: key = "search"
+        case .join: key = "join"
+        case .next: key = "next"
+        case .route: key = "route"
+        case .send: key = "send"
+        case .done: key = "done"
+        case .emergencyCall: key = "emergencyCall"
+        case .continue: key = "continue"
+        @unknown default: key = "default"
+        }
+        return self["return." + key]
+    }
+}
+
+struct KeyboardSurfaceKeys {
+    let strings: KeyboardSurfaceStrings
+
+    func rows(
+        layer: KeyboardSurfaceLayer, traits: KeyboardSurfaceTraits, snapshot: KeyboardSurfaceSnapshot
+    ) -> [[KeyboardControlSpec]] {
+        let mainRows: [[KeyboardControlSpec]]
+        switch layer {
+        case .letters:
+            // Physical left to right. Compare against the default Arabic input source before freezing.
+            mainRows = [
+                letters("ضصثقفغعهخحج"),
+                letters("شسيبلاتنمكط"),
+                letters("ذدزروىةءظ") + [deleteKey],
+            ]
+        case .numbers:
+            let primary = traits.keyboardType == .asciiCapableNumberPad ? "1234567890" : "١٢٣٤٥٦٧٨٩٠"
+            let secondary = primary == "1234567890" ? "١٢٣٤٥٦٧٨٩٠" : "1234567890"
+            mainRows = [
+                zip(primary, secondary).map { pair in
+                    text(String(pair.0), alternatives: [text(String(pair.1))])
+                },
+                ["-", "/", ":", "؛", "(", ")", "ر.ع.", "&", "@", "«"].map { value in
+                    text(value, alternatives: numberAlternates(value))
+                },
+                [layerKey(.symbols, width: 47)]
+                    + [".", "،", "؟", "!", "’", "\"", "="].map {
+                        text($0, alternatives: numberAlternates($0))
+                    } + [deleteKey],
+            ]
+        case .symbols:
+            mainRows = [
+                zip("1234567890", "١٢٣٤٥٦٧٨٩٠").map { pair in
+                    text(String(pair.0), alternatives: [text(String(pair.1))])
+                },
+                ["[", "]", "{", "}", "#", "%", "^", "*", "+", "_"].map { text($0) },
+                [layerKey(.numbers, width: 47)]
+                    + ["\\", "|", "~", "<", ">", "$", "`"].map {
+                        text($0, alternatives: numberAlternates($0))
+                    } + [deleteKey],
+            ]
+        }
+
+        let punctuation = punctuationKey(for: traits.keyboardType)
+        var bottom = [layerKey(layer == .letters ? .numbers : .letters, width: 46)]
+        if traits.needsInputModeSwitchKey {
+            bottom.append(
+                KeyboardControlSpec(
+                    id: "key.globe", symbol: "globe", label: strings["key.globe"],
+                    hint: strings["hint.globe"], command: .globe, style: .function, weight: 0,
+                    minimumWidth: 44
+                ))
+        }
+        if layer == .letters {
+            var marks = mark("\u{064E}", name: "fatha")
+            marks.id = "key.marks"
+            marks.style = .function
+            marks.weight = 0
+            marks.minimumWidth = 44
+            marks.label = strings["key.marks"]
+            marks.hint = strings["hint.marks"]
+            marks.alternatives = [
+                mark("\u{064E}", name: "fatha"), mark("\u{064F}", name: "damma"),
+                mark("\u{0650}", name: "kasra"), mark("\u{0651}", name: "shadda"),
+                mark("\u{0652}", name: "sukun"), mark("\u{064B}", name: "fathatan"),
+                mark("\u{064C}", name: "dammatan"), mark("\u{064D}", name: "kasratan"),
+                mark("\u{0670}", name: "dagger"), text("ـ"),
+            ]
+            bottom.append(marks)
+        }
+        bottom.append(punctuation)
+        bottom.append(
+            KeyboardControlSpec(
+                id: "key.space", title: strings["key.space"], label: strings["key.space"], hint: strings["hint.space"],
+                command: .action(.space), weight: 4, minimumWidth: 58
+            ))
+        bottom.append(returnKey(traits: traits, snapshot: snapshot))
+        return mainRows + [bottom]
+    }
+
+    func strip(snapshot: KeyboardSurfaceSnapshot, localeDirection: UIUserInterfaceLayoutDirection)
+        -> [KeyboardControlSpec]
+    {
+        let availableModes: [VowelMode] = [.full, .internalOnly, .literal]
+        var ordered = snapshot.candidates
+        if let selected = ordered.firstIndex(where: { $0.mode == snapshot.mode }) {
+            let choice = ordered.remove(at: selected)
+            ordered.insert(choice, at: 0)
+        }
+        var seen = Set<[UInt8]>()
+        var seenModes = Set<VowelMode>()
+        let unique = ordered.filter {
+            !$0.text.isEmpty && seen.insert(Array($0.text.utf8)).inserted && seenModes.insert($0.mode).inserted
+        }
+
+        let options: [KeyboardControlSpec]
+        if unique.isEmpty {
+            options = availableModes.map { modeKey($0, current: snapshot.mode) }
+        } else {
+            options = unique.enumerated().map { index, candidate in
+                let isPrimary = index == 0 && (snapshot.hasPendingWord || candidate.mode == snapshot.mode)
+                return KeyboardControlSpec(
+                    id: "candidate.\(candidate.mode.rawValue)", title: candidate.text,
+                    accessory: isPrimary ? "checkmark.circle.fill" : nil,
+                    label: strings.candidateLabel(
+                        candidate.text, isPending: index == 0 && snapshot.hasPendingWord,
+                        mode: candidate.mode),
+                    hint: strings[snapshot.hasPendingWord ? "hint.candidatePending" : "hint.candidateSelection"],
+                    command: .action(.acceptCandidate(mode: candidate.mode, revision: snapshot.revision)),
+                    style: .strip, weight: isPrimary ? 1.7 : 1, isSelected: isPrimary,
+                    reviewText: candidate.text
+                )
+            }
+        }
+
+        let showsCurrentMode = !unique.isEmpty
+        let currentMode = strings["mode.\(snapshot.mode.rawValue)"]
+        let modeControl = KeyboardControlSpec(
+            id: "mode.menu", title: showsCurrentMode ? currentMode : "",
+            symbol: showsCurrentMode ? nil : "ellipsis.circle",
+            accessory: showsCurrentMode ? "chevron.down" : nil,
+            label: String(format: strings["mode.menuValue"], currentMode),
+            hint: strings["hint.modeMenu"], command: .showModes, style: .strip, weight: 0,
+            minimumWidth: showsCurrentMode ? 65 : 43
+        )
+        let choices = options + [modeControl]
+        return localeDirection == .rightToLeft ? Array(choices.reversed()) : choices
+    }
+
+    func modeKey(_ mode: VowelMode, current: VowelMode) -> KeyboardControlSpec {
+        let title = strings["mode.\(mode.rawValue)"]
+        return KeyboardControlSpec(
+            id: "mode.\(mode.rawValue)", title: title,
+            accessory: mode == current ? "checkmark" : nil, label: title,
+            hint: strings["hint.mode.\(mode.rawValue)"], command: .action(.selectMode(mode)), style: .strip,
+            isSelected: mode == current
+        )
+    }
+
+    private func letters(_ values: String) -> [KeyboardControlSpec] {
+        let holds = [
+            "ا": "أإآ", "و": "ؤ", "ي": "ئى", "ه": "ة", "ة": "ه",
+            "ى": "يئ", "ء": "أإؤئآ", "د": "ذ", "ت": "ة",
+        ]
+        return values.map { value in
+            let character = String(value)
+            return text(character, alternatives: holds[character, default: ""].map { text(String($0)) })
+        }
+    }
+
+    private func text(_ value: String, alternatives: [KeyboardControlSpec] = []) -> KeyboardControlSpec {
+        let scalarID = value.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: "-")
+        let names = [
+            "ـ": "tatweel", "،": "arabicComma", "؛": "arabicSemicolon", "؟": "arabicQuestion",
+            ".": "period", "/": "slash", "@": "at",
+        ]
+        let label = names[value].map { strings["key." + $0] } ?? value
+        let arabic = value.unicodeScalars.allSatisfy { (0x0621...0x064A).contains($0.value) }
+        return KeyboardControlSpec(
+            id: "key.text.\(scalarID)", title: value, label: label,
+            hint: alternatives.isEmpty ? nil : strings["hint.alternates"],
+            speechLanguage: arabic && value != "ـ" ? "ar" : nil,
+            command: .action(.text(value)), alternatives: alternatives
+        )
+    }
+
+    private func mark(_ value: String, name: String) -> KeyboardControlSpec {
+        KeyboardControlSpec(
+            id: "key.mark.\(name)", title: "◌" + value, label: strings["mark." + name],
+            command: .action(.mark(value))
+        )
+    }
+
+    private func punctuationKey(for type: UIKeyboardType) -> KeyboardControlSpec {
+        let values: [String]
+        switch type {
+        case .URL: values = [".", "/", ":", "-", "_", "؟", "،", "؛", "@"]
+        case .emailAddress: values = ["@", ".", "_", "-", "+", "،", "؛", "؟"]
+        default: values = ["،", "؟", "؛", ".", "!", ":", "-", "…", "@", "/"]
+        }
+        var key = text(values[0], alternatives: values.dropFirst().map { text($0) })
+        key.id = "key.punctuation"
+        key.style = .function
+        key.weight = 0
+        key.minimumWidth = 44
+        return key
+    }
+
+    private func numberAlternates(_ value: String) -> [KeyboardControlSpec] {
+        let values: [String: [String]] = [
+            "ر.ع.": ["$", "€", "£", "¥", "﷼"], "$": ["ر.ع.", "€", "£", "¥", "﷼"],
+            "«": ["»", "\""], ".": ["٫", "…", ".com"], "،": [",", "٬"],
+            "؛": [";"], "؟": ["?"], "’": ["'", "‘"], "\"": ["”", "“", "«", "»"],
+            "-": ["–", "—", "_"], "/": ["\\", "|"],
+        ]
+        return values[value, default: []].map { text($0) }
+    }
+
+    private func layerKey(_ target: KeyboardSurfaceLayer, width: CGFloat) -> KeyboardControlSpec {
+        let title: String
+        let name: String
+        switch target {
+        case .letters: (title, name) = ("أبج", "letters")
+        case .numbers: (title, name) = ("١٢٣", "numbers")
+        case .symbols: (title, name) = ("#+=", "symbols")
+        }
+        return KeyboardControlSpec(
+            id: "key.layer.\(name)", title: title, label: strings["layer." + name],
+            command: .layer(target), style: .function, weight: 0, minimumWidth: width
+        )
+    }
+
+    private var deleteKey: KeyboardControlSpec {
+        KeyboardControlSpec(
+            id: "key.delete", symbol: "delete.left", label: strings["key.delete"],
+            hint: strings["hint.delete"], command: .action(.delete), style: .function, weight: 0.2,
+            minimumWidth: 44
+        )
+    }
+
+    private func returnKey(traits: KeyboardSurfaceTraits, snapshot: KeyboardSurfaceSnapshot)
+        -> KeyboardControlSpec
+    {
+        if snapshot.hasPendingWord {
+            return KeyboardControlSpec(
+                id: "key.return", accessibilityID: "key.confirm", symbol: "checkmark", label: strings["key.confirm"],
+                command: .action(.confirmPending(revision: snapshot.revision)), style: .confirmation,
+                weight: 1.1, minimumWidth: 64
+            )
+        }
+        let label = strings.returnLabel(traits.returnKeyType)
+        return KeyboardControlSpec(
+            id: "key.return", title: traits.returnKeyType == .default ? "" : label,
+            symbol: traits.returnKeyType == .default ? "return" : nil, label: label,
+            command: .action(.returnKey), style: .hostAction, weight: 1.1, minimumWidth: 64,
+            isEnabled: traits.isReturnKeyEnabled
+        )
+    }
+}

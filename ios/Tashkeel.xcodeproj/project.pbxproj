@@ -1,0 +1,1040 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0282B4BD3D40CA5CD4CA98121FB9F410 /* LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = ECBA45849E74DE0310F71E907C9423BB /* LICENSE.txt */; };
+		0B505C1278A133AE1E3BC8DCD2FC4F1E /* KeyboardSurfaceButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C9D07A3FCD8FEADE24EB4E4B775190 /* KeyboardSurfaceButton.swift */; };
+		0C8AD774928FE12548B9B7D3E351F3E2 /* KeyboardArabicEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA83681D4DD52390DC7731579D604F9D /* KeyboardArabicEditing.swift */; };
+		0E01570566EABCE993222B7836E9E9CC /* EngineGlyphTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6CEE6EECF7CDF0FDFF7FE00501683F5 /* EngineGlyphTests.swift */; };
+		16002CF3F180E40C2DF3ED89906F5ED3 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 97FE3FBF05C5A81ECCDE47E66FF18E52 /* Localizable.strings */; };
+		1C677C4AE752BF940A7F57DE79B9CD6C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 241CB7E6171B3FA55CFAC74E717D8B60 /* InfoPlist.strings */; };
+		1FBCA965B6927D55E86161B51D8C47B5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */; };
+		217D63ACF846ABE06B407D8C19B688B6 /* TashkeelKitab.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 978F5783C63B6687B30F1D3A4DD79F96 /* TashkeelKitab.ttf */; };
+		2B553B3297CFE5A8BADC3D9D96D5B099 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */; };
+		30B52BBCA5CE06AD927C198D36988E69 /* TashkeelKeyboard.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 9C4A94462A5B533C151D03ABFAED20EB /* TashkeelKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3541681AB34BCE63370944DC27F8F290 /* KeyboardSurfaceButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C9D07A3FCD8FEADE24EB4E4B775190 /* KeyboardSurfaceButton.swift */; };
+		35B0B3FD18D41E700F4AB83CBE465131 /* EngineGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291E52388F1A8691C25753C0D0E46798 /* EngineGlyph.swift */; };
+		37E2BF18AB05403983A9269237E5446D /* KeyboardArabicEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA83681D4DD52390DC7731579D604F9D /* KeyboardArabicEditing.swift */; };
+		424FFFBBFD77EECAF8FA52986CB8DD90 /* LayoutActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC6A20E7DAF3754458B52D2322C9A68 /* LayoutActionTests.swift */; };
+		4468DF98F8BD9A5EB4D1E57C724A286A /* KeyboardTypingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE7339E9001EE21C5924D3D6F4F5A23A /* KeyboardTypingUITests.swift */; };
+		4CBC044E002EBC46E0FA98098D664025 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */; };
+		52EF3106D6B6D6C67BEDB927C48229DD /* EngineGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291E52388F1A8691C25753C0D0E46798 /* EngineGlyph.swift */; };
+		53A530A696D10DF002A3AE8B65AE27B8 /* EngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29A36BCC2EB3AAD30DD0BCFC7C8DCA1 /* EngineTests.swift */; };
+		54ACCF2E06AD41E5A6A6A291F1D152C1 /* InputSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 690F7AA923EE3FB1A9A30030F4F06CDD /* InputSessionTests.swift */; };
+		5DDB7EB463897A6E14655D9A573AC539 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */; };
+		61D6B077EE8116689CA3D49C48BC68AC /* TashkeelEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */; };
+		65D1DB73A7295AA9C26188F7B4A223DC /* WriterUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DD767F6B791DF794D14D76C364D6F73 /* WriterUITests.swift */; };
+		713C3F5BA267293B345C41BAAD51141F /* TashkeelEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */; };
+		79771F53C57818BE3AB1A6850A1B1B82 /* KeyboardDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BE91EACA0BFCE118E9357257D56FB09 /* KeyboardDocument.swift */; };
+		7B079C850075F4C56675267B6F0D2126 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7AE8DBFF937BA63FE3683CD94110BB0B /* Localizable.strings */; };
+		7C9AD5FDEF4E612943732E49F8157042 /* LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = ECBA45849E74DE0310F71E907C9423BB /* LICENSE.txt */; };
+		7E448129902A22EAE17AE9DF944E4762 /* KeyboardSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 705F1F4A4E6B49E72940A5C2E4320DAE /* KeyboardSetupView.swift */; };
+		832C8D93CF5876ABD12D1F8C9E6E94CD /* EngineGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291E52388F1A8691C25753C0D0E46798 /* EngineGlyph.swift */; };
+		84F1AAB1AF29B606DDD97BB753A020B6 /* KeyboardSurfaceKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CA05670606CF144E8BFB726B03BED63 /* KeyboardSurfaceKeys.swift */; };
+		87C6824D0B5AA0A2F3C5D82C5C376E86 /* TashkeelEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */; };
+		9036B0FB7B05C3C36704228ED4D6BCFC /* KeyboardSurfaceLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1089AD0336B893107DB0F14C266CD033 /* KeyboardSurfaceLayout.swift */; };
+		98015AD24D303836471AEABAE4C13D21 /* EnginePredictions.json in Resources */ = {isa = PBXBuildFile; fileRef = 26AD2D377DFBAD29CA0371282EE1371A /* EnginePredictions.json */; };
+		987F86CC9B1B0C976BAAFE3D8263B67F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */; };
+		9CC9C7DB013335CE1759C82AC1F10AB0 /* KeyboardSurfaceLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1089AD0336B893107DB0F14C266CD033 /* KeyboardSurfaceLayout.swift */; };
+		A2493CCAB7C86C3FD9956BABAF936755 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */; };
+		A4F74367EC4609C528C074D22317B898 /* KeyboardSurfaceKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CA05670606CF144E8BFB726B03BED63 /* KeyboardSurfaceKeys.swift */; };
+		B71B82545227311FE451944DE9FA56CF /* LayoutGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F7FE7E030B802776ED92B788DF0FFE4 /* LayoutGeometryTests.swift */; };
+		BD1E6F5EC96611EF0C0A91DBCCB9C6D6 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0958E659C36467D615B6C55A817BBBEE /* InfoPlist.strings */; };
+		C4EDAEFBF5DF98D855FC8BE0A51F0647 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4583416EE526F0B504D772F9C13C26F6 /* KeyboardViewController.swift */; };
+		CF218742CEF49CDADAD13D3B1F9E66E1 /* TashkeelApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 029EA8334E44C52BC8696F79C67C81EC /* TashkeelApp.swift */; };
+		D2652C9A857C1F445A05A1C077E11D47 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 35AD18FF7C01AC49442E5983FAA592C9 /* Assets.xcassets */; };
+		D698974DDA2D882A3DCBB5825EA519B6 /* KeyboardSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFBB731BE01ECE15A6832158F9CD3F64 /* KeyboardSurfaceView.swift */; };
+		D86053E9984DA1D97A85ECF9147FD324 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 840FE2605ABF2BC1580EB94CFF4EA3AD /* OFL.txt */; };
+		DBB15DCA7C45E204074C37EB76374073 /* KeyboardHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63652B6E9E556E04F24C15B25620F38F /* KeyboardHost.swift */; };
+		E00DAAE5541F24901854BA1CCE561AFF /* KeyboardInputSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992A7D3CEEF9DAD975F7FAD2E914F238 /* KeyboardInputSession.swift */; };
+		E0DA1BAECB13CEFE0862783DE4A51FA1 /* WritingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B9B6F4877AB18F78D796EB73A9CBB8D /* WritingView.swift */; };
+		E2C721976749A1D5A54788D2990132AC /* TashkeelKitab.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 978F5783C63B6687B30F1D3A4DD79F96 /* TashkeelKitab.ttf */; };
+		E9676553FF5865FE7BCC010185F89050 /* KeyboardSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFBB731BE01ECE15A6832158F9CD3F64 /* KeyboardSurfaceView.swift */; };
+		F4056E658A0A5D0B94B17396AB0DDFCF /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 840FE2605ABF2BC1580EB94CFF4EA3AD /* OFL.txt */; };
+		F4B5DB793A8F1D64CA18839179BBE8EF /* KeyboardInputSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992A7D3CEEF9DAD975F7FAD2E914F238 /* KeyboardInputSession.swift */; };
+		F7975BE0E2CFDE901DD7EA645424354A /* PassageEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F34E8CCF2EE08286D121453EE5DFCB /* PassageEditor.swift */; };
+		F82FE0558E696D9B21420A81DA5DB99A /* TashkeelKitab.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 978F5783C63B6687B30F1D3A4DD79F96 /* TashkeelKitab.ttf */; };
+		FAD82A51C08BFB46AE09149D49C983B2 /* KeyboardDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BE91EACA0BFCE118E9357257D56FB09 /* KeyboardDocument.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		982C740BA7800DFB09E14A7098565177 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DA659D148B7282FFB7537425417C7176 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1981325A692E98C37C3A6DD4996C3B8;
+			remoteInfo = Tashkeel;
+		};
+		CD458A44E8D61311C8A9CAF1509C04F9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DA659D148B7282FFB7537425417C7176 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 92B6340BEFE84818B82066BA6CEE81CF;
+			remoteInfo = TashkeelKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		26D5EC2029D7161C6EB155EC6CF906F2 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				30B52BBCA5CE06AD927C198D36988E69 /* TashkeelKeyboard.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		029EA8334E44C52BC8696F79C67C81EC /* TashkeelApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TashkeelApp.swift; sourceTree = "<group>"; };
+		0CA05670606CF144E8BFB726B03BED63 /* KeyboardSurfaceKeys.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSurfaceKeys.swift; sourceTree = "<group>"; };
+		1089AD0336B893107DB0F14C266CD033 /* KeyboardSurfaceLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSurfaceLayout.swift; sourceTree = "<group>"; };
+		114CF837F39D39251781FA4726B105C3 /* TashkeelUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TashkeelUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		13FD8DC6D97ABCC24870CFF18C5DA935 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		26AD2D377DFBAD29CA0371282EE1371A /* EnginePredictions.json */ = {isa = PBXFileReference; includeInIndex = 1; path = EnginePredictions.json; sourceTree = "<group>"; };
+		291E52388F1A8691C25753C0D0E46798 /* EngineGlyph.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EngineGlyph.swift; sourceTree = "<group>"; };
+		35AD18FF7C01AC49442E5983FAA592C9 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4583416EE526F0B504D772F9C13C26F6 /* KeyboardViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		63652B6E9E556E04F24C15B25620F38F /* KeyboardHost.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardHost.swift; sourceTree = "<group>"; };
+		68F849D2A9EBF17C4A97B8A303F9B671 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		690F7AA923EE3FB1A9A30030F4F06CDD /* InputSessionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InputSessionTests.swift; sourceTree = "<group>"; };
+		6DD767F6B791DF794D14D76C364D6F73 /* WriterUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WriterUITests.swift; sourceTree = "<group>"; };
+		6EA4D5427FB9086C35315145D67288CF /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		6F7FE7E030B802776ED92B788DF0FFE4 /* LayoutGeometryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LayoutGeometryTests.swift; sourceTree = "<group>"; };
+		705F1F4A4E6B49E72940A5C2E4320DAE /* KeyboardSetupView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSetupView.swift; sourceTree = "<group>"; };
+		7B9B6F4877AB18F78D796EB73A9CBB8D /* WritingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WritingView.swift; sourceTree = "<group>"; };
+		840FE2605ABF2BC1580EB94CFF4EA3AD /* OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = OFL.txt; sourceTree = "<group>"; };
+		8BE91EACA0BFCE118E9357257D56FB09 /* KeyboardDocument.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardDocument.swift; sourceTree = "<group>"; };
+		978F5783C63B6687B30F1D3A4DD79F96 /* TashkeelKitab.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = TashkeelKitab.ttf; path = ../../dist/TashkeelKitab.ttf; sourceTree = "<group>"; };
+		991FF7006EF75036CF2CB81A85E74873 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		992A7D3CEEF9DAD975F7FAD2E914F238 /* KeyboardInputSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardInputSession.swift; sourceTree = "<group>"; };
+		9C4A94462A5B533C151D03ABFAED20EB /* TashkeelKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TashkeelKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		9D12762C15C0D8891BB4A81C975AF96F /* TashkeelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TashkeelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A0310B18F7EBFA510BA7C90CA1FD80F2 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A29A36BCC2EB3AAD30DD0BCFC7C8DCA1 /* EngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EngineTests.swift; sourceTree = "<group>"; };
+		A411C1893F28A588134F4E5C2F45766E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A9F3147E8039A3D3DC3B78E1BBD307FB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA83681D4DD52390DC7731579D604F9D /* KeyboardArabicEditing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardArabicEditing.swift; sourceTree = "<group>"; };
+		ADC6A20E7DAF3754458B52D2322C9A68 /* LayoutActionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LayoutActionTests.swift; sourceTree = "<group>"; };
+		AFBB731BE01ECE15A6832158F9CD3F64 /* KeyboardSurfaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSurfaceView.swift; sourceTree = "<group>"; };
+		B0BB76EC1997549543C21FFEB182E7EC /* Tashkeel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tashkeel.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TashkeelEngine.swift; sourceTree = "<group>"; };
+		B84AB3CFBA913FFF6CC09086019B0882 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		BB2919968AF15127E3FE04DD43869A8C /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		BE7339E9001EE21C5924D3D6F4F5A23A /* KeyboardTypingUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardTypingUITests.swift; sourceTree = "<group>"; };
+		D214F7C3244B42081295CA69523A30E1 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		D6CEE6EECF7CDF0FDFF7FE00501683F5 /* EngineGlyphTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EngineGlyphTests.swift; sourceTree = "<group>"; };
+		D8C9D07A3FCD8FEADE24EB4E4B775190 /* KeyboardSurfaceButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSurfaceButton.swift; sourceTree = "<group>"; };
+		ECBA45849E74DE0310F71E907C9423BB /* LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = LICENSE.txt; sourceTree = "<group>"; };
+		F1F34E8CCF2EE08286D121453EE5DFCB /* PassageEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PassageEditor.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		425B5E9F816EC3E3E52012519BA6E0C2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1FBCA965B6927D55E86161B51D8C47B5 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5D7DB9C84B215B7BF00E717C50391C94 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B553B3297CFE5A8BADC3D9D96D5B099 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9212DA5199FDFFA42E00D2CC3CF14921 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4CBC044E002EBC46E0FA98098D664025 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0467BDCCBF20FEECA7BCEEB933C5753 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5DDB7EB463897A6E14655D9A573AC539 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		03D2761EE0AC504D9E57A067DF7E906A /* Input */ = {
+			isa = PBXGroup;
+			children = (
+				AA83681D4DD52390DC7731579D604F9D /* KeyboardArabicEditing.swift */,
+				8BE91EACA0BFCE118E9357257D56FB09 /* KeyboardDocument.swift */,
+				992A7D3CEEF9DAD975F7FAD2E914F238 /* KeyboardInputSession.swift */,
+			);
+			name = Input;
+			path = Input;
+			sourceTree = "<group>";
+		};
+		06543301B6F4EB577EC64C574ED86923 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				291E52388F1A8691C25753C0D0E46798 /* EngineGlyph.swift */,
+				B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		21223B56A71F769D4FA4A18396C32CDF /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		23AC6577C31062A9F9178DEC232EE262 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B0BB76EC1997549543C21FFEB182E7EC /* Tashkeel.app */,
+				9C4A94462A5B533C151D03ABFAED20EB /* TashkeelKeyboard.appex */,
+				9D12762C15C0D8891BB4A81C975AF96F /* TashkeelTests.xctest */,
+				114CF837F39D39251781FA4726B105C3 /* TashkeelUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		2CF063B485F28B0D0E531E3CE15E9380 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				978F5783C63B6687B30F1D3A4DD79F96 /* TashkeelKitab.ttf */,
+				ECBA45849E74DE0310F71E907C9423BB /* LICENSE.txt */,
+				840FE2605ABF2BC1580EB94CFF4EA3AD /* OFL.txt */,
+				4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */,
+				35AD18FF7C01AC49442E5983FAA592C9 /* Assets.xcassets */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		468B327B46119A66F59D7EC8870D2FB4 /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				26AD2D377DFBAD29CA0371282EE1371A /* EnginePredictions.json */,
+			);
+			name = Fixtures;
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+		5DDD9D117B24602498022F2E47C8CAD6 /* Keyboard */ = {
+			isa = PBXGroup;
+			children = (
+				03D2761EE0AC504D9E57A067DF7E906A /* Input */,
+				4583416EE526F0B504D772F9C13C26F6 /* KeyboardViewController.swift */,
+				ED0CAB13E28330DE628159A412EA1430 /* Surface */,
+			);
+			name = Keyboard;
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		791203AB80FF5969B912F009A74A8AF2 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				BE7339E9001EE21C5924D3D6F4F5A23A /* KeyboardTypingUITests.swift */,
+				6DD767F6B791DF794D14D76C364D6F73 /* WriterUITests.swift */,
+			);
+			name = UITests;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		7DEA67B0004ED16FA941491ED59AF216 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				B79FB66B06991965638BFCF06D8BB1A3 /* App */,
+				86D628C5934C8C5F00B7D0F4EC57C2A4 /* Keyboard */,
+			);
+			name = Configuration;
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+		846E72CD79C43A7335F45CA0956AA02A /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				21223B56A71F769D4FA4A18396C32CDF /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		86D628C5934C8C5F00B7D0F4EC57C2A4 /* Keyboard */ = {
+			isa = PBXGroup;
+			children = (
+				A9F3147E8039A3D3DC3B78E1BBD307FB /* Info.plist */,
+				0958E659C36467D615B6C55A817BBBEE /* InfoPlist.strings */,
+			);
+			name = Keyboard;
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		8FEC0883936F57679E103FF12DA536A3 = {
+			isa = PBXGroup;
+			children = (
+				23AC6577C31062A9F9178DEC232EE262 /* Products */,
+				846E72CD79C43A7335F45CA0956AA02A /* Frameworks */,
+				DE947B7568A3276BD9583268B6D88C8B /* App */,
+				5DDD9D117B24602498022F2E47C8CAD6 /* Keyboard */,
+				06543301B6F4EB577EC64C574ED86923 /* Shared */,
+				F7A969D01FEB1D6202913CBAFA1C5A20 /* Tests */,
+				B65D65AD4D1834AC02594C204A888243 /* UITestHost */,
+				791203AB80FF5969B912F009A74A8AF2 /* UITests */,
+				7DEA67B0004ED16FA941491ED59AF216 /* Configuration */,
+				2CF063B485F28B0D0E531E3CE15E9380 /* Resources */,
+			);
+			sourceTree = "<group>";
+		};
+		B65D65AD4D1834AC02594C204A888243 /* UITestHost */ = {
+			isa = PBXGroup;
+			children = (
+				63652B6E9E556E04F24C15B25620F38F /* KeyboardHost.swift */,
+			);
+			name = UITestHost;
+			path = UITestHost;
+			sourceTree = "<group>";
+		};
+		B79FB66B06991965638BFCF06D8BB1A3 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A411C1893F28A588134F4E5C2F45766E /* Info.plist */,
+				241CB7E6171B3FA55CFAC74E717D8B60 /* InfoPlist.strings */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+		DE947B7568A3276BD9583268B6D88C8B /* App */ = {
+			isa = PBXGroup;
+			children = (
+				705F1F4A4E6B49E72940A5C2E4320DAE /* KeyboardSetupView.swift */,
+				F1F34E8CCF2EE08286D121453EE5DFCB /* PassageEditor.swift */,
+				029EA8334E44C52BC8696F79C67C81EC /* TashkeelApp.swift */,
+				7B9B6F4877AB18F78D796EB73A9CBB8D /* WritingView.swift */,
+				7AE8DBFF937BA63FE3683CD94110BB0B /* Localizable.strings */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+		ED0CAB13E28330DE628159A412EA1430 /* Surface */ = {
+			isa = PBXGroup;
+			children = (
+				D8C9D07A3FCD8FEADE24EB4E4B775190 /* KeyboardSurfaceButton.swift */,
+				0CA05670606CF144E8BFB726B03BED63 /* KeyboardSurfaceKeys.swift */,
+				1089AD0336B893107DB0F14C266CD033 /* KeyboardSurfaceLayout.swift */,
+				AFBB731BE01ECE15A6832158F9CD3F64 /* KeyboardSurfaceView.swift */,
+				97FE3FBF05C5A81ECCDE47E66FF18E52 /* Localizable.strings */,
+			);
+			name = Surface;
+			path = Surface;
+			sourceTree = "<group>";
+		};
+		F7A969D01FEB1D6202913CBAFA1C5A20 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				D6CEE6EECF7CDF0FDFF7FE00501683F5 /* EngineGlyphTests.swift */,
+				A29A36BCC2EB3AAD30DD0BCFC7C8DCA1 /* EngineTests.swift */,
+				690F7AA923EE3FB1A9A30030F4F06CDD /* InputSessionTests.swift */,
+				ADC6A20E7DAF3754458B52D2322C9A68 /* LayoutActionTests.swift */,
+				6F7FE7E030B802776ED92B788DF0FFE4 /* LayoutGeometryTests.swift */,
+				468B327B46119A66F59D7EC8870D2FB4 /* Fixtures */,
+			);
+			name = Tests;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4FBF319198EDF44B83D1FE4BA81D9C2B /* TashkeelUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2C018D5173F6BD4493F8FDC8A815F76F /* Build configuration list for PBXNativeTarget "TashkeelUITests" */;
+			buildPhases = (
+				F4AE9345CD78545E8379B0992D40DEFC /* Sources */,
+				5D7DB9C84B215B7BF00E717C50391C94 /* Frameworks */,
+				35A7DF8C450E2B641A2161A379E001E3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0FC9125B950369058588757BF15BCADF /* PBXTargetDependency */,
+			);
+			name = TashkeelUITests;
+			productName = TashkeelUITests;
+			productReference = 114CF837F39D39251781FA4726B105C3 /* TashkeelUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		92B6340BEFE84818B82066BA6CEE81CF /* TashkeelKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5BCD2C5983050A09A3C98B1EAA7D6275 /* Build configuration list for PBXNativeTarget "TashkeelKeyboard" */;
+			buildPhases = (
+				72D623BFF31A79D6868836FA70D03838 /* Sources */,
+				B0467BDCCBF20FEECA7BCEEB933C5753 /* Frameworks */,
+				8C91EF9CABE2368266EFCAFDDCFFF3D4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TashkeelKeyboard;
+			productName = TashkeelKeyboard;
+			productReference = 9C4A94462A5B533C151D03ABFAED20EB /* TashkeelKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A1981325A692E98C37C3A6DD4996C3B8 /* Tashkeel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2FD157C6D934B388FE6C3D59368B8B8D /* Build configuration list for PBXNativeTarget "Tashkeel" */;
+			buildPhases = (
+				8C17D501082B860D03E33A579AEEDF87 /* Sources */,
+				9212DA5199FDFFA42E00D2CC3CF14921 /* Frameworks */,
+				06D76B684660A0530DBB68834B8A5DF1 /* Resources */,
+				26D5EC2029D7161C6EB155EC6CF906F2 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				830ADCB2A8479A2F14FF15D60238270B /* PBXTargetDependency */,
+			);
+			name = Tashkeel;
+			productName = Tashkeel;
+			productReference = B0BB76EC1997549543C21FFEB182E7EC /* Tashkeel.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D4AD0EE48C4068BDCE5B7F5BDC80E007 /* TashkeelTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C265EE3269BD0174069CF9268B91B15B /* Build configuration list for PBXNativeTarget "TashkeelTests" */;
+			buildPhases = (
+				6C9850F2F75223EA1AB24BA65395DD8F /* Sources */,
+				425B5E9F816EC3E3E52012519BA6E0C2 /* Frameworks */,
+				D84199C4280D1D4E0755CCA2A6C9F060 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TashkeelTests;
+			productName = TashkeelTests;
+			productReference = 9D12762C15C0D8891BB4A81C975AF96F /* TashkeelTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DA659D148B7282FFB7537425417C7176 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					4FBF319198EDF44B83D1FE4BA81D9C2B = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = A1981325A692E98C37C3A6DD4996C3B8;
+					};
+					92B6340BEFE84818B82066BA6CEE81CF = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A1981325A692E98C37C3A6DD4996C3B8 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					D4AD0EE48C4068BDCE5B7F5BDC80E007 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = CAF8A161D04ED27F06D83C589210FE34 /* Build configuration list for PBXProject "Tashkeel" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				ar,
+				Base,
+			);
+			mainGroup = 8FEC0883936F57679E103FF12DA536A3;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 23AC6577C31062A9F9178DEC232EE262 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A1981325A692E98C37C3A6DD4996C3B8 /* Tashkeel */,
+				92B6340BEFE84818B82066BA6CEE81CF /* TashkeelKeyboard */,
+				D4AD0EE48C4068BDCE5B7F5BDC80E007 /* TashkeelTests */,
+				4FBF319198EDF44B83D1FE4BA81D9C2B /* TashkeelUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		06D76B684660A0530DBB68834B8A5DF1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B079C850075F4C56675267B6F0D2126 /* Localizable.strings in Resources */,
+				1C677C4AE752BF940A7F57DE79B9CD6C /* InfoPlist.strings in Resources */,
+				E2C721976749A1D5A54788D2990132AC /* TashkeelKitab.ttf in Resources */,
+				7C9AD5FDEF4E612943732E49F8157042 /* LICENSE.txt in Resources */,
+				D86053E9984DA1D97A85ECF9147FD324 /* OFL.txt in Resources */,
+				987F86CC9B1B0C976BAAFE3D8263B67F /* PrivacyInfo.xcprivacy in Resources */,
+				D2652C9A857C1F445A05A1C077E11D47 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		35A7DF8C450E2B641A2161A379E001E3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8C91EF9CABE2368266EFCAFDDCFFF3D4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BD1E6F5EC96611EF0C0A91DBCCB9C6D6 /* InfoPlist.strings in Resources */,
+				16002CF3F180E40C2DF3ED89906F5ED3 /* Localizable.strings in Resources */,
+				F82FE0558E696D9B21420A81DA5DB99A /* TashkeelKitab.ttf in Resources */,
+				0282B4BD3D40CA5CD4CA98121FB9F410 /* LICENSE.txt in Resources */,
+				F4056E658A0A5D0B94B17396AB0DDFCF /* OFL.txt in Resources */,
+				A2493CCAB7C86C3FD9956BABAF936755 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D84199C4280D1D4E0755CCA2A6C9F060 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				217D63ACF846ABE06B407D8C19B688B6 /* TashkeelKitab.ttf in Resources */,
+				98015AD24D303836471AEABAE4C13D21 /* EnginePredictions.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6C9850F2F75223EA1AB24BA65395DD8F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C8AD774928FE12548B9B7D3E351F3E2 /* KeyboardArabicEditing.swift in Sources */,
+				79771F53C57818BE3AB1A6850A1B1B82 /* KeyboardDocument.swift in Sources */,
+				E00DAAE5541F24901854BA1CCE561AFF /* KeyboardInputSession.swift in Sources */,
+				0B505C1278A133AE1E3BC8DCD2FC4F1E /* KeyboardSurfaceButton.swift in Sources */,
+				84F1AAB1AF29B606DDD97BB753A020B6 /* KeyboardSurfaceKeys.swift in Sources */,
+				9036B0FB7B05C3C36704228ED4D6BCFC /* KeyboardSurfaceLayout.swift in Sources */,
+				E9676553FF5865FE7BCC010185F89050 /* KeyboardSurfaceView.swift in Sources */,
+				52EF3106D6B6D6C67BEDB927C48229DD /* EngineGlyph.swift in Sources */,
+				87C6824D0B5AA0A2F3C5D82C5C376E86 /* TashkeelEngine.swift in Sources */,
+				0E01570566EABCE993222B7836E9E9CC /* EngineGlyphTests.swift in Sources */,
+				53A530A696D10DF002A3AE8B65AE27B8 /* EngineTests.swift in Sources */,
+				54ACCF2E06AD41E5A6A6A291F1D152C1 /* InputSessionTests.swift in Sources */,
+				424FFFBBFD77EECAF8FA52986CB8DD90 /* LayoutActionTests.swift in Sources */,
+				B71B82545227311FE451944DE9FA56CF /* LayoutGeometryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		72D623BFF31A79D6868836FA70D03838 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				37E2BF18AB05403983A9269237E5446D /* KeyboardArabicEditing.swift in Sources */,
+				FAD82A51C08BFB46AE09149D49C983B2 /* KeyboardDocument.swift in Sources */,
+				F4B5DB793A8F1D64CA18839179BBE8EF /* KeyboardInputSession.swift in Sources */,
+				C4EDAEFBF5DF98D855FC8BE0A51F0647 /* KeyboardViewController.swift in Sources */,
+				3541681AB34BCE63370944DC27F8F290 /* KeyboardSurfaceButton.swift in Sources */,
+				A4F74367EC4609C528C074D22317B898 /* KeyboardSurfaceKeys.swift in Sources */,
+				9CC9C7DB013335CE1759C82AC1F10AB0 /* KeyboardSurfaceLayout.swift in Sources */,
+				D698974DDA2D882A3DCBB5825EA519B6 /* KeyboardSurfaceView.swift in Sources */,
+				35B0B3FD18D41E700F4AB83CBE465131 /* EngineGlyph.swift in Sources */,
+				61D6B077EE8116689CA3D49C48BC68AC /* TashkeelEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8C17D501082B860D03E33A579AEEDF87 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E448129902A22EAE17AE9DF944E4762 /* KeyboardSetupView.swift in Sources */,
+				F7975BE0E2CFDE901DD7EA645424354A /* PassageEditor.swift in Sources */,
+				CF218742CEF49CDADAD13D3B1F9E66E1 /* TashkeelApp.swift in Sources */,
+				E0DA1BAECB13CEFE0862783DE4A51FA1 /* WritingView.swift in Sources */,
+				832C8D93CF5876ABD12D1F8C9E6E94CD /* EngineGlyph.swift in Sources */,
+				713C3F5BA267293B345C41BAAD51141F /* TashkeelEngine.swift in Sources */,
+				DBB15DCA7C45E204074C37EB76374073 /* KeyboardHost.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F4AE9345CD78545E8379B0992D40DEFC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4468DF98F8BD9A5EB4D1E57C724A286A /* KeyboardTypingUITests.swift in Sources */,
+				65D1DB73A7295AA9C26188F7B4A223DC /* WriterUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0FC9125B950369058588757BF15BCADF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Tashkeel;
+			target = A1981325A692E98C37C3A6DD4996C3B8 /* Tashkeel */;
+			targetProxy = 982C740BA7800DFB09E14A7098565177 /* PBXContainerItemProxy */;
+		};
+		830ADCB2A8479A2F14FF15D60238270B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TashkeelKeyboard;
+			target = 92B6340BEFE84818B82066BA6CEE81CF /* TashkeelKeyboard */;
+			targetProxy = CD458A44E8D61311C8A9CAF1509C04F9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		0958E659C36467D615B6C55A817BBBEE /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				68F849D2A9EBF17C4A97B8A303F9B671 /* en */,
+				6EA4D5427FB9086C35315145D67288CF /* ar */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		241CB7E6171B3FA55CFAC74E717D8B60 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B84AB3CFBA913FFF6CC09086019B0882 /* en */,
+				D214F7C3244B42081295CA69523A30E1 /* ar */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		7AE8DBFF937BA63FE3683CD94110BB0B /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				BB2919968AF15127E3FE04DD43869A8C /* en */,
+				991FF7006EF75036CF2CB81A85E74873 /* ar */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		97FE3FBF05C5A81ECCDE47E66FF18E52 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A0310B18F7EBFA510BA7C90CA1FD80F2 /* en */,
+				13FD8DC6D97ABCC24870CFF18C5DA935 /* ar */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		2C36851A0C14D6687F9D1EAF09596F8A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Configuration/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		348D4AC3C522F6FD1A9C6525E9634FEF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_MODULE_VERIFIER = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3F187F9B3B24CF22B9133749860699D6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Configuration/Keyboard/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		6CD212AA6107E0014385EF2FB3E43122 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Tests;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A113C3BC027A5B73AA124D04512C4A8B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Configuration/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A6D06798467CD027D036EEA8265453F3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Tests;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A92AE82962B11C3F0A73FB3A83CEE2DE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.UITests;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Tashkeel;
+			};
+			name = Debug;
+		};
+		BE5A2B9BFB4D967AAB254895D633D7F7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_MODULE_VERIFIER = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		CD7E4D429169CF5B965D7BFCB047AA0E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Configuration/Keyboard/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E959E3D3E526D23F54D7050117AAEC7A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.UITests;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Tashkeel;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2C018D5173F6BD4493F8FDC8A815F76F /* Build configuration list for PBXNativeTarget "TashkeelUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E959E3D3E526D23F54D7050117AAEC7A /* Release */,
+				A92AE82962B11C3F0A73FB3A83CEE2DE /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2FD157C6D934B388FE6C3D59368B8B8D /* Build configuration list for PBXNativeTarget "Tashkeel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2C36851A0C14D6687F9D1EAF09596F8A /* Release */,
+				A113C3BC027A5B73AA124D04512C4A8B /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5BCD2C5983050A09A3C98B1EAA7D6275 /* Build configuration list for PBXNativeTarget "TashkeelKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3F187F9B3B24CF22B9133749860699D6 /* Release */,
+				CD7E4D429169CF5B965D7BFCB047AA0E /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C265EE3269BD0174069CF9268B91B15B /* Build configuration list for PBXNativeTarget "TashkeelTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6D06798467CD027D036EEA8265453F3 /* Release */,
+				6CD212AA6107E0014385EF2FB3E43122 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CAF8A161D04ED27F06D83C589210FE34 /* Build configuration list for PBXProject "Tashkeel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BE5A2B9BFB4D967AAB254895D633D7F7 /* Debug */,
+				348D4AC3C522F6FD1A9C6525E9634FEF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = DA659D148B7282FFB7537425417C7176 /* Project object */;
+}

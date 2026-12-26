@@ -6,3 +6,12 @@ data/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Xcode user state and local test products
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcarchive/
+*.xcresult/
+.build/
+.swiftpm/
