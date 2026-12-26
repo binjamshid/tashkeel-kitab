@@ -6,6 +6,11 @@
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-26 | Keyboard product | Convert the Tashkeel Kitab fork into an iOS keyboard for use across apps. | owner | in force | docs/plans/ios-keyboard.md:7 |
 | 2026-12-26 | Interaction | Match the default Apple Arabic keyboard as closely as the extension APIs permit. | owner | in force | docs/plans/ios-keyboard.md:9 |
+| 2026-12-26 | Privacy and output | Convert predictions to Unicode on the device with the unchanged font and keep Full Access disabled. | agent | in force | README.md:3 |
+| 2026-12-26 | Word entry | Start with Direct typing and keep a Full or Internal preview local until the user accepts it. | agent | in force | README.md:9 |
+| 2026-12-26 | Final word | Require a distinct confirmation before submission so a pending word cannot accidentally send a message. | agent | in force | README.md:11 |
+| 2026-12-26 | Tablet layout | Use a five-row grid with upper characters on full-size iPad and compact rows when floating. | agent | in force | README.md:13 |
+| 2026-12-26 | Keyboard identity | Use the ar.binjamshid.TashkeelKitab identifier family and check the preferred language list before changing the prefix. | agent | in force | ios/README.md:5 |
 
 ## Unanswered / pending
 
