@@ -74,3 +74,9 @@
 "key.emoji" = "Emoji";
 "key.emoji.next" = "Next emoji page";
 "key.emoji.previous" = "Previous emoji page";
+
+"key.tab" = "Tab";
+"key.shift" = "Shift";
+"key.dismiss" = "Hide keyboard";
+"layer.latin" = "Latin letters";
+"hint.flick" = "Swipe down for the upper character. Hold for alternatives.";

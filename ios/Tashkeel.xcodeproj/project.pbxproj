@@ -7,7 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		003DBF850BEDB30A50B9BF07 /* KeyboardPadKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E3835BDE5E7B17D1516A7A /* KeyboardPadKeys.swift */; };
 		03A8133DF9CEEE2E670045962DA664D0 /* LayoutGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 214810CAE3DFD41D75F22513EB656118 /* LayoutGeometryTests.swift */; };
+		0709FCA1975BF0695D3C6813 /* KeyboardPadKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E3835BDE5E7B17D1516A7A /* KeyboardPadKeys.swift */; };
 		102B39A09FDFF977283869D5DEE27A1C /* EngineLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA070130D4A8269C886F09CB227A4D /* EngineLoaderTests.swift */; };
 		108E37FD3C5F10672E0CCBA7D6AB1820 /* EngineGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291E52388F1A8691C25753C0D0E46798 /* EngineGlyph.swift */; };
 		109E6C86EE958B84DD00883611AA3F4F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */; };
@@ -53,6 +55,7 @@
 		BF283CA655E16F23DDCB3903F979B67B /* KeyboardSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C879B24757D60589DBCFB7EE36AC555 /* KeyboardSurfaceView.swift */; };
 		C81D1F72996639137FB657D5C171965E /* KeyboardSurfaceKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1925F6DB5C9E0EF612FD9D878BE46F8C /* KeyboardSurfaceKeys.swift */; };
 		CF218742CEF49CDADAD13D3B1F9E66E1 /* TashkeelApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 029EA8334E44C52BC8696F79C67C81EC /* TashkeelApp.swift */; };
+		CF72D6117D38E0FD17D5B33D /* LayoutPadKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7732039DC80784DF2BA0CBD9 /* LayoutPadKeysTests.swift */; };
 		D0341ADC1E6BC25D6AA165B76C00F1F2 /* KeyboardArabicEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E55D9B0C863F510A594FA5DEE9F09D7 /* KeyboardArabicEditing.swift */; };
 		D2652C9A857C1F445A05A1C077E11D47 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 35AD18FF7C01AC49442E5983FAA592C9 /* Assets.xcassets */; };
 		D3AEC323061A55D07E6ABD68A3481092 /* TashkeelEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */; };
@@ -108,6 +111,7 @@
 
 /* Begin PBXFileReference section */
 		029EA8334E44C52BC8696F79C67C81EC /* TashkeelApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TashkeelApp.swift; sourceTree = "<group>"; };
+		05E3835BDE5E7B17D1516A7A /* KeyboardPadKeys.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardPadKeys.swift; sourceTree = "<group>"; };
 		0E55D9B0C863F510A594FA5DEE9F09D7 /* KeyboardArabicEditing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardArabicEditing.swift; sourceTree = "<group>"; };
 		114CF837F39D39251781FA4726B105C3 /* TashkeelUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TashkeelUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		159BD8F43F8DE452B75EE4CECD9EAB5A /* EnginePredictions.json */ = {isa = PBXFileReference; includeInIndex = 1; path = EnginePredictions.json; sourceTree = "<group>"; };
@@ -129,6 +133,7 @@
 		6DD767F6B791DF794D14D76C364D6F73 /* WriterUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WriterUITests.swift; sourceTree = "<group>"; };
 		6EA4D5427FB9086C35315145D67288CF /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		705F1F4A4E6B49E72940A5C2E4320DAE /* KeyboardSetupView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSetupView.swift; sourceTree = "<group>"; };
+		7732039DC80784DF2BA0CBD9 /* LayoutPadKeysTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LayoutPadKeysTests.swift; sourceTree = "<group>"; };
 		7B9B6F4877AB18F78D796EB73A9CBB8D /* WritingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WritingView.swift; sourceTree = "<group>"; };
 		840FE2605ABF2BC1580EB94CFF4EA3AD /* OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = OFL.txt; sourceTree = "<group>"; };
 		94F54528433DCF49CF183CBDA0FDC377 /* KeyboardDocument.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardDocument.swift; sourceTree = "<group>"; };
@@ -211,6 +216,7 @@
 				27CF2AE66385EED14EB1DB6ACE6AE26A /* KeyboardSurfaceLayout.swift */,
 				4C879B24757D60589DBCFB7EE36AC555 /* KeyboardSurfaceView.swift */,
 				11506E51847D1EED70E6164AE19C6899 /* Localizable.strings */,
+				05E3835BDE5E7B17D1516A7A /* KeyboardPadKeys.swift */,
 			);
 			name = Surface;
 			path = Surface;
@@ -366,6 +372,7 @@
 				9C727DEA80291F6E64038099C8461C16 /* LayoutActionTests.swift */,
 				214810CAE3DFD41D75F22513EB656118 /* LayoutGeometryTests.swift */,
 				286FFCB8F0EF1E1A690231BAB20509F1 /* Fixtures */,
+				7732039DC80784DF2BA0CBD9 /* LayoutPadKeysTests.swift */,
 			);
 			name = Tests;
 			path = Tests;
@@ -585,6 +592,7 @@
 				2AC43472D215A14E9E234F1F2962F557 /* KeyboardSurfaceView.swift in Sources */,
 				91115AFA75081E092281B849B46FAB89 /* EngineGlyph.swift in Sources */,
 				D3AEC323061A55D07E6ABD68A3481092 /* TashkeelEngine.swift in Sources */,
+				003DBF850BEDB30A50B9BF07 /* KeyboardPadKeys.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -610,6 +618,8 @@
 				7E5D9BF06002AC7F020AD2DC612C1B55 /* InputSessionTests.swift in Sources */,
 				B9CF36CE492A17439B736C03062760B3 /* LayoutActionTests.swift in Sources */,
 				03A8133DF9CEEE2E670045962DA664D0 /* LayoutGeometryTests.swift in Sources */,
+				0709FCA1975BF0695D3C6813 /* KeyboardPadKeys.swift in Sources */,
+				CF72D6117D38E0FD17D5B33D /* LayoutPadKeysTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

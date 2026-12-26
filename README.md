@@ -10,6 +10,8 @@ An Arabic iPhone and iPad keyboard and writing app built on [iEasyBooks’ Tashk
 4. Choose **Full** to compose a vocalized word above the keys. **Internal** keeps internal vowels and omits inferred final short vowels, tanwin and sukun. Both preserve manually entered marks.
 5. Space enters the pending word followed by a space. The checkmark or a preview enters it without a space. Choose the original spelling for a single word without changing modes. Confirm the last word **before** tapping Send in another app, moving the caret, switching keyboards or leaving the field. An unconfirmed word is still on the keyboard and can be discarded. A fresh Return tap performs the field action.
 
+On a full-width iPad, swipe down on a key for its upper character or use Shift. The number row stays on screen. Use **abc** for Latin letters, and the keyboard button to dismiss. The floating layout uses compact phone-style rows. On iPhone the smiley opens four pages of local emoji.
+
 The host can restrict keyboard access or surrounding text. Secure and phone fields may use the system keyboard. Direct typing remains available when composition is unsuitable. Select a complete phrase with visible boundaries to review compatible suggestions, or use the app for longer passages. The app keeps your original separate and only writes to the clipboard when you choose Copy. It does not save drafts or send text to a service.
 
 Proofread predictions. Keyboard suggestions use the current word and up to two preceding words. Later words never rewrite earlier ones. A complete passage can give different results. The font project's benchmark figures below refer only to its own evaluator and corpora.
@@ -23,6 +25,8 @@ Proofread predictions. Keyboard suggestions use the current word and up to two p
 ٣. اختر «كامل» أو «داخلي» لمعاينة الكلمة أعلى المفاتيح. يُبقي التشكيل الداخلي حركاتك اليدوية ويحذف الحركات القصيرة والتنوين والسكون المقترحة على الحرف الأخير.
 
 ٤. اضغط المسافة لإدراج الكلمة مع مسافة، أو علامة الصح لإدراجها وحدها. أكّد الكلمة قبل الإرسال أو تغيير الحقل أو تبديل اللوحة، فالكلمة التي لم تؤكّدها بعد ليست جزءًا من النص وقد تفقدها. راجع الحركات قبل اعتمادها.
+
+على الآيباد بالعرض الكامل، اسحب المفتاح لأسفل لكتابة الرمز العلوي، أو اضغط مفتاح التبديل. يظل صف الأرقام ظاهرًا، وتعود اللوحة إلى الصفوف المختصرة عند تعويمها.
 
 يعمل التشكيل على الجهاز. لمراجعة نص أطول، افتح التطبيق واكتب النص أو الصقه، ثم اختر الصيغة المناسبة وانسخ النتيجة. يبقى النص الأصلي منفصلًا عن المعاينة.
 

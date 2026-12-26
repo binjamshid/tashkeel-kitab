@@ -59,6 +59,11 @@ final class KeyboardViewController: UIInputViewController {
     private var isAttached = false
     private var displayedGeneration: UInt64?
     private var lastNeedsGlobe: Bool?
+    private var lastFloatingPad: Bool?
+    private var floatingPad: Bool {
+        // iPadOS puts a globe in the system-owned floating frame under the extension.
+        UIDevice.current.userInterfaceIdiom == .pad && view.bounds.width > 0 && view.bounds.width <= 400
+    }
     private var keyboardHeight: NSLayoutConstraint?
     private var lastRestrictionEvent: UInt64?
     private var isLandscape: Bool { traitCollection.verticalSizeClass == .compact }
@@ -118,7 +123,7 @@ final class KeyboardViewController: UIInputViewController {
         render(session.activate())
         updateKeyboardHeight()
         // The remote connection may not be ready during initial appearance.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+        DispatchQueue.main.async { [weak self] in
             self?.refreshModeSwitcher()
         }
     }
@@ -126,11 +131,13 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         updateKeyboardHeight()
+        if isAttached && lastFloatingPad != floatingPad { refreshModeSwitcher() }
     }
 
     private func refreshModeSwitcher() {
         guard isAttached, viewIfLoaded?.window != nil, TKDocumentIdentifier(textDocumentProxy) != nil else { return }
-        let needed = needsInputModeSwitchKey
+        lastFloatingPad = floatingPad
+        let needed = !floatingPad && needsInputModeSwitchKey
         if lastNeedsGlobe != needed {
             lastNeedsGlobe = needed
             render(session.state)
@@ -221,6 +228,10 @@ final class KeyboardViewController: UIInputViewController {
             operation = .chooseCandidate(mode: mode, revision: revision)
         case let .moveCursor(offset, revision):
             operation = .scrub(offset: offset, finishingPendingRevision: revision)
+        case .dismissKeyboard:
+            render(session.perform(.cancel, token: token))
+            dismissKeyboard()
+            return
         case .cancel: operation = .cancel
         }
         render(session.perform(operation, token: token))

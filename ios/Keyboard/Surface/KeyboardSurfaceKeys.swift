@@ -11,6 +11,7 @@ enum KeyboardSurfaceAction: Equatable {
     case acceptCandidate(mode: VowelMode, revision: UInt64)
     case moveCursor(offset: Int, finishingPendingRevision: UInt64?)
     case cancel
+    case dismissKeyboard
 }
 
 struct KeyboardSurfaceCandidate {
@@ -54,6 +55,7 @@ enum KeyboardSurfaceLayer: Equatable {
     case numbers
     case symbols
     case emoji(Int)
+    case arabicShift, latin, latinShift
 
     init(keyboardType: UIKeyboardType) {
         switch keyboardType {
@@ -93,6 +95,8 @@ struct KeyboardControlSpec: Equatable {
     var isEnabled = true
     var isSelected = false
     var reviewText: String? = nil
+    var secondary: String? = nil
+    var flickAction: KeyboardSurfaceAction? = nil
 
     var accessibilityIdentifier: String { "keyboard." + (accessibilityID ?? id) }
 }
@@ -145,7 +149,7 @@ struct KeyboardSurfaceKeys {
             text($0, alternatives: numberAlternates($0))
         }
         switch layer {
-        case .letters:
+        case .letters, .arabicShift, .latin, .latinShift:
             // Physical order, left to right, from the standard Arabic (non-PC) layout.
             mainRows = [
                 letters("ضصثقفغعهخحج"),
@@ -310,7 +314,7 @@ struct KeyboardSurfaceKeys {
         )
     }
 
-    private func letters(_ values: String) -> [KeyboardControlSpec] {
+    func letters(_ values: String) -> [KeyboardControlSpec] {
         let holds = [
             "ا": "أإآ", "و": "ؤ", "ي": "ئى", "ه": "ة", "ة": "ه",
             "ى": "يئ", "ء": "أإؤئآ", "د": "ذ", "ت": "ة",
@@ -322,7 +326,7 @@ struct KeyboardSurfaceKeys {
         }
     }
 
-    private func text(_ value: String, alternatives: [KeyboardControlSpec] = []) -> KeyboardControlSpec {
+    func text(_ value: String, alternatives: [KeyboardControlSpec] = []) -> KeyboardControlSpec {
         let scalarID = value.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: "-")
         let names = [
             "ـ": "tatweel", "،": "arabicComma", "؛": "arabicSemicolon", "؟": "arabicQuestion",
@@ -338,7 +342,7 @@ struct KeyboardSurfaceKeys {
         )
     }
 
-    private func mark(_ value: String, name: String) -> KeyboardControlSpec {
+    func mark(_ value: String, name: String) -> KeyboardControlSpec {
         KeyboardControlSpec(
             id: "key.mark.\(name)", title: "◌" + value, label: strings["mark." + name],
             command: .action(.mark(value))
@@ -360,7 +364,7 @@ struct KeyboardSurfaceKeys {
         return key
     }
 
-    private func numberAlternates(_ value: String) -> [KeyboardControlSpec] {
+    func numberAlternates(_ value: String) -> [KeyboardControlSpec] {
         let values: [String: [String]] = [
             "ر.ع.": ["$", "€", "£", "¥", "﷼"], "$": ["ر.ع.", "€", "£", "¥", "﷼"],
             "٪": ["%"], "~": ["`"], "”": ["\"", "“", "«", "»"], "•": ["·", "°"],
@@ -371,11 +375,12 @@ struct KeyboardSurfaceKeys {
         return values[value, default: []].map { text($0) }
     }
 
-    private func layerKey(_ target: KeyboardSurfaceLayer, width: CGFloat) -> KeyboardControlSpec {
+    func layerKey(_ target: KeyboardSurfaceLayer, width: CGFloat) -> KeyboardControlSpec {
         let title: String
         let name: String
         switch target {
-        case .letters: (title, name) = ("أبج", "letters")
+        case .letters, .arabicShift: (title, name) = ("أبج", "letters")
+        case .latin, .latinShift: (title, name) = ("abc", "latin")
         case .numbers: (title, name) = ("١٢٣", "numbers")
         case .symbols: (title, name) = ("#+=", "symbols")
         case .emoji: (title, name) = ("☺", "emoji")
@@ -386,7 +391,7 @@ struct KeyboardSurfaceKeys {
         )
     }
 
-    private var deleteKey: KeyboardControlSpec {
+    var deleteKey: KeyboardControlSpec {
         KeyboardControlSpec(
             id: "key.delete", symbol: "delete.left", label: strings["key.delete"],
             hint: strings["hint.delete"], command: .action(.delete), style: .function, weight: 0.2,
@@ -394,7 +399,7 @@ struct KeyboardSurfaceKeys {
         )
     }
 
-    private func returnKey(traits: KeyboardSurfaceTraits, snapshot: KeyboardSurfaceSnapshot)
+    func returnKey(traits: KeyboardSurfaceTraits, snapshot: KeyboardSurfaceSnapshot)
         -> KeyboardControlSpec
     {
         if snapshot.hasPendingWord {

@@ -24,6 +24,9 @@ Use the same Xcode command with the applicable test selectors.
 | Selector | What it exercises |
 | --- | --- |
 | `TashkeelTests/LayoutGeometryTests` | Key hit areas, popup bounds and size changes |
+| `TashkeelTests/InputDirectionTests` | Cursor movement across Arabic, Latin and numerical text |
+| `TashkeelTests/EngineLoaderTests` | Memory pressure and serialized loading of the original font |
+| `TashkeelTests/LayoutPadKeysTests` | Five tablet rows, Shift, paired legends, Arabic marks and number layers |
 | `TashkeelTests/LayoutActionTests` | Reachability, touch order, gestures and accessible activation |
 | `TashkeelUITests/WriterUITests` | English and Arabic setup, licences and large text |
 | `TashkeelUITests/KeyboardTypingUITests` | Cross-process typing in UIKit fields with the installed extension |
@@ -36,13 +39,14 @@ Before the last group, install the app and follow the setup steps in the [main g
 xcodebuild -project ios/Tashkeel.xcodeproj -scheme Tashkeel \
   -configuration Release -destination 'generic/platform=iOS' \
   -archivePath "$PWD/build/Tashkeel.xcarchive" CODE_SIGNING_ALLOWED=NO archive
+uv run --no-project ios/Tools/test_verify_archive.py
 uv run --no-project ios/Tools/verify_archive.py build/Tashkeel.xcarchive
 ```
 
-An unsigned archive is suitable for local inspection. Signing, distribution, and choosing a publication version are separate steps. The checker expects the development bundle identifiers and fails if the keyboard extension is missing, the font has changed, a localization is absent or additional access is requested.
+An unsigned archive is suitable for local inspection. Signing, distribution, and choosing a publication version are separate steps. To inspect a signed build, pass `--signed --team TEAMID` and, for a different App ID prefix, `--app-id-prefix PREFIX`. Both products must have the expected team, identifier and keychain scope. The checker expects the development bundle identifiers and fails if the keyboard extension is missing, the font has changed, a localization is absent or additional access is requested.
 
 ## Assets and data
 
 The [software notice](Resources/LICENSE.txt) is identical to [the upstream licence](../LICENSE). The [font notice](Resources/OFL.txt) uses the font’s embedded copyright and reserved names, followed by the [official SIL OFL 1.1 text](https://openfontlicense.org/documents/OFL.txt). The template downloaded for this fork has SHA-256 `1d361a8f8e8ce6e68457dcd93fb56e162e6baa3bbb7e7573a290d44399f6b57e`. To regenerate the original icon, run `xcrun swift ios/Tools/RenderIcon.swift`.
 
-The editor processes up to 4,096 UTF-16 units without modifying the source. The keyboard limits selection review to 512 units with visible boundaries. Its pending input is capped at 48 base letters and 144 units, with at most three compatible marks per letter. Longer words continue as typed. The keyboard never reads the clipboard. Only the containing app's explicit Copy action writes to it.
+The editor processes up to 4,096 UTF-16 units without modifying the source. The keyboard limits selection review to 512 units with visible boundaries. Its pending input is capped at 48 base letters and 144 units, with at most three compatible marks per letter. Longer words continue as typed. A selection above 512 units is never vocalized. Larger direct edits require a matching selection fingerprint. When a selection exceeds the 16 KiB verification bound, shorten the selection in the host before editing. The keyboard never reads the clipboard. Only the containing app's explicit Copy action writes to it.

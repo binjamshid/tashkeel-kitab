@@ -13,13 +13,23 @@ final class KeyboardTypingUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(paragraph.waitForExistence(timeout: 6))
         paragraph.tap()
-        chooseKeyboardIfNeeded()
+        chooseKeyboardIfNeeded(in: paragraph)
         tap("mode.literal")
     }
 
     /// UIKit may restore an independent keyboard for each field. Switch only via the system UI.
-    private func chooseKeyboardIfNeeded(file: StaticString = #filePath, line: UInt = #line) {
-        if key("key.text.643").waitForExistence(timeout: 2) { return }
+    private func chooseKeyboardIfNeeded(
+        in field: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let reference = key("key.text.643")
+        if reference.waitForExistence(timeout: 3) {
+            // Hide Keyboard can leave iPadOS focused with the whole input view minimized.
+            // A second tap in the field is the normal way to bring the keyboard back.
+            if !reference.isHittable && reference.frame.minY >= app.frame.maxY - 1 {
+                field.tap()
+            }
+            return
+        }
         let globe = app.buttons["Next keyboard"]
         XCTAssertTrue(globe.waitForExistence(timeout: 3), "The system keyboard switcher is unavailable",
                       file: file, line: line)
@@ -38,7 +48,13 @@ final class KeyboardTypingUITests: XCTestCase {
 
     private func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let control = key(id)
-        XCTAssertTrue(control.exists || control.waitForExistence(timeout: 3), id, file: file, line: line)
+        if !control.isHittable {
+            // The extension's remote controls can exist at the bottom edge while
+            // iPadOS is still animating them into the input window.
+            let visible = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"),
+                                                    object: control)
+            XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 6), .completed, id, file: file, line: line)
+        }
         control.tap()
     }
 
@@ -68,9 +84,14 @@ final class KeyboardTypingUITests: XCTestCase {
         tap("key.delete")
         typeLetters("ب")
         expect("كتب", in: paragraph)
-        tap("key.marks")
+        if key("key.shift.left").exists {
+            tap("key.shift.left")
+            tap("key.mark.fathatan")
+        } else {
+            tap("key.marks")
+        }
         expect("كتبً", in: paragraph)
-        tap("key.layer.numbers")
+        tap(key("key.layer.numbers.left").exists ? "key.layer.numbers.left" : "key.layer.numbers")
         capture("Arabic digits")
         typeLetters("١٢٣")
         tap("key.space")
@@ -101,7 +122,7 @@ final class KeyboardTypingUITests: XCTestCase {
         let line = app.textFields["fixture.line"]
         XCTAssertTrue(line.waitForExistence(timeout: 5))
         line.tap()
-        chooseKeyboardIfNeeded()
+        chooseKeyboardIfNeeded(in: line)
         tap("mode.full")
         typeLetters("كتب")
         tap("key.confirm")
@@ -136,6 +157,36 @@ final class KeyboardTypingUITests: XCTestCase {
         XCTAssertTrue(field.dropLast(2).contains("ض"), "The cursor must move beyond the first step.")
     }
 
+    func testLayoutSpecificAlternatesAndReturnToArabic() {
+        if key("key.shift.left").exists {
+            let zay = key("key.text.632")
+            let start = zay.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 26)),
+                        withVelocity: .fast, thenHoldForDuration: 0.05)
+            expect("أ", in: paragraph)
+            tap("key.shift.left")
+            capture("Tablet shifted Arabic")
+            tap("key.mark.fatha")
+            typeLetters("ب")
+            expect("أَب", in: paragraph)
+            tap("key.layer.latin")
+            typeLetters("a")
+            tap("key.shift.right")
+            typeLetters("A")
+            expect("أَبaA", in: paragraph)
+            tap("key.layer.letters")
+            tap("key.dismiss")
+            XCTAssertTrue(key("key.text.643").waitForNonExistence(timeout: 4))
+        } else {
+            let alif = key("key.text.627").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let choice = alif.withOffset(CGVector(dx: -40, dy: -58))
+            alif.press(forDuration: 0.65, thenDragTo: choice, withVelocity: .slow, thenHoldForDuration: 0.12)
+            expect("أ", in: paragraph)
+            typeLetters("ب")
+            expect("أب", in: paragraph)
+        }
+    }
+
     func testEmojiPagesAndDeletingACombiningMark() {
         tap("key.emoji")
         tap("key.text.1f600")
@@ -143,7 +194,12 @@ final class KeyboardTypingUITests: XCTestCase {
         tap("key.text.1f44d")
         tap("key.layer.letters")
         typeLetters("ب")
-        tap("key.marks")
+        if key("key.shift.left").exists {
+            tap("key.shift.left")
+            tap("key.mark.fathatan")
+        } else {
+            tap("key.marks")
+        }
         expect("😀👍بً", in: paragraph)
         tap("key.delete")
         expect("😀👍ب", in: paragraph)
@@ -166,7 +222,7 @@ final class KeyboardTypingUITests: XCTestCase {
         let editor = app.textViews["tashkeel.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 6))
         editor.tap()
-        chooseKeyboardIfNeeded()
+        chooseKeyboardIfNeeded(in: editor)
         tap("mode.literal")
         typeLetters("كتب")
         expect("كتب", in: editor)
@@ -209,7 +265,7 @@ final class KeyboardTypingUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["fixture.submissions"].label, "Sent 0")
         XCTAssertTrue((paragraph.value as? String ?? "").isEmpty)
         paragraph.tap()
-        chooseKeyboardIfNeeded()
+        chooseKeyboardIfNeeded(in: paragraph)
         tap("mode.full")
         typeLetters("كتب")
         tap("key.space")
@@ -226,7 +282,7 @@ final class KeyboardTypingUITests: XCTestCase {
         let editor = app.textViews["tashkeel.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.tap()
-        chooseKeyboardIfNeeded()
+        chooseKeyboardIfNeeded(in: editor)
         tap("mode.literal")
         typeLetters("كتب")
         expect("كتب", in: editor)
@@ -240,7 +296,7 @@ final class KeyboardTypingUITests: XCTestCase {
         XCTAssertTrue(copy.label.contains("Copied"))
         capture("Vocalized passage")
         editor.tap()
-        chooseKeyboardIfNeeded()
+        chooseKeyboardIfNeeded(in: editor)
         tap("key.delete")
         expect("كت", in: editor)
         XCTAssertFalse(copy.label.contains("Copied"))

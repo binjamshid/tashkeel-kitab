@@ -22,14 +22,19 @@ struct KeyboardSurfaceViewport {
         isWidePad || isCompactLandscape ? 0 : 2
     }
 
+    // The full-width Arabic tablet layout has a shorter number row and four
+    // regular rows. At 1,024 and 1,366 pt, the measured pitches are 68 and 88 pt.
+    var padPitch: CGFloat { pixel(min(88, max(49, 68 + (bounds.width - 1024) * 20 / 342))) }
+    var padNumberPitch: CGFloat { pixel(padPitch * 0.772) }
+
     var preferredHeight: CGFloat {
-        let rowHeight: CGFloat
+        let body: CGFloat
         if isWidePad {
-            rowHeight = 63
+            body = padNumberPitch + 4 * padPitch - 4
         } else {
-            rowHeight = isCompactLandscape ? 40 : min(56, max(48, (bounds.width / 7.5).rounded()))
+            body = 4 * (isCompactLandscape ? 40 : min(56, max(48, (bounds.width / 7.5).rounded())))
         }
-        return suggestionHeight + 4 * rowHeight + safeAreaInsets.top + safeAreaInsets.bottom + bottomClearance
+        return suggestionHeight + body + safeAreaInsets.top + safeAreaInsets.bottom + bottomClearance
     }
 
     func pixel(_ value: CGFloat) -> CGFloat {
@@ -76,6 +81,11 @@ struct KeyboardSurfaceLayout {
             width: bounds.width - statusWidth, height: stripFrame.height)
         self.strip = Self.slots(strip, frame: choicesFrame, viewport: viewport, isStrip: true)
 
+        if viewport.isWidePad && rows.map(\.count) == [14, 14, 13, 13, 6] {
+            let body = CGRect(x: left, y: keysTop, width: bounds.width, height: max(0, bottom - keysTop))
+            self.rows = Self.tabletSlots(rows, body: body, viewport: viewport)
+            return
+        }
         let height = max(0, bottom - keysTop) / CGFloat(max(1, rows.count))
         self.rows = rows.enumerated().map { index, row in
             let minY = index == 0 ? keysTop : viewport.pixel(keysTop + height * CGFloat(index))
@@ -105,6 +115,40 @@ struct KeyboardSurfaceLayout {
             if let item = row.first(where: { $0.key.id == id }) { return item }
         }
         return nil
+    }
+
+    private static func tabletSlots(
+        _ rows: [[KeyboardControlSpec]], body: CGRect, viewport: KeyboardSurfaceViewport
+    ) -> [[Slot]] {
+        let pitch = viewport.padPitch
+        let top = viewport.padNumberPitch
+        let scaleY = body.height / max(1, top + 4 * pitch - 4)
+        let step: CGFloat = body.width / 14.5
+        let edges = ([CGFloat.zero, top, top + pitch, top + 2 * pitch, top + 3 * pitch]).map {
+            viewport.pixel(body.minY + $0 * scaleY)
+        } + [body.maxY]
+        let bottomUnit = body.width * 0.098
+        let widths: [[CGFloat]] = [
+            Array(repeating: step, count: 13) + [1.5 * step],
+            [1.5 * step] + Array(repeating: step, count: 13),
+            [1.75 * step] + Array(repeating: step, count: 11) + [0.75 * step],
+            [1.25 * step] + Array(repeating: step, count: 11) + [2.25 * step],
+            [bottomUnit, bottomUnit, bottomUnit, body.width - 6 * bottomUnit, 1.5 * bottomUnit, 1.5 * bottomUnit]
+        ]
+        let inset: CGFloat = body.width > 1100 ? 4.5 : 3.5
+        return rows.enumerated().map { row, keys in
+            var x = body.minX
+            return keys.enumerated().map { index, key in
+                let left = viewport.pixel(x)
+                x += widths[row][index]
+                let right = index + 1 == keys.count && row != 2 ? body.maxX : viewport.pixel(x)
+                let bottom = edges[key.id == "key.return" ? row + 2 : row + 1]
+                let hit = CGRect(x: left, y: edges[row], width: max(0, right - left), height: max(0, bottom - edges[row]))
+                let dx = min(hit.width / 2, inset)
+                let dy = min(hit.height / 2, inset)
+                return Slot(key: key, target: hit, cap: hit.insetBy(dx: dx, dy: dy))
+            }
+        }
     }
 
     private static func slots(

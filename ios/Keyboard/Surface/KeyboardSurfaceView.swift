@@ -21,6 +21,9 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         let id: ObjectIdentifier
         let sequence: UInt64
         let zone: Zone
+        let origin: CGPoint
+        let originalKey: KeyboardControlSpec
+        var isFlick = false
         var dispatch: DispatchAction?
         let initialReturn: KeyboardControlSpec?
         let cursorDirection: UIUserInterfaceLayoutDirection
@@ -41,6 +44,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             self.id = id
             self.sequence = sequence
             self.zone = zone
+            self.origin = point
+            self.originalKey = key
             self.key = key
             self.point = point
             self.pendingRevision = pendingRevision
@@ -298,8 +303,16 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             statusWidth = min(bounds.width * 0.37, ceil(rawFallbackLabel.intrinsicContentSize.width) + 14)
         }
         let visibleStrip = showsFeedback ? strip.filter { $0.command == .showModes } : strip
+        if !viewport.isWidePad {
+            switch currentLayer {
+            case .latin, .latinShift, .arabicShift: currentLayer = .letters
+            default: break
+            }
+        }
+        let padRows = viewport.isWidePad ? keys.padRows(layer: currentLayer, traits: traits, snapshot: snapshot) : []
+        let rows = padRows.isEmpty ? keys.rows(layer: currentLayer, traits: traits, snapshot: snapshot) : padRows
         let keyboard = KeyboardSurfaceLayout(
-            viewport: viewport, strip: strip, rows: keys.rows(layer: currentLayer, traits: traits, snapshot: snapshot),
+            viewport: viewport, strip: strip, rows: rows,
             leadingStatusWidth: statusWidth, stripDirection: direction
         )
         layout = keyboard
@@ -389,7 +402,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         for id in Array(buttonViews.keys) where !valid.contains(id) {
             buttonViews.removeValue(forKey: id)?.removeFromSuperview()
         }
-        globe.isHidden = !traits.needsInputModeSwitchKey
+        globe.isHidden = !slots.contains(where: { $0.key.command == .globe })
         for slot in slots {
             let key = slot.key
             let button: KeyboardSurfaceButton
@@ -626,7 +639,11 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             let command: KeyboardControlCommand?
             switch track.phase {
             case .tap:
-                command = track.key?.command
+                if track.isFlick, let alternate = track.originalKey.flickAction {
+                    command = .action(alternate)
+                } else {
+                    command = track.key?.command
+                }
             case .alternates:
                 if let popup, popup.owner == track.sequence, let selected = popup.selected {
                     command = popup.options[selected].command
@@ -693,6 +710,19 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                 finish(track, command: nil)
             }
         case .keys:
+            if let slot = layout.slot(id: track.originalKey.id), track.originalKey.flickAction != nil {
+                let dx = abs(point.x - track.origin.x)
+                let dy = point.y - track.origin.y
+                let threshold = min(18, slot.target.height * 0.25)
+                track.isFlick = dy >= threshold && dy <= slot.target.height * 1.12
+                    && dx <= min(32, slot.target.width * 0.45) && dy > dx
+                if track.isFlick {
+                    track.timer?.invalidate()
+                    track.timer = nil
+                    track.key = track.originalKey
+                    return
+                }
+            }
             var next = layout.key(at: point, inStrip: false)
             if next?.id == "key.return" { next = track.initialReturn }
             if next?.command == .globe || next?.isEnabled == false {
@@ -830,8 +860,16 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             let sentInGeneration = generation
             UIDevice.current.playInputClick()
             (dispatch ?? onAction)?(action)
-            if action == .space && currentLayer != .letters && sentInGeneration == generation {
+            guard sentInGeneration == generation else { return }
+            switch (currentLayer, action) {
+            case (.arabicShift, .text), (.arabicShift, .mark), (.arabicShift, .space):
                 selectLayer(.letters)
+            case (.latinShift, .text), (.latinShift, .space):
+                selectLayer(.latin)
+            case (.numbers, .space), (.symbols, .space), (.emoji, .space):
+                selectLayer(.letters)
+            default:
+                break
             }
         }
     }
@@ -1046,9 +1084,11 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     private func updateHighlights() {
         let pressed = Set(tracks.values.compactMap { $0.key?.id })
         let scrubbing = tracks.values.contains { $0.phase == .scrubbing }
+        let flicked = Set(tracks.values.filter(\.isFlick).map { $0.originalKey.id })
         for (id, button) in buttonViews {
             button.setTracked(pressed.contains(id))
             button.setTrackpadActive(scrubbing)
+            button.setFlickActive(flicked.contains(id))
         }
         for (index, button) in popupButtons.enumerated() where !button.isHidden {
             guard let popup, popup.options.indices.contains(index) else { continue }
