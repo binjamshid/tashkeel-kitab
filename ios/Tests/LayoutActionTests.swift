@@ -4,6 +4,44 @@ import XCTest
 final class LayoutActionTests: XCTestCase {
     private let keys = KeyboardSurfaceKeys(strings: .init())
 
+    func testArabicDeleteUsesTheRightFacingSymbolAndStillDeletesBackward() throws {
+        for layer in [KeyboardSurfaceLayer.letters, .numbers, .symbols, .emoji(0)] {
+            let key = try XCTUnwrap(allKeys(layer: layer).first { $0.id == "key.delete" })
+            XCTAssertEqual(key.symbol, "delete.right")
+            XCTAssertEqual(key.command, .action(.delete))
+        }
+    }
+
+    @MainActor
+    func testSteppedReturnUsesOneAccessiblePathAndResetsWhenFloating() throws {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        let window = try XCTUnwrap(windows.first(where: \.isKeyWindow))
+        let control = KeyboardSurfaceButton()
+        window.addSubview(control)
+        defer { control.removeFromSuperview() }
+        let key = keys.returnKey(traits: .init(), snapshot: .init())
+        let target = CGRect(x: 164, y: 152, width: 70, height: 136)
+        let cutout = CGRect(x: 164, y: 220, width: 17.5, height: 68)
+        let upper = CGPoint(x: 9, y: 34)
+        let lower = CGPoint(x: 9, y: 102)
+        let stem = CGPoint(x: 44, y: 102)
+        control.configure(key, target: target, capFrame: target.insetBy(dx: 3.5, dy: 3.5),
+                          wide: true, returnCutout: cutout)
+        control.layoutIfNeeded()
+        let path = try XCTUnwrap(control.accessibilityPath)
+        for (point, expected) in [(upper, true), (lower, false), (stem, true)] {
+            XCTAssertEqual(control.point(inside: point, with: nil), expected)
+            let rect = CGRect(origin: point, size: CGSize(width: 1, height: 1))
+            XCTAssertEqual(path.contains(UIAccessibility.convertToScreenCoordinates(rect, in: control).origin), expected)
+        }
+        let small = CGRect(x: 170, y: 160, width: 80, height: 50)
+        control.configure(key, target: small, capFrame: small.insetBy(dx: 3, dy: 4), wide: false)
+        control.layoutIfNeeded()
+        XCTAssertNil(control.accessibilityPath)
+        XCTAssertTrue(control.point(inside: CGPoint(x: 9, y: 39), with: nil))
+        XCTAssertEqual(control.accessibilityIdentifier, "keyboard.key.return")
+    }
+
     func testLettersAndManualMarksAreReachableWithoutPreviewScalars() throws {
         let surface = allKeys(layer: .letters)
         let letters = Set(

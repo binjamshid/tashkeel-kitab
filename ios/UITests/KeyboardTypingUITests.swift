@@ -175,6 +175,13 @@ final class KeyboardTypingUITests: XCTestCase {
             typeLetters("A")
             expect("أَبaA", in: paragraph)
             tap("key.layer.letters")
+            // The lower-left cutout of the tall Return key belongs to the
+            // backslash key. At the same x coordinate, the upper row is Return.
+            let enter = key("key.return")
+            enter.coordinate(withNormalizedOffset: CGVector(dx: 0.125, dy: 0.75)).tap()
+            expect("أَبaA\\", in: paragraph)
+            enter.coordinate(withNormalizedOffset: CGVector(dx: 0.125, dy: 0.25)).tap()
+            expect("أَبaA\\\n", in: paragraph)
             tap("key.dismiss")
             XCTAssertTrue(key("key.text.643").waitForNonExistence(timeout: 4))
         } else {

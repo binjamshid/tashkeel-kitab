@@ -39,8 +39,14 @@ extension KeyboardSurfaceKeys {
             return []
         }
 
-        let top = printable[0] + [deleteKey]
-        let second = [padTab(isLatin: isLatin)] + printable[1] + [returnKey(traits: traits, snapshot: snapshot)]
+        var delete = deleteKey
+        var enter = returnKey(traits: traits, snapshot: snapshot)
+        if isLatin {
+            delete.symbol = "delete.left"
+            if enter.symbol == "return.right" { enter.symbol = "return" }
+        }
+        let top = printable[0] + [delete]
+        let second = [padTab(isLatin: isLatin)] + printable[1] + [enter]
         var alphabet = layerKey(alphabetTarget, width: 44)
         if alphabetTarget == .latin {
             alphabet.title = "abc"
@@ -52,7 +58,7 @@ extension KeyboardSurfaceKeys {
 
         var leftNumbers = layerKey(numberTarget, width: 44)
         leftNumbers.id = "key.layer.numbers.left"
-        if numberTarget == .numbers { leftNumbers.title = isLatin ? "123" : "١٢٣" }
+        if numberTarget == .numbers { leftNumbers.title = isLatin ? "123" : "١٢٣؟." }
         var rightNumbers = leftNumbers
         rightNumbers.id = "key.layer.numbers.right"
         let bottom = [

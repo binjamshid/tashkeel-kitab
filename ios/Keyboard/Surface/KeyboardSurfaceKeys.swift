@@ -393,7 +393,7 @@ struct KeyboardSurfaceKeys {
 
     var deleteKey: KeyboardControlSpec {
         KeyboardControlSpec(
-            id: "key.delete", symbol: "delete.left", label: strings["key.delete"],
+            id: "key.delete", symbol: "delete.right", label: strings["key.delete"],
             hint: strings["hint.delete"], command: .action(.delete), style: .function, weight: 0.2,
             minimumWidth: 44
         )

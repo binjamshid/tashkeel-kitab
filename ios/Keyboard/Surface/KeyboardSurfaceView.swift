@@ -426,7 +426,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                     return true
                 }
             let changed = button.configure(
-                key, target: slot.target, capFrame: slot.cap, wide: viewport.isWidePad,
+                key, target: slot.target, capFrame: slot.cap, wide: viewport.isWidePad, returnCutout: slot.returnCutout,
                 onActivate: activation)
             guard changed else { continue }
             var alternatives = key.alternatives

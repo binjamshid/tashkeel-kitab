@@ -48,6 +48,13 @@ struct KeyboardSurfaceLayout {
         let key: KeyboardControlSpec
         let target: CGRect
         let cap: CGRect
+        // The wide iPad Return key has one bounding frame. Its lower-left corner
+        // belongs to the last printable key on the next row.
+        var returnCutout: CGRect = .null
+
+        func contains(_ point: CGPoint) -> Bool {
+            target.contains(point) && !returnCutout.contains(point)
+        }
     }
 
     let bounds: CGRect
@@ -102,7 +109,7 @@ struct KeyboardSurfaceLayout {
             return strip.first(where: { $0.target.contains(point) })?.key
         }
         for row in rows {
-            if let slot = row.first(where: { $0.target.contains(point) }) {
+            if let slot = row.first(where: { $0.contains(point) }) {
                 return slot.key
             }
         }
@@ -127,11 +134,15 @@ struct KeyboardSurfaceLayout {
         let edges = ([CGFloat.zero, top, top + pitch, top + 2 * pitch, top + 3 * pitch]).map {
             viewport.pixel(body.minY + $0 * scaleY)
         } + [body.maxY]
+        // Use the same pixel-aligned seam for drawing, hit testing and VoiceOver.
+        // On compact widths keep the lower part of Return at least 44 pt when possible.
+        let stepIn = min(step / 4, max(0, step - 44))
+        let returnStemX = viewport.pixel(body.minX + 13.5 * step + stepIn)
         let bottomUnit = body.width * 0.098
         let widths: [[CGFloat]] = [
             Array(repeating: step, count: 13) + [1.5 * step],
             [1.5 * step] + Array(repeating: step, count: 13),
-            [1.75 * step] + Array(repeating: step, count: 11) + [0.75 * step],
+            [1.75 * step] + Array(repeating: step, count: 11) + [0.75 * step + stepIn],
             [1.25 * step] + Array(repeating: step, count: 11) + [2.25 * step],
             [bottomUnit, bottomUnit, bottomUnit, body.width - 6 * bottomUnit, 1.5 * bottomUnit, 1.5 * bottomUnit]
         ]
@@ -141,12 +152,17 @@ struct KeyboardSurfaceLayout {
             return keys.enumerated().map { index, key in
                 let left = viewport.pixel(x)
                 x += widths[row][index]
-                let right = index + 1 == keys.count && row != 2 ? body.maxX : viewport.pixel(x)
-                let bottom = edges[key.id == "key.return" ? row + 2 : row + 1]
+                let right = index + 1 == keys.count ? (row == 2 ? returnStemX : body.maxX) : viewport.pixel(x)
+                let isReturn = key.id == "key.return"
+                let bottom = edges[isReturn ? row + 2 : row + 1]
                 let hit = CGRect(x: left, y: edges[row], width: max(0, right - left), height: max(0, bottom - edges[row]))
                 let dx = min(hit.width / 2, inset)
                 let dy = min(hit.height / 2, inset)
-                return Slot(key: key, target: hit, cap: hit.insetBy(dx: dx, dy: dy))
+                var slot = Slot(key: key, target: hit, cap: hit.insetBy(dx: dx, dy: dy))
+                if isReturn && returnStemX > left {
+                    slot.returnCutout = CGRect(x: left, y: edges[2], width: returnStemX - left, height: bottom - edges[2])
+                }
+                return slot
             }
         }
     }

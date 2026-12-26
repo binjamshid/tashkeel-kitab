@@ -151,6 +151,49 @@ final class LayoutPadKeysTests: XCTestCase {
         XCTAssertEqual(pending[1].last?.isEnabled, true)
     }
 
+    func testReturnStepGivesTheNeighborAFullColumnAndKeepsBothReturnTargets() throws {
+        for width in [CGFloat(1024), 1366] {
+            let base = KeyboardSurfaceViewport(bounds: CGRect(x: 0, y: 0, width: width, height: 1),
+                safeAreaInsets: .zero, idiom: .pad, isLandscape: width > 1100, scale: 2)
+            let viewport = KeyboardSurfaceViewport(
+                bounds: CGRect(x: 0, y: 0, width: width, height: base.preferredHeight),
+                safeAreaInsets: .zero, idiom: .pad, isLandscape: width > 1100, scale: 2)
+            for pending in [false, true] {
+                let rows = keys.padRows(layer: .letters, traits: .init(),
+                                        snapshot: .init(revision: 3, hasPendingWord: pending))
+                let layout = KeyboardSurfaceLayout(viewport: viewport, strip: [], rows: rows)
+                let enter = try XCTUnwrap(layout.slot(id: "key.return"))
+                let neighbor = try XCTUnwrap(layout.rows[2].last)
+                let unit = width / 14.5
+                XCTAssertEqual(neighbor.target.width, unit, accuracy: 0.5)
+                XCTAssertEqual(neighbor.target.maxX, width - 0.75 * unit, accuracy: 0.5)
+                let seam = neighbor.target.minY
+                let insetX = width - 0.875 * unit
+                let expected: KeyboardControlCommand = pending
+                    ? .action(.confirmPending(revision: 3)) : .action(.returnKey)
+                XCTAssertEqual(enter.key.command, expected)
+                XCTAssertEqual(layout.key(at: CGPoint(x: insetX, y: seam - 1), inStrip: false)?.command, expected)
+                XCTAssertEqual(layout.key(at: CGPoint(x: insetX, y: seam + 1), inStrip: false)?.command,
+                               .action(.text("\\")))
+                XCTAssertEqual(layout.key(at: CGPoint(x: width - 3, y: neighbor.target.midY),
+                                          inStrip: false)?.command, expected)
+            }
+        }
+    }
+
+    func testTabletFunctionSymbolsFollowThePhysicalAlphabet() {
+        let arabic = keys.padRows(layer: .letters, traits: .init(), snapshot: .init())
+        XCTAssertEqual(arabic[0].last?.symbol, "delete.right")
+        XCTAssertEqual(arabic[1].last?.symbol, "return.right")
+        XCTAssertEqual(arabic[4][1].title, "١٢٣؟.")
+        XCTAssertEqual(arabic[4][4].title, arabic[4][1].title)
+        let latin = keys.padRows(layer: .latin, traits: .init(), snapshot: .init())
+        XCTAssertEqual(latin[0].last?.symbol, "delete.left")
+        XCTAssertEqual(latin[1].last?.symbol, "return")
+        let composing = keys.padRows(layer: .latin, traits: .init(), snapshot: .init(hasPendingWord: true))
+        XCTAssertEqual(composing[1].last?.symbol, "checkmark")
+    }
+
     func testMeasuredTabletGeometryHasOneHitPerPointAndTallReturn() throws {
         for width in [CGFloat(600), 768, 1024, 1366] {
             let initial = KeyboardSurfaceViewport(bounds: CGRect(x: 0, y: 0, width: width, height: 1),
@@ -165,7 +208,7 @@ final class LayoutPadKeysTests: XCTestCase {
                 let midY = try XCTUnwrap(row.first).target.midY
                 for x in stride(from: CGFloat(0.25), to: width, by: 2) {
                     let point = CGPoint(x: x, y: midY)
-                    XCTAssertEqual(all.filter { $0.target.contains(point) }.count, 1)
+                    XCTAssertEqual(all.filter { $0.contains(point) }.count, 1)
                     XCTAssertNotNil(layout.key(at: point, inStrip: false))
                 }
             }

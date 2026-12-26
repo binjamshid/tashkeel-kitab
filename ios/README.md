@@ -28,12 +28,14 @@ Use the same Xcode command with the applicable test selectors.
 | `TashkeelTests/LayoutGeometryTests` | Key hit areas, popup bounds and size changes |
 | `TashkeelTests/InputDirectionTests` | Cursor movement across Arabic, Latin and numerical text |
 | `TashkeelTests/EngineLoaderTests` | Memory pressure and serialized loading of the original font |
-| `TashkeelTests/LayoutPadKeysTests` | Five tablet rows, Shift, paired legends, Arabic marks and number layers |
+| `TashkeelTests/LayoutPadKeysTests` | Five tablet rows, Shift, paired legends, Arabic marks, number layers and the stepped Return boundary |
 | `TashkeelTests/LayoutActionTests` | Reachability, touch order, gestures and accessible activation |
 | `TashkeelUITests/WriterUITests` | English and Arabic setup, licences and large text |
 | `TashkeelUITests/KeyboardTypingUITests` | Cross-process typing in UIKit fields with the installed extension |
 
 Before the last group, install the app and follow the setup steps in the [main guide](../README.md). Select Tashkeel on the device first. Missing extension access is a failed prerequisite. These cases use standard text fields in a Debug-only host. They do not overwrite the input view or bypass the system keyboard. An external submission can omit a pending word. Check the word before tapping an app's own Send button.
+
+For a layout change, compare both keyboards on the same device, in the same orientation and field. Check the direction of Delete on the Arabic rows, the order of punctuation on the iPad number keys and both sides of the stepped Return key. The lower-left corner belongs to the neighboring character. The installed keyboard test taps both rows at the same horizontal position and verifies the host received a backslash followed by a newline. In floating mode Return becomes a single rectangle again.
 
 ## Inspect an unsigned device archive
 
