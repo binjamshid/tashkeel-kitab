@@ -4,15 +4,18 @@ import UIKit
 @MainActor
 private final class UIKitDocument: KeyboardDocumentProxy {
     weak var controller: UIInputViewController?
+    private var lastReadID: UUID?
 
     init(_ controller: UIInputViewController) {
         self.controller = controller
     }
 
     func read() -> KeyboardDocumentSnapshot {
-        guard let proxy = controller?.textDocumentProxy else {
+        guard let proxy = controller?.textDocumentProxy, let identifier = TKDocumentIdentifier(proxy) else {
+            lastReadID = nil
             return KeyboardDocumentSnapshot(documentID: nil, hasText: false, before: nil, after: nil)
         }
+        lastReadID = identifier
         let restricted: Bool
         switch proxy.keyboardType ?? .default {
         case .default, .twitter, .webSearch:
@@ -21,7 +24,7 @@ private final class UIKitDocument: KeyboardDocumentProxy {
             restricted = true
         }
         return KeyboardDocumentSnapshot(
-            documentID: proxy.documentIdentifier,
+            documentID: identifier,
             hasText: proxy.hasText,
             before: proxy.documentContextBeforeInput,
             after: proxy.documentContextAfterInput,
@@ -34,10 +37,16 @@ private final class UIKitDocument: KeyboardDocumentProxy {
         )
     }
 
-    func insertText(_ text: String) { controller?.textDocumentProxy.insertText(text) }
-    func deleteBackward() { controller?.textDocumentProxy.deleteBackward() }
+    private var destination: (any UITextDocumentProxy)? {
+        guard let lastReadID, let proxy = controller?.textDocumentProxy,
+              TKDocumentIdentifier(proxy) == lastReadID else { return nil }
+        return proxy
+    }
+
+    func insertText(_ text: String) { destination?.insertText(text) }
+    func deleteBackward() { destination?.deleteBackward() }
     func adjustTextPosition(byCharacterOffset offset: Int) {
-        controller?.textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
+        destination?.adjustTextPosition(byCharacterOffset: offset)
     }
 }
 
@@ -91,6 +100,7 @@ final class KeyboardViewController: UIInputViewController {
         registerForTraitChanges([UITraitVerticalSizeClass.self, UITraitUserInterfaceStyle.self,
                                  UITraitPreferredContentSizeCategory.self]) { (controller: KeyboardViewController, _) in
             controller.renderIfAttached()
+            if controller.isAttached { controller.refreshModeSwitcher() }
         }
     }
 
@@ -104,16 +114,25 @@ final class KeyboardViewController: UIInputViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         isAttached = true
-        lastNeedsGlobe = needsInputModeSwitchKey
+        lastNeedsGlobe = nil
         render(session.activate())
         updateKeyboardHeight()
+        // The remote connection may not be ready during initial appearance.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.refreshModeSwitcher()
+        }
     }
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         updateKeyboardHeight()
-        if isAttached, lastNeedsGlobe != needsInputModeSwitchKey {
-            lastNeedsGlobe = needsInputModeSwitchKey
+    }
+
+    private func refreshModeSwitcher() {
+        guard isAttached, viewIfLoaded?.window != nil, TKDocumentIdentifier(textDocumentProxy) != nil else { return }
+        let needed = needsInputModeSwitchKey
+        if lastNeedsGlobe != needed {
+            lastNeedsGlobe = needed
             render(session.state)
         }
     }
@@ -174,8 +193,11 @@ final class KeyboardViewController: UIInputViewController {
 
     private func observeFieldChange() {
         guard isAttached else { return }
-        let state = session.proxyDidChange()
-        if !session.isPerformingProxyOperation { render(state) }
+        let state = session.proxyDidChange(duringCursorDrag: surface.isDraggingCursor)
+        if !session.isPerformingProxyOperation {
+            if lastNeedsGlobe == nil { refreshModeSwitcher() }
+            render(state)
+        }
     }
 
     private func handle(_ action: KeyboardSurfaceAction, token: KeyboardInputToken?) {
@@ -215,10 +237,11 @@ final class KeyboardViewController: UIInputViewController {
             displayedGeneration = state.generation
         }
         let proxy = textDocumentProxy
-        switch proxy.keyboardAppearance ?? .default {
-        case .dark: surface.overrideUserInterfaceStyle = .dark
-        case .light: surface.overrideUserInterfaceStyle = .light
-        default: surface.overrideUserInterfaceStyle = .unspecified
+        // A remote UIInputView can keep its launch appearance after the host
+        // switches themes. Forward the current controller trait to the entire key tree.
+        let appearance = traitCollection.userInterfaceStyle
+        if surface.overrideUserInterfaceStyle != appearance {
+            surface.overrideUserInterfaceStyle = appearance
         }
         let needsGlobe = lastNeedsGlobe ?? false
         let rtl = state.hasPendingWord || CursorDirection.isRTL(

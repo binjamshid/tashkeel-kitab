@@ -90,6 +90,16 @@ final class KeyboardSurfaceButton: UIButton {
         return specChanged
     }
 
+    func setTrackpadActive(_ active: Bool) {
+        guard spec?.style != .strip else { return }
+        let alpha: CGFloat = active ? 0 : 1
+        if glyph.alpha != alpha {
+            glyph.alpha = alpha
+            symbolView.alpha = alpha
+            accessoryView.alpha = alpha
+        }
+    }
+
     func setTracked(_ pressed: Bool) {
         guard isTracked != pressed else { return }
         isTracked = pressed
@@ -156,7 +166,6 @@ final class KeyboardSurfaceButton: UIButton {
         }
         cap.layer.cornerCurve = .continuous
         cap.layer.cornerRadius = isStrip ? 7 : (height < 38 ? 6 : 9)
-        cap.layer.shadowPath = UIBezierPath(roundedRect: cap.bounds, cornerRadius: cap.layer.cornerRadius).cgPath
         applyColors()
     }
 
@@ -186,10 +195,6 @@ final class KeyboardSurfaceButton: UIButton {
         let showsEdge = !isPopup && !isStrip
         cap.layer.borderWidth = showsEdge && contrast ? 1 : 0
         cap.layer.borderColor = UIColor.label.resolvedColor(with: traitCollection).withAlphaComponent(0.45).cgColor
-        cap.layer.shadowColor = UIColor.black.cgColor
-        cap.layer.shadowRadius = 0
-        cap.layer.shadowOffset = CGSize(width: 0, height: 1)
-        cap.layer.shadowOpacity = 0
         let foreground: UIColor
         if !spec.isEnabled {
             foreground = .tertiaryLabel

@@ -297,6 +297,24 @@ final class InputSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testHostMayDeleteAnArabicCombiningMarkBeforeTheBase() async {
+        let host = InputFakeDocument(before: "أبَ")
+        let session = makeSession(host)
+        let held = session.beginInput()
+        host.onWrite = {
+            if host.writes.count == 1 { host.before = "أب" }
+            _ = session.proxyDidChange()
+        }
+        let afterMark = session.perform(.backspace, token: held)
+        XCTAssertNil(afterMark.feedback)
+        assertBytes(host.before, "أب")
+        session.perform(.backspace, token: held)
+        assertBytes(host.before, "أ")
+        XCTAssertEqual(host.writes, [.delete, .delete])
+        host.onWrite = nil
+    }
+
+    @MainActor
     func testDirectMarksAppendOnlyWhenSafe() async {
         let host = InputFakeDocument(before: "ب")
         let session = makeSession(host)
@@ -828,6 +846,44 @@ final class InputSessionTests: XCTestCase {
                 XCTAssertEqual(host.writes, [.delete], transition)
             }
             if transition == "selection" { XCTAssertEqual(host.selectedText, "اب") }
+        }
+    }
+
+    @MainActor
+    func testVerifiedDragCanReceiveItsDelayedSelectionEchoButNotAnExternalEdit() async {
+        let host = InputFakeDocument(before: "كتب كتب")
+        let session = makeSession(host)
+        let token = session.beginInput()
+        for _ in 0..<4 {
+            session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: token)
+            _ = session.proxyDidChange(duringCursorDrag: true)
+        }
+        XCTAssertEqual(host.writes, [.move(-1), .move(-1), .move(-1), .move(-1)])
+        assertBytes(host.before, "كتب")
+        assertBytes(host.after, " كتب")
+        host.selectedText = "ب"
+        _ = session.proxyDidChange(duringCursorDrag: true)
+        session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: token)
+        XCTAssertEqual(host.writes.count, 4)
+        XCTAssertEqual(host.selectedText, "ب")
+    }
+
+    @MainActor
+    func testDragEchoIsOneShotAndNeverAppliesAfterRelease() async {
+        for holding in [true, false] {
+            let host = InputFakeDocument(before: "كتب")
+            let session = makeSession(host)
+            let token = session.beginInput()
+            session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: token)
+            let generation = session.state.generation
+            _ = session.proxyDidChange(duringCursorDrag: holding)
+            if holding {
+                XCTAssertEqual(session.state.generation, generation)
+                _ = session.proxyDidChange(duringCursorDrag: true)
+            }
+            XCTAssertNotEqual(session.state.generation, generation)
+            session.perform(.scrub(offset: -1, finishingPendingRevision: nil), token: token)
+            XCTAssertEqual(host.writes, [.move(-1)])
         }
     }
 

@@ -15,7 +15,11 @@ struct KeyboardSurfaceViewport {
 
     var suggestionHeight: CGFloat {
         if isWidePad { return 45 }
-        return isCompactLandscape ? 30 : 31
+        return isCompactLandscape ? 42 : 46
+    }
+
+    var bottomClearance: CGFloat {
+        isWidePad || isCompactLandscape ? 0 : 2
     }
 
     var preferredHeight: CGFloat {
@@ -25,7 +29,7 @@ struct KeyboardSurfaceViewport {
         } else {
             rowHeight = isCompactLandscape ? 40 : min(56, max(48, (bounds.width / 7.5).rounded()))
         }
-        return suggestionHeight + 4 * rowHeight + safeAreaInsets.top + safeAreaInsets.bottom
+        return suggestionHeight + 4 * rowHeight + safeAreaInsets.top + safeAreaInsets.bottom + bottomClearance
     }
 
     func pixel(_ value: CGFloat) -> CGFloat {
@@ -56,7 +60,7 @@ struct KeyboardSurfaceLayout {
         let left = min(outer.maxX, outer.minX + safe.left)
         let top = min(outer.maxY, outer.minY + safe.top)
         let right = max(left, outer.maxX - safe.right)
-        let bottom = max(top, outer.maxY - safe.bottom)
+        let bottom = max(top, outer.maxY - safe.bottom - viewport.bottomClearance)
         let bounds = CGRect(x: left, y: top, width: right - left, height: bottom - top)
         self.bounds = bounds
         let suggestionHeight = min(bounds.height, viewport.suggestionHeight)

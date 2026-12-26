@@ -35,6 +35,32 @@ final class LayoutActionTests: XCTestCase {
         XCTAssertTrue(marks.alternatives.contains { $0.command == .action(.text("ـ")) })
     }
 
+    func testEmojiKeyboardAndAlternatePathsStayReachable() throws {
+        let first = keys.rows(layer: .letters, traits: .init(), snapshot: .init())
+        XCTAssertEqual(first[3][1].command, .layer(.emoji(0)))
+        var glyphs = Set<String>()
+        for page in 0..<4 {
+            let rows = keys.rows(layer: .emoji(page), traits: .init(), snapshot: .init())
+            XCTAssertEqual(rows.count, 4)
+            XCTAssertEqual(rows[3].first?.command, .layer(.letters))
+            XCTAssertTrue(rows[3].contains { $0.command == .layer(.emoji((page + 1) % 4)) })
+            XCTAssertTrue(rows[3].contains { $0.command == .layer(.emoji((page + 3) % 4)) })
+            XCTAssertEqual(rows[2].last?.command, .action(.delete))
+            for key in rows.prefix(3).flatMap({ $0 }) {
+                if case .action(.text(let glyph)) = key.command {
+                    XCTAssertEqual(glyph.count, 1)
+                    XCTAssertTrue(glyph.unicodeScalars.contains { $0.properties.isEmoji })
+                    XCTAssertTrue(glyphs.insert(glyph).inserted)
+                }
+            }
+        }
+        XCTAssertEqual(glyphs.count, 104)
+        let alif = try XCTUnwrap(first[1].first { $0.title == "ا" })
+        XCTAssertEqual(alif.alternatives.map(\.title), ["ا", "أ", "إ", "آ"])
+        let action = try XCTUnwrap(first[3].last)
+        XCTAssertNotNil(UIImage(systemName: try XCTUnwrap(action.symbol)))
+    }
+
     func testNumbersSymbolsAndFieldPunctuation() {
         let numberKeys = allKeys(layer: .numbers)
         let symbolKeys = allKeys(layer: .symbols)

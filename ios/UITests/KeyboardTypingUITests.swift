@@ -38,7 +38,7 @@ final class KeyboardTypingUITests: XCTestCase {
 
     private func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let control = key(id)
-        XCTAssertTrue(control.waitForExistence(timeout: 3), id, file: file, line: line)
+        XCTAssertTrue(control.exists || control.waitForExistence(timeout: 3), id, file: file, line: line)
         control.tap()
     }
 
@@ -119,6 +119,76 @@ final class KeyboardTypingUITests: XCTestCase {
         app.secureTextFields["fixture.secure"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
         XCTAssertFalse(key("key.text.643").exists)
+    }
+
+    func testSpaceDragMovesMultiplePositionsWithoutTypingAnExtraSpace() {
+        typeLetters("كتب")
+        tap("key.space")
+        typeLetters("كتب")
+        expect("كتب كتب", in: paragraph)
+        let space = key("key.space").coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
+        space.press(forDuration: 0.6, thenDragTo: space.withOffset(CGVector(dx: 47, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 0.15)
+        typeLetters("ض")
+        let field = paragraph.value as? String ?? ""
+        XCTAssertEqual(field.replacingOccurrences(of: "ض", with: ""), "كتب كتب")
+        XCTAssertEqual(field.count, 8)
+        XCTAssertTrue(field.dropLast(2).contains("ض"), "The cursor must move beyond the first step.")
+    }
+
+    func testEmojiPagesAndDeletingACombiningMark() {
+        tap("key.emoji")
+        tap("key.text.1f600")
+        tap("key.emoji.next")
+        tap("key.text.1f44d")
+        tap("key.layer.letters")
+        typeLetters("ب")
+        tap("key.marks")
+        expect("😀👍بً", in: paragraph)
+        tap("key.delete")
+        expect("😀👍ب", in: paragraph)
+        XCTAssertFalse(key("feedback").exists)
+        tap("key.delete")
+        expect("😀👍", in: paragraph)
+    }
+
+    func testInternalModeAndCopiedUnicodeInNativeEditor() {
+        tap("mode.internalOnly")
+        typeLetters("كتب")
+        tap("key.confirm")
+        expect("كَتَب", in: paragraph)
+
+        // Keep this exchange inside the simulator. Use the standard Paste action
+        // after copying our own synthetic input instead of reading the clipboard.
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let editor = app.textViews["tashkeel.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 6))
+        editor.tap()
+        chooseKeyboardIfNeeded()
+        tap("mode.literal")
+        typeLetters("كتب")
+        expect("كتب", in: editor)
+        let preview = app.staticTexts["tashkeel.preview"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "كَتَبَ"),
+                                               object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+        app.buttons["tashkeel.dismiss"].tap()
+        let copy = app.buttons["tashkeel.copy"]
+        XCTAssertTrue(copy.isEnabled)
+        copy.tap()
+        XCTAssertTrue(copy.label.contains("Copied"))
+        editor.tap()
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.45)).press(forDuration: 0.85)
+        let paste = app.menuItems["Paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 4))
+        paste.tap()
+        let appended = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@ OR value == %@", "كتب كَتَبَ", "كتبكَتَبَ"),
+            object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [appended], timeout: 4), .completed)
+        XCTAssertTrue((editor.value as? String ?? "").utf8.suffix("كَتَبَ".utf8.count).elementsEqual("كَتَبَ".utf8))
     }
 
     func testExplicitSelectionAndSplitMarkBoundary() {

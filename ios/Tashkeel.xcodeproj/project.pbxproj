@@ -119,6 +119,7 @@
 		34556F5043D09E7798C1FE89CFE3F55D /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		35AD18FF7C01AC49442E5983FAA592C9 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3A5E0EFEC4796F83E6846218014320B8 /* InputDirectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InputDirectionTests.swift; sourceTree = "<group>"; };
+		3FA5F6B9DFFFA6DD38123924 /* Keyboard-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Keyboard-Bridging-Header.h"; sourceTree = "<group>"; };
 		41226546E22E978EE16331D02997F666 /* KeyboardEngineLoader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardEngineLoader.swift; sourceTree = "<group>"; };
 		4C879B24757D60589DBCFB7EE36AC555 /* KeyboardSurfaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSurfaceView.swift; sourceTree = "<group>"; };
 		4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -249,6 +250,7 @@
 				A9858213ADFAD69FC64CF9C7CD2CD9DF /* Input */,
 				D17175875F72A7D5A09A75B15E828BFA /* KeyboardViewController.swift */,
 				0B1759FD094F0B257BCA6ED0B785DEAA /* Surface */,
+				3FA5F6B9DFFFA6DD38123924 /* Keyboard-Bridging-Header.h */,
 			);
 			name = Keyboard;
 			path = Keyboard;
@@ -821,6 +823,7 @@
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "Keyboard/Keyboard-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
@@ -897,6 +900,7 @@
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "Keyboard/Keyboard-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

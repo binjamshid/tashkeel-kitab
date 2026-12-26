@@ -101,6 +101,7 @@ final class KeyboardInputSession {
 
     private(set) var isPerformingProxyOperation = false
     private var receivedProxyCallback = false
+    private var awaitingDragCallback = false
 
     init(
         proxy: any KeyboardDocumentProxy,
@@ -157,7 +158,7 @@ final class KeyboardInputSession {
     }
 
     @discardableResult
-    func proxyDidChange() -> KeyboardInputState {
+    func proxyDidChange(duringCursorDrag: Bool = false) -> KeyboardInputState {
         guard isActive else { return state }
         if isPerformingProxyOperation {
             receivedProxyCallback = true
@@ -166,7 +167,18 @@ final class KeyboardInputSession {
         if isHandlingInput { return externalChange() }
         isHandlingInput = true
         defer { isHandlingInput = false }
-        _ = observeLatest(knownChange: true)
+        // UIKit can acknowledge a verified cursor step asynchronously. Accept one
+        // matching echo only while the originating exclusive gesture is still held.
+        let expectEcho = duringCursorDrag && awaitingDragCallback
+        awaitingDragCallback = false
+        if expectEcho, let prior = observed, !prior.selection.exists {
+            let current = proxy.read()
+            guard isActive else { return state }
+            if prior.matches(current) { return state }
+            reconcile(current, knownChange: true)
+        } else {
+            _ = observeLatest(knownChange: true)
+        }
         return stateWithRestrictionFeedback()
     }
 
@@ -193,6 +205,7 @@ final class KeyboardInputSession {
         refresh()
         guard let observed else { return nil }
         inputSequence &+= 1
+        awaitingDragCallback = false
         return KeyboardInputToken(
             documentID: observed.documentID,
             generation: generation,
@@ -313,6 +326,7 @@ final class KeyboardInputSession {
         observed = nil
         awaitingInsert = nil
         literalContinuation = false
+        awaitingDragCallback = false
         completedScrubSequence = nil
         clearPresentation()
         self.feedback = feedback
@@ -658,7 +672,12 @@ final class KeyboardInputSession {
                 return
             }
         }
-        write(.move(offset))
+        let start = observed
+        let outcome = write(.move(offset))
+        if outcome == .observed, !receivedProxyCallback, let start, let observed,
+           !start.matches(observed), !observed.selection.exists {
+            awaitingDragCallback = true
+        }
     }
 
     @discardableResult
@@ -680,6 +699,7 @@ final class KeyboardInputSession {
         awaitingInsert = nil
         var echo: InsertEcho?
         receivedProxyCallback = false
+        awaitingDragCallback = false
         isPerformingProxyOperation = true
         switch operation {
         case let .insert(text):
@@ -744,6 +764,16 @@ final class KeyboardInputSession {
                     && anchor.beforeWasTruncated == reply.beforeWasTruncated
             }
             guard let before = anchor.before else { return !anchor.hasText && anchor.matches(reply) }
+            // A UIKit field can remove the trailing haraka separately from its base.
+            // Accept only that exact scalar edit or the complete grapheme deletion.
+            if let final = before.unicodeScalars.last, KeyboardArabicEditing.isMark(final),
+               let cluster = before.last, KeyboardArabicEditing.letters(in: String(cluster))?.count == 1 {
+                let withoutMark = String(before.unicodeScalars.dropLast())
+                if Self.matchesResizedContext(
+                    reply.before, expected: withoutMark, previous: before,
+                    fromEnd: true, growing: false, wasTruncated: anchor.beforeWasTruncated
+                ) { return true }
+            }
             return Self.matchesResizedContext(
                 reply.before, expected: String(before.dropLast()), previous: before,
                 fromEnd: true, growing: false, wasTruncated: anchor.beforeWasTruncated

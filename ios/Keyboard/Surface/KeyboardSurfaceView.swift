@@ -30,6 +30,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         var phase: Phase = .tap
         var timer: Timer?
         var didDelete = false
+        var didMoveCursor = false
         var scrub: KeyboardSpaceScrub?
 
         init(
@@ -63,6 +64,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     // Bind a touch to the field that was active when the finger landed, including held actions.
     var captureAction: (() -> DispatchAction)?
     var enableInputClicksWhenVisible: Bool { true }
+    var isDraggingCursor: Bool { tracks.values.contains { $0.didMoveCursor } }
 
     private let strings: KeyboardSurfaceStrings
     private let keys: KeyboardSurfaceKeys
@@ -550,6 +552,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     }
 
     func beginTouch(id: ObjectIdentifier, at point: CGPoint) {
+        guard !isDraggingCursor else { return }
         guard !isReviewing, !globe.isTracking, tracks[id] == nil, let layout else { return }
         let key: KeyboardControlSpec
         let zone: Zone
@@ -789,6 +792,10 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         guard popup == nil, order.isFirst(track.sequence),
             let offset = track.scrub?.offset(to: x, direction: track.cursorDirection), offset != 0
         else { return }
+        if !track.didMoveCursor {
+            cancelTrackedTouches(except: track)
+            track.didMoveCursor = true
+        }
         let currentGeneration = generation
         track.dispatch?(.moveCursor(offset: offset, finishingPendingRevision: track.pendingRevision))
         if generation == currentGeneration, pendingRevision == nil {
@@ -1038,7 +1045,11 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
 
     private func updateHighlights() {
         let pressed = Set(tracks.values.compactMap { $0.key?.id })
-        for (id, button) in buttonViews { button.setTracked(pressed.contains(id)) }
+        let scrubbing = tracks.values.contains { $0.phase == .scrubbing }
+        for (id, button) in buttonViews {
+            button.setTracked(pressed.contains(id))
+            button.setTrackpadActive(scrubbing)
+        }
         for (index, button) in popupButtons.enumerated() where !button.isHidden {
             guard let popup, popup.options.indices.contains(index) else { continue }
             button.setTracked(popup.selected == index || pressed.contains(popup.options[index].id))

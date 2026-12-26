@@ -165,6 +165,8 @@ struct WritingView: View {
                 .font(.title3)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .environment(\.layoutDirection, Self.passageDirection(text))
                 .accessibilityIdentifier("tashkeel.preview")
         case let .message(message):
             Text(message)
@@ -172,6 +174,14 @@ struct WritingView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("tashkeel.preview")
         }
+    }
+
+    private static func passageDirection(_ text: String) -> LayoutDirection {
+        for scalar in text.unicodeScalars where CharacterSet.letters.contains(scalar) {
+            return (0x0590...0x08FF).contains(scalar.value) || (0xFB1D...0xFEFC).contains(scalar.value)
+                ? .rightToLeft : .leftToRight
+        }
+        return .rightToLeft
     }
 
     private var panelBackground: some View {
