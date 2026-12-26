@@ -11,11 +11,29 @@ struct PassageSnapshot {
 @MainActor
 final class PassageSource: ObservableObject {
     @Published private(set) var snapshot = PassageSnapshot(revision: 0, text: "", hasMarkedText: false)
-    @Published var isEditing = false
-    weak var editor: UITextView?
+    @Published private(set) var isEditing = false
+    private weak var editor: UITextView?
+
+    func beginEditing(_ view: UITextView) {
+        trackEditor(view)
+        observe(view)
+    }
+
+    func endEditing(_ view: UITextView) {
+        guard editor === view else { return }
+        observe(view)
+        isEditing = false
+    }
+
+    func dismissKeyboard() {
+        editor?.resignFirstResponder()
+    }
 
     func observe(_ view: UITextView) {
-        guard editor === view else { return }
+        if editor !== view {
+            guard view.isFirstResponder else { return }
+            trackEditor(view)
+        }
         let text = view.text ?? ""
         let hasMarkedText = view.markedTextRange != nil
         guard hasMarkedText != snapshot.hasMarkedText || !text.utf8.elementsEqual(snapshot.text.utf8) else { return }
@@ -28,8 +46,18 @@ final class PassageSource: ObservableObject {
     }
 
     func canCopy(revision: UInt64) -> Bool {
-        guard let editor, revision == snapshot.revision, !snapshot.hasMarkedText else { return false }
-        return editor.markedTextRange == nil && (editor.text ?? "").utf8.elementsEqual(snapshot.text.utf8)
+        if let editor {
+            observe(editor)
+        } else if isEditing {
+            return false
+        }
+        return revision == snapshot.revision && !snapshot.hasMarkedText
+    }
+
+    private func trackEditor(_ view: UITextView) {
+        // SwiftUI may make extra views during layout. Only UIKit editing events identify the active field.
+        editor = view
+        if !isEditing { isEditing = true }
     }
 }
 
@@ -56,7 +84,6 @@ struct PassageEditor: UIViewRepresentable {
         view.accessibilityLabel = String(localized: "writing.source")
         view.accessibilityHint = String(localized: "writing.editor.hint")
         view.delegate = context.coordinator
-        source.editor = view
         view.markedTextDidChange = { [weak source, weak view] in
             if let view { source?.observe(view) }
         }
@@ -76,7 +103,7 @@ struct PassageEditor: UIViewRepresentable {
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {
-            source.isEditing = true
+            source.beginEditing(textView)
         }
 
         func textViewDidChange(_ textView: UITextView) {
@@ -88,8 +115,7 @@ struct PassageEditor: UIViewRepresentable {
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
-            source.isEditing = false
-            source.observe(textView)
+            source.endEditing(textView)
         }
     }
 

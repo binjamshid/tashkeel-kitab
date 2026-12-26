@@ -6,7 +6,7 @@ An Arabic iPhone and iPad keyboard and writing app built on [iEasyBooks’ Tashk
 
 1. Install the containing app. In Settings open **General → Keyboard → Keyboards → Add New Keyboard** and choose **Tashkeel**.
 2. Open a text field and hold the globe to select the keyboard.
-3. **Direct** types immediately. Tap the vowel key for a fatha or hold and slide to another mark. Hold a letter for its other forms. Hold Space and slide to move the caret.
+3. **Direct** types immediately. Tap the vowel key for fathatan or hold and slide to another mark. Hold a letter for its other forms. Hold Space and slide to move the caret.
 4. Choose **Full** to compose a vocalized word above the keys. **Internal** keeps internal vowels and omits inferred final short vowels, tanwin and sukun. Both preserve manually entered marks.
 5. Space enters the pending word followed by a space. The checkmark or a preview enters it without a space. Choose the original spelling for a single word without changing modes. Confirm the last word **before** tapping Send in another app, moving the caret, switching keyboards or leaving the field. An unconfirmed word is still on the keyboard and can be discarded. A fresh Return tap performs the field action.
 
@@ -18,7 +18,7 @@ Proofread predictions. Keyboard suggestions use the current word and up to two p
 
 ١. بعد تثبيت التطبيق، افتح «الإعدادات» ← «عام» ← «لوحة المفاتيح» ← «لوحات المفاتيح» ← «إضافة لوحة مفاتيح جديدة»، ثم اختر «تشكيل». لا تحتاج إلى تفعيل الوصول الكامل.
 
-٢. المس زر الكرة الأرضية مطوّلًا لاختيار اللوحة. في وضع «مباشر» تظهر الحروف في الحقل فورًا. اضغط زر الحركات للفتحة أو المسه مطوّلًا واسحب لاختيار حركة أخرى.
+٢. المس زر الكرة الأرضية مطوّلًا لاختيار اللوحة. في وضع «مباشر» تظهر الحروف في الحقل فورًا. اضغط زر الحركات لتنوين الفتح أو المسه مطوّلًا واسحب لاختيار حركة أخرى.
 
 ٣. اختر «كامل» أو «داخلي» لمعاينة الكلمة أعلى المفاتيح. يُبقي التشكيل الداخلي حركاتك اليدوية ويحذف الحركات القصيرة والتنوين والسكون المقترحة على الحرف الأخير.
 

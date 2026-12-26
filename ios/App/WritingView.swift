@@ -38,24 +38,26 @@ struct WritingView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("writing.title")
         .toolbar {
-            if source.isEditing {
-                ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
+                if source.isEditing {
                     Button {
-                        source.editor?.resignFirstResponder()
+                        source.dismissKeyboard()
                     } label: {
                         Label("writing.dismiss", systemImage: "keyboard.chevron.compact.down")
                     }
                     .accessibilityIdentifier("tashkeel.dismiss")
+                } else {
+                    NavigationLink {
+                        KeyboardSetupView()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "keyboard")
+                            Text("writing.setup")
+                        }
+                    }
+                    .accessibilityLabel(Text("setup.title"))
+                    .accessibilityIdentifier("tashkeel.setup")
                 }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    KeyboardSetupView()
-                } label: {
-                    Label("writing.keyboard", systemImage: "keyboard")
-                }
-                .accessibilityLabel(Text("setup.title"))
-                .accessibilityIdentifier("tashkeel.setup")
             }
         }
         .task(id: PreviewWork(sourceRevision: snapshot.revision, isInForeground: isInForeground)) {

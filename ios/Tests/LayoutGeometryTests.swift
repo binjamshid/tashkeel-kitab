@@ -59,9 +59,10 @@ final class LayoutGeometryTests: XCTestCase {
             XCTAssertEqual(left.map(\.target), right.map(\.target))
         }
         XCTAssertEqual(english.rows[0].map { $0.key.title }.joined(), "ضصثقفغعهخحج")
-        XCTAssertEqual(english.rows[1].map { $0.key.title }.joined(), "شسيبلاتنمكط")
-        XCTAssertEqual(english.strip.last?.key.command, .showModes)
-        XCTAssertEqual(arabic.strip.first?.key.command, .showModes)
+        XCTAssertEqual(english.rows[1].map { $0.key.title }.joined(), "شسيبلاتنمكة")
+        XCTAssertEqual(english.rows[2].dropLast().map { $0.key.title }.joined(), "ءظطذدزروى")
+        XCTAssertEqual(english.strip.map(\.key.id), ["mode.full", "mode.internalOnly", "mode.literal"])
+        XCTAssertEqual(english.strip.map(\.key.id), Array(arabic.strip.map(\.key.id).reversed()))
     }
 
     func testPopupsStayInBoundsAtBothEdgesAndOverTopAndBottomRows() throws {
@@ -92,13 +93,26 @@ final class LayoutGeometryTests: XCTestCase {
                 }
             }
 
-            let modeAnchor = try XCTUnwrap(layout.strip.first { $0.key.command == .showModes }).target
+            let modeAnchor = try XCTUnwrap(layout.strip.last).target
             let menu = KeyboardSurfacePopupLayout(
                 anchor: modeAnchor, bounds: layout.bounds, count: 3,
                 viewport: viewport, isModeMenu: true)
             XCTAssertTrue(layout.bounds.contains(menu.frame))
             XCTAssertEqual(Set(menu.options.map(\.minX)).count, 1)
         }
+    }
+
+    func testMeasuredArabicPhoneLayoutAndSpacing() {
+        let layout = layout(viewport(420))
+        XCTAssertEqual(layout.rows[0][0].cap.minX, 6.67, accuracy: 1)
+        XCTAssertEqual(layout.rows[1][0].cap.midY - layout.rows[0][0].cap.midY, 56, accuracy: 0.5)
+        XCTAssertEqual(layout.rows[0][0].cap.height, 45, accuracy: 0.5)
+        XCTAssertEqual(layout.rows[1][10].cap.midX, 398, accuracy: 1)
+        XCTAssertEqual(layout.rows[2][8].cap.midX, 323, accuracy: 1)
+        XCTAssertEqual(layout.rows[2][9].cap.midX, 390, accuracy: 1)
+        XCTAssertEqual(layout.rows[3].map(\.key.id), ["key.layer.numbers", "key.emoji", "key.space", "key.marks", "key.return"])
+        XCTAssertEqual(layout.rows[3][2].cap.midX, 185, accuracy: 1)
+        XCTAssertEqual(layout.rows[3][3].cap.midX, 288, accuracy: 1)
     }
 
     func testPortraitRowTargetsAndLandscapeHeight() {

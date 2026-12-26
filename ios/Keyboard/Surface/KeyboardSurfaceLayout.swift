@@ -15,7 +15,7 @@ struct KeyboardSurfaceViewport {
 
     var suggestionHeight: CGFloat {
         if isWidePad { return 45 }
-        return isCompactLandscape ? 34 : 40
+        return isCompactLandscape ? 30 : 31
     }
 
     var preferredHeight: CGFloat {
@@ -23,9 +23,9 @@ struct KeyboardSurfaceViewport {
         if isWidePad {
             rowHeight = 63
         } else {
-            rowHeight = isCompactLandscape ? 36 : 51
+            rowHeight = isCompactLandscape ? 40 : min(56, max(48, (bounds.width / 7.5).rounded()))
         }
-        return suggestionHeight + 4 * rowHeight + safeAreaInsets.top + safeAreaInsets.bottom + 3
+        return suggestionHeight + 4 * rowHeight + safeAreaInsets.top + safeAreaInsets.bottom
     }
 
     func pixel(_ value: CGFloat) -> CGFloat {
@@ -107,27 +107,56 @@ struct KeyboardSurfaceLayout {
         _ keys: [KeyboardControlSpec], frame: CGRect, viewport: KeyboardSurfaceViewport, isStrip: Bool
     ) -> [Slot] {
         let widePad = viewport.isWidePad
+        let margin = isStrip ? 0 : min(frame.width / 8, widePad ? 5 : 11.0 / 3)
+        let usable = frame.insetBy(dx: margin, dy: 0)
+        let width = usable.width
         let minimumScale: CGFloat = widePad && !isStrip ? 1.35 : 1
         let minimums = keys.map { $0.minimumWidth * minimumScale }
         let minimumTotal = minimums.reduce(0, +)
-        let minimumFactor = minimumTotal > frame.width ? frame.width / minimumTotal : 1
-        let remainingWidth = max(0, frame.width - minimumTotal)
-        let totalWeight = keys.reduce(CGFloat(0)) { $0 + $1.weight }
-        var idealEdge = frame.minX
+        let minimumFactor = minimumTotal > width ? width / minimumTotal : 1
+        let remaining = max(0, width - minimumTotal)
+        let weight = keys.reduce(CGFloat(0)) { $0 + $1.weight }
+        var widths = keys.enumerated().map { index, key in
+            minimums[index] * minimumFactor + (weight > 0 ? remaining * key.weight / weight : 0)
+        }
+        var gaps = Array(repeating: CGFloat.zero, count: keys.count)
+        if !isStrip, let space = keys.firstIndex(where: { $0.id == "key.space" }) {
+            // The bottom row uses eight units in portrait and ten in compact landscape.
+            let unit = width / (viewport.isLandscape && !widePad && width >= 500 ? 10 : 8)
+            let single = min(max(44, unit), width / CGFloat(keys.count))
+            let action = min(2 * unit, max(0, width - single * CGFloat(keys.count - 1)))
+            widths = Array(repeating: single, count: keys.count)
+            widths[widths.count - 1] = action
+            widths[space] = width - single * CGFloat(keys.count - 2) - action
+        } else if !isStrip, keys.count == 10, keys.first?.title == "ء", keys.last?.id == "key.delete" {
+            // Preserve the alignment of all nine keys with the two rows above.
+            let pitch = width / 11
+            widths = Array(repeating: pitch, count: 9) + [pitch * 1.4]
+            gaps[9] = pitch * 0.6
+        } else if !isStrip, keys.count == 7, keys.last?.id == "key.delete" {
+            widths = [width * 0.13] + Array(repeating: width * 0.14, count: 5) + [width * 0.13]
+            gaps[1] = width * 0.02
+            gaps[6] = width * 0.02
+        }
+        var idealEdge = usable.minX
+        var hitEdge = frame.minX
 
         return keys.enumerated().map { index, key in
+            idealEdge += gaps[index]
             let left = min(frame.maxX, max(frame.minX, viewport.pixel(idealEdge)))
-            idealEdge +=
-                minimums[index] * minimumFactor
-                + remainingWidth * (totalWeight == 0 ? 0 : key.weight / totalWeight)
-            let right = index == keys.count - 1 ? frame.maxX : min(frame.maxX, viewport.pixel(idealEdge))
-            let target = CGRect(x: left, y: frame.minY, width: max(0, right - left), height: frame.height)
+            idealEdge += widths[index]
+            let last = index == keys.count - 1
+            let right = last ? usable.maxX : min(frame.maxX, viewport.pixel(idealEdge))
+            // Divide visual gaps between the two hit areas. Do not leave a dead gutter.
+            let hitRight = last ? frame.maxX : min(frame.maxX, viewport.pixel(idealEdge + gaps[index + 1] / 2))
+            let target = CGRect(x: hitEdge, y: frame.minY, width: max(0, hitRight - hitEdge), height: frame.height)
+            hitEdge = hitRight
             if isStrip { return Slot(key: key, target: target, cap: target) }
 
-            let horizontalInset = min(target.width / 2, widePad ? 4 : 2.5)
-            let verticalInset = min(target.height / 2, widePad ? 4 : 3.5)
-            let minX = min(right, max(left, viewport.pixel(left + horizontalInset)))
-            let maxX = max(minX, min(right, viewport.pixel(right - horizontalInset)))
+            let horizontalInset = min((right - left) / 2, widePad || width > 500 ? 4 : 3)
+            let verticalInset = min(target.height / 2, widePad || target.height < 45 ? 4 : 5.5)
+            let minX = min(target.maxX, max(target.minX, viewport.pixel(left + horizontalInset)))
+            let maxX = max(minX, min(target.maxX, viewport.pixel(right - horizontalInset)))
             let minY = min(target.maxY, max(target.minY, viewport.pixel(target.minY + verticalInset)))
             let maxY = max(minY, min(target.maxY, viewport.pixel(target.maxY - verticalInset)))
             let cap = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
@@ -144,15 +173,18 @@ struct KeyboardSurfacePopupLayout {
         let insetX = min(4, bounds.width / 2)
         let insetY = min(4, bounds.height / 2)
         let available = bounds.insetBy(dx: insetX, dy: insetY)
-        let maximumColumns = max(1, min(6, Int(available.width / 44)))
+        let markRow = !isModeMenu && count == 10
+        let maximumColumns = markRow ? 10 : max(1, min(8, Int(available.width / 38)))
         let columns = isModeMenu ? 1 : max(1, min(count, maximumColumns))
         let rows = max(1, (count + columns - 1) / columns)
-        let width = min(available.width, isModeMenu ? 156 : CGFloat(columns) * 46)
-        let height = min(available.height, CGFloat(rows) * 44)
+        let width = min(available.width, isModeMenu ? 156 : (markRow ? available.width : CGFloat(columns) * 40))
+        let height = min(available.height, CGFloat(rows) * (isModeMenu ? 44 : 56))
         let firstColumnWidth = width / CGFloat(columns)
-        let expandsLeft = !isModeMenu && anchor.midX + width - firstColumnWidth / 2 > available.maxX
+        let expandsLeft = !isModeMenu && !markRow && anchor.midX >= bounds.midX
         let preferredX: CGFloat
-        if isModeMenu {
+        if markRow {
+            preferredX = available.minX
+        } else if isModeMenu {
             preferredX = anchor.midX - width / 2
         } else if expandsLeft {
             preferredX = anchor.midX - width + firstColumnWidth / 2
@@ -174,7 +206,7 @@ struct KeyboardSurfacePopupLayout {
         self.options = (0..<count).map { index in
             let logicalRow = index / columns
             let row = fitsAbove ? rows - 1 - logicalRow : logicalRow
-            let logicalColumn = index % columns
+            let logicalColumn = markRow ? (index + 6) % columns : index % columns
             let column = expandsLeft ? columns - 1 - logicalColumn : logicalColumn
             let minX = viewport.pixel(frame.minX + CGFloat(column) * columnWidth)
             let maxX = viewport.pixel(frame.minX + CGFloat(column + 1) * columnWidth)

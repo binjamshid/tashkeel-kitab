@@ -13,9 +13,23 @@ final class KeyboardTypingUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(paragraph.waitForExistence(timeout: 6))
         paragraph.tap()
-        XCTAssertTrue(key("key.text.643").waitForExistence(timeout: 6),
-                      "Enable Tashkeel in Settings and choose it with the globe before running these cases.")
+        chooseKeyboardIfNeeded()
         tap("mode.literal")
+    }
+
+    /// UIKit may restore an independent keyboard for each field. Switch only via the system UI.
+    private func chooseKeyboardIfNeeded(file: StaticString = #filePath, line: UInt = #line) {
+        if key("key.text.643").waitForExistence(timeout: 2) { return }
+        let globe = app.buttons["Next keyboard"]
+        XCTAssertTrue(globe.waitForExistence(timeout: 3), "The system keyboard switcher is unavailable",
+                      file: file, line: line)
+        globe.press(forDuration: 0.75)
+        let entry = app.cells.matching(NSPredicate(format: "label CONTAINS %@", "Tashkeel Keyboard")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 4), "Enable Tashkeel in Settings before running these cases.",
+                      file: file, line: line)
+        entry.tap()
+        XCTAssertTrue(key("key.text.643").waitForExistence(timeout: 6),
+                      "The real keyboard extension did not appear", file: file, line: line)
     }
 
     private func key(_ id: String) -> XCUIElement {
@@ -55,12 +69,12 @@ final class KeyboardTypingUITests: XCTestCase {
         typeLetters("ب")
         expect("كتب", in: paragraph)
         tap("key.marks")
-        expect("كتبَ", in: paragraph)
+        expect("كتبً", in: paragraph)
         tap("key.layer.numbers")
         capture("Arabic digits")
         typeLetters("١٢٣")
         tap("key.space")
-        expect("كتبَ١٢٣ ", in: paragraph)
+        expect("كتبً١٢٣ ", in: paragraph)
         XCTAssertTrue(key("key.text.643").exists)
     }
 
@@ -80,16 +94,28 @@ final class KeyboardTypingUITests: XCTestCase {
         expect("كَتَبَ كتب", in: paragraph)
     }
 
-    func testConfirmationDoesNotSubmitAndSecureFieldUsesSystemKeyboard() {
+    func testConfirmationDoesNotSubmit() {
+        app.terminate()
+        app.launchArguments += ["-message-field"]
+        app.launch()
         let line = app.textFields["fixture.line"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
         line.tap()
+        chooseKeyboardIfNeeded()
         tap("mode.full")
         typeLetters("كتب")
         tap("key.confirm")
         expect("كَتَبَ", in: line)
         XCTAssertEqual(app.staticTexts["fixture.submissions"].label, "0")
         tap("key.return")
-        XCTAssertTrue(app.staticTexts["1"].waitForExistence(timeout: 4))
+        let submitted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "1"),
+                                                 object: app.staticTexts["fixture.submissions"])
+        XCTAssertEqual(XCTWaiter.wait(for: [submitted], timeout: 4), .completed)
+    }
+
+    func testPasswordFormKeepsTheSecureFieldOnTheSystemKeyboard() {
+        app.textFields["fixture.line"].tap()
+        capture("Combined form")
         app.secureTextFields["fixture.secure"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
         XCTAssertFalse(key("key.text.643").exists)
@@ -113,6 +139,7 @@ final class KeyboardTypingUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["fixture.submissions"].label, "Sent 0")
         XCTAssertTrue((paragraph.value as? String ?? "").isEmpty)
         paragraph.tap()
+        chooseKeyboardIfNeeded()
         tap("mode.full")
         typeLetters("كتب")
         tap("key.space")
@@ -129,6 +156,7 @@ final class KeyboardTypingUITests: XCTestCase {
         let editor = app.textViews["tashkeel.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.tap()
+        chooseKeyboardIfNeeded()
         tap("mode.literal")
         typeLetters("كتب")
         expect("كتب", in: editor)
@@ -142,6 +170,7 @@ final class KeyboardTypingUITests: XCTestCase {
         XCTAssertTrue(copy.label.contains("Copied"))
         capture("Vocalized passage")
         editor.tap()
+        chooseKeyboardIfNeeded()
         tap("key.delete")
         expect("كت", in: editor)
         XCTAssertFalse(copy.label.contains("Copied"))

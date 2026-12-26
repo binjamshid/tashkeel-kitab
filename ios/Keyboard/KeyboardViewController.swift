@@ -50,6 +50,7 @@ final class KeyboardViewController: UIInputViewController {
     private var isAttached = false
     private var displayedGeneration: UInt64?
     private var lastNeedsGlobe: Bool?
+    private var keyboardHeight: NSLayoutConstraint?
     private var lastRestrictionEvent: UInt64?
     private var isLandscape: Bool { traitCollection.verticalSizeClass == .compact }
 
@@ -59,12 +60,19 @@ final class KeyboardViewController: UIInputViewController {
         predict: { [weak self] text in self?.loader.engine?.forms(for: text) }
     )
 
-    override func loadView() {
-        inputView = surface
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Keep UIKit's root input view so it can negotiate its size and forward
+        // appearance and input-mode transitions from the remote host.
+        surface.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(surface)
+        NSLayoutConstraint.activate([
+            surface.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            surface.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            surface.topAnchor.constraint(equalTo: view.topAnchor),
+            surface.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        inputView?.allowsSelfSizing = true
         surface.systemGlobeButton.addTarget(
             self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents
         )
@@ -80,22 +88,53 @@ final class KeyboardViewController: UIInputViewController {
             let token = self?.captureInput()
             return { [weak self] action in self?.handle(action, token: token) }
         }
-        registerForTraitChanges([UITraitVerticalSizeClass.self]) { (controller: KeyboardViewController, _) in
+        registerForTraitChanges([UITraitVerticalSizeClass.self, UITraitUserInterfaceStyle.self,
+                                 UITraitPreferredContentSizeCategory.self]) { (controller: KeyboardViewController, _) in
             controller.renderIfAttached()
         }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        isAttached = true
         surface.resetLayer()
-        render(session.activate())
         loader.prepare()
+        updateKeyboardHeight()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        isAttached = true
+        lastNeedsGlobe = needsInputModeSwitchKey
+        render(session.activate())
+        updateKeyboardHeight()
     }
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        if isAttached, lastNeedsGlobe != needsInputModeSwitchKey { render(session.state) }
+        updateKeyboardHeight()
+        if isAttached, lastNeedsGlobe != needsInputModeSwitchKey {
+            lastNeedsGlobe = needsInputModeSwitchKey
+            render(session.state)
+        }
+    }
+
+    private func updateKeyboardHeight() {
+        guard view.bounds.width > 0 else { return }
+        let layout = KeyboardSurfaceViewport(
+            bounds: view.bounds, safeAreaInsets: view.safeAreaInsets,
+            idiom: traitCollection.userInterfaceIdiom, isLandscape: isLandscape, scale: traitCollection.displayScale
+        )
+        let height = layout.pixel(layout.preferredHeight)
+        if keyboardHeight == nil {
+            let constraint = view.heightAnchor.constraint(equalToConstant: height)
+            constraint.priority = UILayoutPriority(999)
+            constraint.identifier = "Tashkeel.keyboard.height"
+            constraint.isActive = true
+            keyboardHeight = constraint
+        }
+        if keyboardHeight?.constant != height { keyboardHeight?.constant = height }
+        let size = CGSize(width: view.bounds.width, height: height)
+        if preferredContentSize != size { preferredContentSize = size }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -181,8 +220,7 @@ final class KeyboardViewController: UIInputViewController {
         case .light: surface.overrideUserInterfaceStyle = .light
         default: surface.overrideUserInterfaceStyle = .unspecified
         }
-        let needsGlobe = needsInputModeSwitchKey
-        lastNeedsGlobe = needsGlobe
+        let needsGlobe = lastNeedsGlobe ?? false
         let rtl = state.hasPendingWord || CursorDirection.isRTL(
             before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput,
             defaultRTL: proxy.keyboardType != .URL && proxy.keyboardType != .emailAddress

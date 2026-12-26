@@ -31,7 +31,7 @@
 "key.arabicSemicolon" = "Arabic semicolon";
 "key.arabicComma" = "Arabic comma";
 "hint.globe" = "Hold for the keyboard list.";
-"hint.marks" = "Tap for fatha. Hold for more marks.";
+"hint.marks" = "Tap for fathatan. Hold for more marks.";
 "hint.alternates" = "Hold for alternatives.";
 "hint.delete" = "Hold to keep deleting.";
 "hint.space" = "Hold and slide to move the cursor.";
@@ -50,7 +50,7 @@
 
 "layer.letters" = "Arabic letters";
 "layer.numbers" = "Numbers and punctuation";
-"layer.symbols" = "More symbols and Western digits";
+"layer.symbols" = "More symbols";
 
 "return.default" = "Return";
 "return.go" = "Go";
@@ -70,3 +70,7 @@
 "feedback.fieldRestricted" = "Direct typing in this field without vowel suggestions";
 "feedback.markUnavailable" = "Can’t apply the mark here";
 "feedback.editNotApplied" = "The field didn’t apply the edit";
+
+"key.emoji" = "Emoji";
+"key.emoji.next" = "Next emoji page";
+"key.emoji.previous" = "Previous emoji page";

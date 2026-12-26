@@ -104,17 +104,21 @@ final class KeyboardSurfaceButton: UIButton {
         let height = cap.bounds.height
         let isStrip = spec.style == .strip
         let isCandidate = spec.reviewText != nil
+        let languageMarker = spec.id == "key.space"
+        let isEmoji = spec.title.unicodeScalars.first?.properties.isEmojiPresentation == true
         let isSmallLabel = spec.style == .hostAction || spec.id.hasPrefix("key.layer.") || spec.id == "key.space"
         let isMode = spec.id.hasPrefix("mode.") && !spec.title.isEmpty
         let fontSize: CGFloat
-        if isCandidate {
-            fontSize = isWide ? 22 : 19
+        if languageMarker {
+            fontSize = 13
+        } else if isCandidate {
+            fontSize = isWide ? 22 : 18
         } else if isMode {
-            fontSize = isWide ? 17 : 14
+            fontSize = isWide ? 17 : 15
         } else if isSmallLabel {
-            fontSize = isWide ? 19 : 16
+            fontSize = isWide ? 19 : 17
         } else {
-            fontSize = isWide ? 30 : 24
+            fontSize = isWide ? 26 : (isEmoji ? 24 : (height < 38 ? 19 : 21))
         }
 
         let weight: UIFont.Weight = UIAccessibility.isBoldTextEnabled || spec.isSelected ? .semibold : .regular
@@ -128,7 +132,7 @@ final class KeyboardSurfaceButton: UIButton {
         glyph.adjustsFontSizeToFitWidth = !isCandidate
         glyph.semanticContentAttribute = isCandidate ? .forceRightToLeft : .unspecified
 
-        let symbolSize = min(isWide ? 23 : 18, height * 0.58, width * 0.64)
+        let symbolSize = min(isWide ? 23 : 20, height * 0.58, width * 0.64)
         let config = UIImage.SymbolConfiguration(pointSize: max(1, symbolSize), weight: .medium)
         symbolView.image = spec.symbol.flatMap { UIImage(systemName: $0, withConfiguration: config) }
         symbolView.frame = cap.bounds
@@ -145,7 +149,13 @@ final class KeyboardSurfaceButton: UIButton {
         let start = max(horizontalInset, (width - groupWidth) / 2)
         glyph.frame = CGRect(x: start, y: 0, width: measuredWidth, height: height)
         accessoryView.frame = CGRect(x: start + measuredWidth, y: 0, width: accessoryWidth, height: height)
-        cap.layer.cornerRadius = isStrip ? 7 : (isWide ? 8 : 6)
+        if languageMarker {
+            let markerHeight = min(height, ceil(glyph.font.lineHeight))
+            glyph.frame = CGRect(x: max(0, width - measuredWidth - 6), y: max(0, height - markerHeight - 1),
+                                 width: measuredWidth, height: markerHeight)
+        }
+        cap.layer.cornerCurve = .continuous
+        cap.layer.cornerRadius = isStrip ? 7 : (height < 38 ? 6 : 9)
         cap.layer.shadowPath = UIBezierPath(roundedRect: cap.bounds, cornerRadius: cap.layer.cornerRadius).cgPath
         applyColors()
     }
@@ -156,10 +166,7 @@ final class KeyboardSurfaceButton: UIButton {
         let contrast = traitCollection.accessibilityContrast == .high
         let down = isTracked || isHighlighted
         let isStrip = spec.style == .strip
-        let isFunction = spec.style == .function || spec.style == .hostAction
-        let darkCap: CGFloat = isFunction ? 0.31 : 0.41
-        let lightCap: CGFloat = isFunction ? 0.77 : 1
-        let shade = dark ? darkCap : lightCap
+        let shade: CGFloat = dark ? 68.0 / 255 : 1
         let accent = UIColor.systemBlue.resolvedColor(with: traitCollection)
 
         let usesAccent =
@@ -182,14 +189,14 @@ final class KeyboardSurfaceButton: UIButton {
         cap.layer.shadowColor = UIColor.black.cgColor
         cap.layer.shadowRadius = 0
         cap.layer.shadowOffset = CGSize(width: 0, height: 1)
-        cap.layer.shadowOpacity = showsEdge ? (dark ? 0.45 : 0.24) : 0
+        cap.layer.shadowOpacity = 0
         let foreground: UIColor
         if !spec.isEnabled {
             foreground = .tertiaryLabel
         } else {
             foreground = usesAccent ? .white : .label
         }
-        glyph.textColor = foreground
+        glyph.textColor = spec.id == "key.space" ? .tertiaryLabel : foreground
         symbolView.tintColor = foreground
         accessoryView.tintColor = isStrip ? .secondaryLabel : foreground
     }

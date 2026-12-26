@@ -22,7 +22,7 @@ final class LayoutActionTests: XCTestCase {
         }
 
         let marks = try XCTUnwrap(surface.first { $0.id == "key.marks" })
-        XCTAssertEqual(marks.command, .action(.mark("\u{064E}")))
+        XCTAssertEqual(marks.command, .action(.mark("\u{064B}")))
         let scalars = marks.alternatives.compactMap { key -> UInt32? in
             if case .action(.mark(let value)) = key.command, value.unicodeScalars.count == 1 {
                 // The dotted circle and its vowel are one extended grapheme.
@@ -289,7 +289,7 @@ final class LayoutActionTests: XCTestCase {
         let space = try button("keyboard.key.space", in: view).center
         let delete = try button("keyboard.key.delete", in: view)
         let returnKey = try button("keyboard.key.return", in: view).center
-        let punctuation = try button("keyboard.key.punctuation", in: view).center
+        let punctuation = try button("keyboard.key.marks", in: view).center
         let coveredDelete = CGPoint(x: 350, y: 170)
         XCTAssertTrue(delete.frame.contains(coveredDelete))
 
@@ -331,8 +331,8 @@ final class LayoutActionTests: XCTestCase {
     func testAlternateAndModePopupsBlockGlobeAndKeepTheirOwnActivationPaths() async throws {
         var timers: [Timer] = []
         let view = KeyboardSurfaceView(registerTimer: { timers.append($0) })
-        let window = try host(view)
-        defer { window.isHidden = true }
+        try host(view)
+        defer { view.removeFromSuperview() }
         var emitted: [KeyboardSurfaceAction] = []
         view.onAction = { emitted.append($0) }
         view.captureAction = { { emitted.append($0) } }
@@ -357,6 +357,9 @@ final class LayoutActionTests: XCTestCase {
         XCTAssertEqual(emitted, [.text("أ")])
         XCTAssertEqual(globeProbe.sent, 0)
 
+        view.layoutIfNeeded()
+        view.update(snapshot: .init(revision: 2, candidates: [.init(mode: .full, text: "كَتَبَ")]),
+                    traits: .init(needsInputModeSwitchKey: true))
         view.layoutIfNeeded()
         let menu = try button("keyboard.mode.menu", in: view).center
         view.beginTouch(id: owner, at: menu)
@@ -397,8 +400,8 @@ final class LayoutActionTests: XCTestCase {
     @MainActor
     func testHeldReviewDiscardsQueuedTapsAndShieldsKeysAndGlobeUntilClosed() async throws {
         let view = KeyboardSurfaceView()
-        let window = try host(view)
-        defer { window.isHidden = true }
+        try host(view)
+        defer { view.removeFromSuperview() }
         var emitted: [KeyboardSurfaceAction] = []
         view.captureAction = { { emitted.append($0) } }
         view.onAction = { emitted.append($0) }
@@ -467,8 +470,8 @@ final class LayoutActionTests: XCTestCase {
     func testVoiceOverReviewScrollsMaximumSelectionAtLargestTextSizeAndDismisses() async throws {
         let view = KeyboardSurfaceView()
         view.frame.size = CGSize(width: 320, height: 247)
-        let window = try host(view)
-        defer { window.isHidden = true }
+        try host(view)
+        defer { view.removeFromSuperview() }
         view.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
         view.updateTraitsIfNeeded()
         XCTAssertEqual(view.traitCollection.preferredContentSizeCategory, .accessibilityExtraExtraExtraLarge)
@@ -589,16 +592,12 @@ final class LayoutActionTests: XCTestCase {
 
     // Target-action delivery and inherited Dynamic Type require a real UIKit environment.
     @MainActor
-    private func host(_ view: KeyboardSurfaceView) throws -> UIWindow {
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        let root = UIViewController()
-        window.rootViewController = root
-        window.isHidden = false
+    private func host(_ view: KeyboardSurfaceView) throws {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        let window = try XCTUnwrap(windows.first(where: \.isKeyWindow))
         view.frame.origin = CGPoint(x: 0, y: 100)
-        root.view.addSubview(view)
-        root.view.layoutIfNeeded()
-        return window
+        window.addSubview(view)
+        window.layoutIfNeeded()
     }
 
     private func allKeys(layer: KeyboardSurfaceLayer, traits: KeyboardSurfaceTraits = .init())

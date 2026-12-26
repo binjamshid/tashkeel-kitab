@@ -42,7 +42,10 @@ struct KeyboardHost: UIViewControllerRepresentable {
             line.delegate = self
             password.isSecureTextEntry = true
             password.accessibilityIdentifier = "fixture.secure"
-            for field in [line, password] {
+            // Keep a genuine password form as well as a standalone message field.
+            // Password AutoFill may take over both fields when they appear together.
+            let standalone = ProcessInfo.processInfo.arguments.contains("-message-field")
+            for field in standalone ? [line] : [line, password] {
                 field.borderStyle = .roundedRect
                 field.font = .systemFont(ofSize: 21)
                 field.heightAnchor.constraint(equalToConstant: 44).isActive = true

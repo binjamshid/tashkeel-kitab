@@ -53,6 +53,7 @@ enum KeyboardSurfaceLayer: Equatable {
     case letters
     case numbers
     case symbols
+    case emoji(Int)
 
     init(keyboardType: UIKeyboardType) {
         switch keyboardType {
@@ -140,13 +141,16 @@ struct KeyboardSurfaceKeys {
         layer: KeyboardSurfaceLayer, traits: KeyboardSurfaceTraits, snapshot: KeyboardSurfaceSnapshot
     ) -> [[KeyboardControlSpec]] {
         let mainRows: [[KeyboardControlSpec]]
+        let phonePunctuation = [".", "،", "؟", "!", "’"].map {
+            text($0, alternatives: numberAlternates($0))
+        }
         switch layer {
         case .letters:
-            // Physical left to right. Compare against the default Arabic input source before freezing.
+            // Physical order, left to right, from the standard Arabic (non-PC) layout.
             mainRows = [
                 letters("ضصثقفغعهخحج"),
-                letters("شسيبلاتنمكط"),
-                letters("ذدزروىةءظ") + [deleteKey],
+                letters("شسيبلاتنمكة"),
+                letters("ءظطذدزروى") + [deleteKey],
             ]
         case .numbers:
             let primary = traits.keyboardType == .asciiCapableNumberPad ? "1234567890" : "١٢٣٤٥٦٧٨٩٠"
@@ -155,39 +159,58 @@ struct KeyboardSurfaceKeys {
                 zip(primary, secondary).map { pair in
                     text(String(pair.0), alternatives: [text(String(pair.1))])
                 },
-                ["-", "/", ":", "؛", "(", ")", "ر.ع.", "&", "@", "«"].map { value in
+                ["-", "/", ":", "؛", "(", ")", "$", "&", "@", "”"].map { value in
                     text(value, alternatives: numberAlternates(value))
                 },
-                [layerKey(.symbols, width: 47)]
-                    + [".", "،", "؟", "!", "’", "\"", "="].map {
-                        text($0, alternatives: numberAlternates($0))
-                    } + [deleteKey],
+                [layerKey(.symbols, width: 47)] + phonePunctuation + [deleteKey],
             ]
         case .symbols:
+            // Both numeral sets remain available by holding the corresponding symbol.
+            let signs = ["[", "]", "{", "}", "#", "٪", "^", "*", "+", "="]
             mainRows = [
-                zip("1234567890", "١٢٣٤٥٦٧٨٩٠").map { pair in
-                    text(String(pair.0), alternatives: [text(String(pair.1))])
+                signs.enumerated().map { index, sign in
+                    let digit = (index + 1) % 10
+                    return text(sign, alternatives: numberAlternates(sign) +
+                        [text(String(digit)), text(String(Unicode.Scalar(0x0660 + digit)!))])
                 },
-                ["[", "]", "{", "}", "#", "%", "^", "*", "+", "_"].map { text($0) },
-                [layerKey(.numbers, width: 47)]
-                    + ["\\", "|", "~", "<", ">", "$", "`"].map {
-                        text($0, alternatives: numberAlternates($0))
-                    } + [deleteKey],
+                ["_", "\\", "|", "~", "<", ">", "€", "£", "¥", "•"].map {
+                    text($0, alternatives: numberAlternates($0))
+                },
+                [layerKey(.numbers, width: 47)] + phonePunctuation + [deleteKey],
+            ]
+        case let .emoji(page):
+            let group = Self.emojiPages[page % Self.emojiPages.count]
+            mainRows = [
+                group[0].map { text(String($0)) },
+                group[1].map { text(String($0)) },
+                group[2].map { text(String($0)) } + [deleteKey]
             ]
         }
 
-        let punctuation = punctuationKey(for: traits.keyboardType)
-        var bottom = [layerKey(layer == .letters ? .numbers : .letters, width: 46)]
+        var bottom = [layerKey(layer == .letters ? .numbers : .letters, width: 44)]
         if traits.needsInputModeSwitchKey {
-            bottom.append(
-                KeyboardControlSpec(
-                    id: "key.globe", symbol: "globe", label: strings["key.globe"],
-                    hint: strings["hint.globe"], command: .globe, style: .function, weight: 0,
-                    minimumWidth: 44
-                ))
+            bottom.append(KeyboardControlSpec(
+                id: "key.globe", symbol: "globe", label: strings["key.globe"],
+                hint: strings["hint.globe"], command: .globe, style: .function, weight: 0,
+                minimumWidth: 44
+            ))
         }
+        if case let .emoji(page) = layer {
+            bottom.append(emojiNavigation(page: page, forward: false))
+        } else if traits.keyboardType == .URL || traits.keyboardType == .emailAddress {
+            bottom.append(punctuationKey(for: traits.keyboardType))
+        } else if !traits.needsInputModeSwitchKey {
+            bottom.append(KeyboardControlSpec(
+                id: "key.emoji", symbol: "face.smiling", label: strings["key.emoji"],
+                command: .layer(.emoji(0)), style: .function, weight: 0, minimumWidth: 44
+            ))
+        }
+        bottom.append(KeyboardControlSpec(
+            id: "key.space", title: "ع", label: strings["key.space"], hint: strings["hint.space"],
+            command: .action(.space), weight: 4, minimumWidth: 58
+        ))
         if layer == .letters {
-            var marks = mark("\u{064E}", name: "fatha")
+            var marks = mark("\u{064B}", name: "fathatan")
             marks.id = "key.marks"
             marks.style = .function
             marks.weight = 0
@@ -195,25 +218,40 @@ struct KeyboardSurfaceKeys {
             marks.label = strings["key.marks"]
             marks.hint = strings["hint.marks"]
             marks.alternatives = [
-                mark("\u{064E}", name: "fatha"), mark("\u{064F}", name: "damma"),
-                mark("\u{0650}", name: "kasra"), mark("\u{0651}", name: "shadda"),
-                mark("\u{0652}", name: "sukun"), mark("\u{064B}", name: "fathatan"),
-                mark("\u{064C}", name: "dammatan"), mark("\u{064D}", name: "kasratan"),
+                mark("\u{064B}", name: "fathatan"), mark("\u{064E}", name: "fatha"),
+                mark("\u{064D}", name: "kasratan"), mark("\u{064C}", name: "dammatan"),
                 mark("\u{0670}", name: "dagger"), text("ـ"),
+                mark("\u{0652}", name: "sukun"), mark("\u{0650}", name: "kasra"),
+                mark("\u{064F}", name: "damma"), mark("\u{0651}", name: "shadda"),
             ]
             bottom.append(marks)
+        } else if case let .emoji(page) = layer {
+            bottom.append(emojiNavigation(page: page, forward: true))
         }
-        bottom.append(punctuation)
-        bottom.append(
-            KeyboardControlSpec(
-                id: "key.space", title: strings["key.space"], label: strings["key.space"], hint: strings["hint.space"],
-                command: .action(.space), weight: 4, minimumWidth: 58
-            ))
         bottom.append(returnKey(traits: traits, snapshot: snapshot))
         return mainRows + [bottom]
     }
 
-    func strip(snapshot: KeyboardSurfaceSnapshot, localeDirection: UIUserInterfaceLayoutDirection)
+    // Unicode characters rendered by the system. No images, recents or tracking.
+    private static let emojiPages = [
+        ["😀😃😄😁😆🥹😂🤣😊", "😇🙂🙃😉😌😍🥰😘😋", "😎🥳🤩🤔🤗🫡🥲😭"],
+        ["👍👎👏🙌🤝🙏💪👌✌️", "👋🫶🤲☝️🤞🫰🫵👀💯", "❤️🧡💛💚💙💜🤍🖤"],
+        ["🌹🌷🌻🌸🌿🌱🌳🍀🌴", "🌙☀️⭐️✨🌈☁️🌧️❄️🌊", "🕊️🐈🐕🐦🐝🦋🐪🐎"],
+        ["☕️🍵🍰🎂🍫🍓🍎🍉🍊", "🏡🕌🚗✈️🌍📚✍️📖📱", "🎉🎁🎈🏆✅❌💡🔥"]
+    ]
+
+    private func emojiNavigation(page: Int, forward: Bool) -> KeyboardControlSpec {
+        let count = Self.emojiPages.count
+        let next = (page + (forward ? 1 : count - 1)) % count
+        return KeyboardControlSpec(
+            id: forward ? "key.emoji.next" : "key.emoji.previous",
+            symbol: forward ? "chevron.right" : "chevron.left",
+            label: strings[forward ? "key.emoji.next" : "key.emoji.previous"],
+            command: .layer(.emoji(next)), style: .function, weight: 0, minimumWidth: 44
+        )
+    }
+
+    func strip(snapshot: KeyboardSurfaceSnapshot, localeDirection: UIUserInterfaceLayoutDirection, showMenu: Bool = false)
         -> [KeyboardControlSpec]
     {
         let availableModes: [VowelMode] = [.full, .internalOnly, .literal]
@@ -258,7 +296,7 @@ struct KeyboardSurfaceKeys {
             hint: strings["hint.modeMenu"], command: .showModes, style: .strip, weight: 0,
             minimumWidth: showsCurrentMode ? 65 : 43
         )
-        let choices = options + [modeControl]
+        let choices = (showsCurrentMode || showMenu) ? options + [modeControl] : options
         return localeDirection == .rightToLeft ? Array(choices.reversed()) : choices
     }
 
@@ -279,7 +317,8 @@ struct KeyboardSurfaceKeys {
         ]
         return values.map { value in
             let character = String(value)
-            return text(character, alternatives: holds[character, default: ""].map { text(String($0)) })
+            guard let variants = holds[character] else { return text(character) }
+            return text(character, alternatives: [text(character)] + variants.map { text(String($0)) })
         }
     }
 
@@ -324,6 +363,7 @@ struct KeyboardSurfaceKeys {
     private func numberAlternates(_ value: String) -> [KeyboardControlSpec] {
         let values: [String: [String]] = [
             "ر.ع.": ["$", "€", "£", "¥", "﷼"], "$": ["ر.ع.", "€", "£", "¥", "﷼"],
+            "٪": ["%"], "~": ["`"], "”": ["\"", "“", "«", "»"], "•": ["·", "°"],
             "«": ["»", "\""], ".": ["٫", "…", ".com"], "،": [",", "٬"],
             "؛": [";"], "؟": ["?"], "’": ["'", "‘"], "\"": ["”", "“", "«", "»"],
             "-": ["–", "—", "_"], "/": ["\\", "|"],
@@ -338,6 +378,7 @@ struct KeyboardSurfaceKeys {
         case .letters: (title, name) = ("أبج", "letters")
         case .numbers: (title, name) = ("١٢٣", "numbers")
         case .symbols: (title, name) = ("#+=", "symbols")
+        case .emoji: (title, name) = ("☺", "emoji")
         }
         return KeyboardControlSpec(
             id: "key.layer.\(name)", title: title, label: strings["layer." + name],
@@ -366,7 +407,7 @@ struct KeyboardSurfaceKeys {
         let label = strings.returnLabel(traits.returnKeyType)
         return KeyboardControlSpec(
             id: "key.return", title: traits.returnKeyType == .default ? "" : label,
-            symbol: traits.returnKeyType == .default ? "return" : nil, label: label,
+            symbol: traits.returnKeyType == .default ? "return.right" : nil, label: label,
             command: .action(.returnKey), style: .hostAction, weight: 1.1, minimumWidth: 64,
             isEnabled: traits.isReturnKeyEnabled
         )

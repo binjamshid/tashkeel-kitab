@@ -94,7 +94,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     private var isReviewing: Bool { reviewAnchorID != nil }
     private var mostRecentPress: ObjectIdentifier?
     private var previousBounds = CGRect.zero
-    private lazy var hostHeight = heightAnchor.constraint(equalToConstant: 247)
+    private var lastFittingHeight: CGFloat = 0
 
     convenience init(strings: KeyboardSurfaceStrings = .init()) {
         self.init(strings: strings, registerTimer: { RunLoop.main.add($0, forMode: .common) })
@@ -111,8 +111,6 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                                  UITraitDisplayScale.self]) { (view: KeyboardSurfaceView, _) in
             view.setNeedsLayout()
         }
-        hostHeight.priority = UILayoutPriority(999)
-        hostHeight.isActive = true
         isMultipleTouchEnabled = true
         isAccessibilityElement = false
         accessibilityIdentifier = "keyboard.surface"
@@ -126,7 +124,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         popupPanel.isAccessibilityElement = false
         popupPanel.accessibilityIdentifier = "keyboard.alternates"
         popupPanel.accessibilityViewIsModal = true
-        popupPanel.layer.cornerRadius = 10
+        popupPanel.layer.cornerRadius = 18
+        popupPanel.layer.cornerCurve = .continuous
         popupPanel.layer.shadowRadius = 7
         popupPanel.layer.shadowOffset = CGSize(width: 0, height: 2)
         addSubview(popupPanel)
@@ -285,8 +284,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         let viewport = makeViewport()
         let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let direction: UIUserInterfaceLayoutDirection = rtl ? .rightToLeft : .leftToRight
-        let strip = keys.strip(snapshot: snapshot, localeDirection: direction)
         let showsFeedback = feedback != nil && !snapshot.hasPendingWord && snapshot.candidates.isEmpty
+        let strip = keys.strip(snapshot: snapshot, localeDirection: direction, showMenu: showsFeedback)
         let showsRawFallback = snapshot.isUsingRawFallback
         var statusWidth: CGFloat = 0
         if showsRawFallback {
@@ -364,8 +363,23 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     private func updateHeight() {
         let viewport = makeViewport()
         let height = viewport.pixel(viewport.preferredHeight)
-        guard hostHeight.constant != height else { return }
-        hostHeight.constant = height
+        guard lastFittingHeight != height else { return }
+        lastFittingHeight = height
+        invalidateIntrinsicContentSize()
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: makeViewport().preferredHeight)
+    }
+
+    override func systemLayoutSizeFitting(_ targetSize: CGSize,
+        withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
+        verticalFittingPriority: UILayoutPriority) -> CGSize {
+        var result = super.systemLayoutSizeFitting(targetSize,
+            withHorizontalFittingPriority: horizontalFittingPriority,
+            verticalFittingPriority: verticalFittingPriority)
+        if verticalFittingPriority != .required { result.height = makeViewport().preferredHeight }
+        return result
     }
 
     private func configureButtons(_ slots: [KeyboardSurfaceLayout.Slot], viewport: KeyboardSurfaceViewport) {
