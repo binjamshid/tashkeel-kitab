@@ -14,9 +14,10 @@ xcodebuild -project ios/Tashkeel.xcodeproj -scheme Tashkeel \
   -only-testing:TashkeelTests/EngineGlyphTests \
   -only-testing:TashkeelTests/InputSessionTests test
 uv run ios/Tools/generate_engine_fixtures.py --check
+uv run ios/Tools/compare_core_text.py
 ```
 
-The fixture command pins the tool versions and verifies output against the original HarfBuzz evaluator. Updating the font requires checking the embedded licence, byte count, checksum, glyph names, alignment and reference predictions together. Do not record a corpus accuracy result from these synthetic checks.
+The fixture command pins the tool versions and verifies output against the original HarfBuzz evaluator. The comparison command builds a temporary optimized macOS executable and checks the UTF-8 output for all one-, two- and three-letter combinations, 1,000 deterministic sequences, 225 word pairs and four length boundaries. It reports only counts and failing case numbers. Updating the font requires checking the embedded licence, byte count, checksum, glyph names, alignment and reference predictions together. Do not record a corpus accuracy result from these synthetic checks.
 
 Use the same Xcode command with the applicable test selectors.
 
