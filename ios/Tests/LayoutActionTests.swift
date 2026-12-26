@@ -25,7 +25,8 @@ final class LayoutActionTests: XCTestCase {
         XCTAssertEqual(marks.command, .action(.mark("\u{064E}")))
         let scalars = marks.alternatives.compactMap { key -> UInt32? in
             if case .action(.mark(let value)) = key.command, value.unicodeScalars.count == 1 {
-                XCTAssertTrue(key.title.hasPrefix("◌"))
+                // The dotted circle and its vowel are one extended grapheme.
+                XCTAssertEqual(Array(key.title.unicodeScalars), ["◌"] + Array(value.unicodeScalars))
                 return value.unicodeScalars.first?.value
             }
             return nil
@@ -330,6 +331,8 @@ final class LayoutActionTests: XCTestCase {
     func testAlternateAndModePopupsBlockGlobeAndKeepTheirOwnActivationPaths() async throws {
         var timers: [Timer] = []
         let view = KeyboardSurfaceView(registerTimer: { timers.append($0) })
+        let window = try host(view)
+        defer { window.isHidden = true }
         var emitted: [KeyboardSurfaceAction] = []
         view.onAction = { emitted.append($0) }
         view.captureAction = { { emitted.append($0) } }
@@ -394,6 +397,8 @@ final class LayoutActionTests: XCTestCase {
     @MainActor
     func testHeldReviewDiscardsQueuedTapsAndShieldsKeysAndGlobeUntilClosed() async throws {
         let view = KeyboardSurfaceView()
+        let window = try host(view)
+        defer { window.isHidden = true }
         var emitted: [KeyboardSurfaceAction] = []
         view.captureAction = { { emitted.append($0) } }
         view.onAction = { emitted.append($0) }
@@ -462,7 +467,11 @@ final class LayoutActionTests: XCTestCase {
     func testVoiceOverReviewScrollsMaximumSelectionAtLargestTextSizeAndDismisses() async throws {
         let view = KeyboardSurfaceView()
         view.frame.size = CGSize(width: 320, height: 247)
+        let window = try host(view)
+        defer { window.isHidden = true }
         view.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        view.updateTraitsIfNeeded()
+        XCTAssertEqual(view.traitCollection.preferredContentSizeCategory, .accessibilityExtraExtraExtraLarge)
         let text = String(repeating: "كَتَبَ\n", count: 73) + "م"
         XCTAssertEqual(text.utf16.count, 512)
         let candidate = KeyboardSurfaceCandidate(mode: .full, text: text)
@@ -576,6 +585,20 @@ final class LayoutActionTests: XCTestCase {
             XCTAssertTrue(confirm.accessibilityActivate())
             XCTAssertEqual(emitted, [.confirmPending(revision: 5)])
         }
+    }
+
+    // Target-action delivery and inherited Dynamic Type require a real UIKit environment.
+    @MainActor
+    private func host(_ view: KeyboardSurfaceView) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let root = UIViewController()
+        window.rootViewController = root
+        window.isHidden = false
+        view.frame.origin = CGPoint(x: 0, y: 100)
+        root.view.addSubview(view)
+        root.view.layoutIfNeeded()
+        return window
     }
 
     private func allKeys(layer: KeyboardSurfaceLayer, traits: KeyboardSurfaceTraits = .init())

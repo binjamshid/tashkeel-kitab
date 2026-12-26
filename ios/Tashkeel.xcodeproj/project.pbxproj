@@ -83,6 +83,13 @@
 			remoteGlobalIDString = BDAA043FB9CC2AF57E5E2062D631968B;
 			remoteInfo = TashkeelKeyboard;
 		};
+		ECB092C23567807E3F011A14 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DA659D148B7282FFB7537425417C7176 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1981325A692E98C37C3A6DD4996C3B8;
+			remoteInfo = Tashkeel;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -443,6 +450,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				B6962DDF725763C51C8493B9 /* PBXTargetDependency */,
 			);
 			name = TashkeelTests;
 			productName = TashkeelTests;
@@ -470,6 +478,7 @@
 					};
 					E81F3B5B62821CBC9557956B5460B2B9 = {
 						CreatedOnToolsVersion = 27.2;
+						TestTargetID = A1981325A692E98C37C3A6DD4996C3B8;
 					};
 				};
 			};
@@ -626,6 +635,12 @@
 			target = A1981325A692E98C37C3A6DD4996C3B8 /* Tashkeel */;
 			targetProxy = 8C58ED77F7723EC59C63CB1DDA4AEF36 /* PBXContainerItemProxy */;
 		};
+		B6962DDF725763C51C8493B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Tashkeel;
+			target = A1981325A692E98C37C3A6DD4996C3B8 /* Tashkeel */;
+			targetProxy = ECB092C23567807E3F011A14 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -672,7 +687,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -763,6 +777,7 @@
 		5641E34EBA857B58743A6C2CB213F9F9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -780,6 +795,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tashkeel.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tashkeel";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -815,7 +831,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -986,6 +1001,7 @@
 		F073857913CFFE3C97DC3C441AE66A14 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -1003,6 +1019,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tashkeel.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tashkeel";
 			};
 			name = Debug;
 		};

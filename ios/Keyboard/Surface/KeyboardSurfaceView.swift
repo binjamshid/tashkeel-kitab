@@ -832,7 +832,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
 
     private func schedule(
         after interval: TimeInterval, repeats: Bool = false,
-        _ handler: @escaping @MainActor () -> Void
+        _ handler: @escaping @MainActor @Sendable () -> Void
     ) -> Timer {
         let timer = Timer(timeInterval: interval, repeats: repeats) { [weak self] timer in
             guard self != nil else {
