@@ -1,0 +1,82 @@
+"mode.full" = "Full";
+"mode.internalOnly" = "Internal";
+"mode.literal" = "Direct";
+"mode.menuValue" = "Vowel mode, %@";
+"hint.mode.full" = "Compose words with all predicted vowel marks.";
+"hint.mode.internalOnly" = "Compose words without inferred final short vowels, tanwin, or sukun.";
+"hint.mode.literal" = "Type directly. Enters any pending word as typed.";
+"hint.modeMenu" = "Choose Full, Internal, or Direct.";
+
+"candidate.pending" = "Pending word, %@";
+"candidate.form" = "%1$@ form, %2$@";
+"candidate.rawFallback" = "No suggestions";
+"candidate.rawFallback.accessibility" = "Vowel suggestions unavailable. The pending word will be entered as typed.";
+"hint.candidatePending" = "Enter this form without adding a space. Hold to preview.";
+"hint.candidateSelection" = "Apply this form to the selected text. Hold to preview.";
+"review.open" = "Preview form";
+"review.close" = "Close preview";
+"review.scrollForward" = "Scroll down";
+"review.scrollBack" = "Scroll up";
+
+"key.globe" = "Next keyboard";
+"key.marks" = "Vowel marks";
+"key.space" = "Space";
+"key.delete" = "Delete";
+"key.confirm" = "Enter pending word";
+"key.tatweel" = "Elongation";
+"key.at" = "At sign";
+"key.slash" = "Slash";
+"key.period" = "Period";
+"key.arabicQuestion" = "Arabic question mark";
+"key.arabicSemicolon" = "Arabic semicolon";
+"key.arabicComma" = "Arabic comma";
+"hint.globe" = "Hold for the keyboard list.";
+"hint.marks" = "Tap for fathatan. Hold for more marks.";
+"hint.alternates" = "Hold for alternatives.";
+"hint.delete" = "Hold to keep deleting.";
+"hint.space" = "Hold and slide to move the cursor.";
+"cursor.left" = "Move cursor left";
+"cursor.right" = "Move cursor right";
+
+"mark.fatha" = "Fatha";
+"mark.damma" = "Damma";
+"mark.kasra" = "Kasra";
+"mark.shadda" = "Shadda";
+"mark.sukun" = "Sukun";
+"mark.fathatan" = "Fathatan";
+"mark.dammatan" = "Dammatan";
+"mark.kasratan" = "Kasratan";
+"mark.dagger" = "Dagger alif";
+
+"layer.letters" = "Arabic letters";
+"layer.numbers" = "Numbers and punctuation";
+"layer.symbols" = "More symbols";
+
+"return.default" = "Return";
+"return.go" = "Go";
+"return.search" = "Search";
+"return.join" = "Join";
+"return.next" = "Next";
+"return.route" = "Route";
+"return.send" = "Send";
+"return.done" = "Done";
+"return.emergencyCall" = "Emergency Call";
+"return.continue" = "Continue";
+
+"feedback.engineUnavailable" = "Vowel suggestions unavailable";
+"feedback.invalidPrediction" = "Couldn’t suggest a form";
+"feedback.inputTooLong" = "Word too long for suggestions";
+"feedback.contextUnavailable" = "Can’t read the text around the cursor";
+"feedback.fieldRestricted" = "Direct typing in this field without vowel suggestions";
+"feedback.markUnavailable" = "Can’t apply the mark here";
+"feedback.editNotApplied" = "The field didn’t apply the edit";
+
+"key.emoji" = "Emoji";
+"key.emoji.next" = "Next emoji page";
+"key.emoji.previous" = "Previous emoji page";
+
+"key.tab" = "Tab";
+"key.shift" = "Shift";
+"key.dismiss" = "Hide keyboard";
+"layer.latin" = "Latin letters";
+"hint.flick" = "Swipe down for the upper character. Hold for alternatives.";

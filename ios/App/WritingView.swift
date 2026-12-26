@@ -1,0 +1,332 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import UIKit
+
+@MainActor
+struct WritingView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .title3) private var editorHeight = 148.0
+    @StateObject private var source = PassageSource()
+    @State private var vocalizer = PassageVocalizer()
+    @State private var review: PassageReview?
+    @State private var mode: VowelMode = .full
+    @State private var modeRevision = 0
+    @State private var copied: PreviewIdentity?
+
+    var body: some View {
+        let snapshot = source.snapshot
+        let preview = previewState(for: snapshot)
+        let isInForeground = scenePhase != .background
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                editorSection
+                previewSection(preview)
+                Label("writing.privacy", systemImage: "lock")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: 680)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("writing.title")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if source.isEditing {
+                    Button {
+                        source.dismissKeyboard()
+                    } label: {
+                        Label("writing.dismiss", systemImage: "keyboard.chevron.compact.down")
+                    }
+                    .accessibilityIdentifier("tashkeel.dismiss")
+                } else {
+                    NavigationLink {
+                        KeyboardSetupView()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "keyboard")
+                            Text("writing.setup")
+                        }
+                    }
+                    .accessibilityLabel(Text("setup.title"))
+                    .accessibilityIdentifier("tashkeel.setup")
+                }
+            }
+        }
+        .task(id: PreviewWork(sourceRevision: snapshot.revision, isInForeground: isInForeground)) {
+            guard !Task.isCancelled else { return }
+            if isInForeground {
+                await reviewPassage(snapshot)
+            } else {
+                review = nil
+                copied = nil
+                await vocalizer.releaseFont()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            Task { await vocalizer.releaseFont() }
+        }
+    }
+
+    private var editorSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("writing.source")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+
+            PassageEditor(source: source)
+                .frame(height: editorHeight)
+                .overlay(alignment: .topLeading) {
+                    if source.snapshot.text.isEmpty {
+                        Text("writing.placeholder")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .padding(13)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .background(panelBackground)
+                .privacySensitive()
+        }
+    }
+
+    private func previewSection(_ preview: PreviewState) -> some View {
+        let identity = preview.identity
+        let didCopy = identity != nil && identity == copied
+        let copyTitle: LocalizedStringKey = didCopy ? "writing.copied" : "writing.copy"
+
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("writing.preview")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+
+            modeControl
+                .accessibilityHint(Text("writing.mode.hint"))
+                .accessibilityIdentifier("tashkeel.mode")
+
+            previewContent(preview)
+                .frame(maxWidth: .infinity, minHeight: 58, alignment: .topLeading)
+                .padding(12)
+                .background(panelBackground)
+                .privacySensitive()
+
+            if identity != nil, mode != .literal {
+                VStack(alignment: .leading, spacing: 4) {
+                    if mode == .internalOnly { Text("writing.internal.explanation") }
+                    Text("writing.proofread")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button {
+                if let identity { copyPreview(identifiedBy: identity) }
+            } label: {
+                Label(copyTitle, systemImage: didCopy ? "checkmark" : "doc.on.doc")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(identity == nil)
+            .accessibilityIdentifier("tashkeel.copy")
+        }
+    }
+
+    @ViewBuilder
+    private var modeControl: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            modePicker.pickerStyle(.menu)
+        } else {
+            modePicker.pickerStyle(.segmented)
+        }
+    }
+
+    private var modePicker: some View {
+        Picker("writing.mode", selection: Binding(get: { mode }, set: { selectMode($0) })) {
+            ForEach(VowelMode.allCases, id: \.rawValue) { choice in
+                Text(choice.displayName).tag(choice)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func previewContent(_ preview: PreviewState) -> some View {
+        switch preview {
+        case let .ready(_, text):
+            Text(verbatim: text)
+                .font(.title3)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .environment(\.layoutDirection, Self.passageDirection(text))
+                .accessibilityIdentifier("tashkeel.preview")
+        case let .message(message):
+            Text(message)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("tashkeel.preview")
+        }
+    }
+
+    private static func passageDirection(_ text: String) -> LayoutDirection {
+        for scalar in text.unicodeScalars where CharacterSet.letters.contains(scalar) {
+            return (0x0590...0x08FF).contains(scalar.value) || (0xFB1D...0xFEFC).contains(scalar.value)
+                ? .rightToLeft : .leftToRight
+        }
+        return .rightToLeft
+    }
+
+    private var panelBackground: some View {
+        let shape = RoundedRectangle(cornerRadius: 14)
+        return shape
+            .fill(Color(uiColor: .secondarySystemGroupedBackground))
+            .overlay {
+                shape.strokeBorder(Color(uiColor: .separator), lineWidth: 0.5)
+            }
+    }
+
+    private func selectMode(_ newMode: VowelMode) {
+        guard newMode != mode else { return }
+        mode = newMode
+        modeRevision += 1
+        copied = nil
+    }
+
+    private func previewState(for snapshot: PassageSnapshot) -> PreviewState {
+        switch snapshot.input {
+        case .empty:
+            return .message("writing.preview.empty")
+        case .marked:
+            return .message("writing.preview.marked")
+        case .tooLong:
+            return .message("writing.preview.limit")
+        case .ready:
+            break
+        }
+
+        let identity = PreviewIdentity(sourceRevision: snapshot.revision, modeRevision: modeRevision)
+        if mode == .literal { return .ready(identity, snapshot.text) }
+
+        guard let review, review.sourceRevision == snapshot.revision else {
+            return .message("writing.preview.loading")
+        }
+        switch review.result {
+        case let .forms(forms):
+            return .ready(identity, forms.text(for: mode))
+        case .fontUnavailable:
+            return .message("writing.preview.fontUnavailable")
+        case .invalidPrediction:
+            return .message("writing.preview.invalidPrediction")
+        }
+    }
+
+    private func reviewPassage(_ snapshot: PassageSnapshot) async {
+        guard snapshot.input == .ready, review?.sourceRevision != snapshot.revision else { return }
+
+        do {
+            try await Task.sleep(for: .milliseconds(160))
+        } catch {
+            return
+        }
+        guard !Task.isCancelled, source.snapshot.revision == snapshot.revision else { return }
+        let result = await vocalizer.review(snapshot.text)
+        guard let result, !Task.isCancelled, source.snapshot.revision == snapshot.revision else { return }
+        review = PassageReview(sourceRevision: snapshot.revision, result: result)
+    }
+
+    private func copyPreview(identifiedBy identity: PreviewIdentity) {
+        guard case let .ready(current, text) = previewState(for: source.snapshot),
+              identity == current,
+              source.canCopy(revision: identity.sourceRevision) else { return }
+
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]], options: [.localOnly: true])
+        copied = identity
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "writing.copied"))
+    }
+}
+
+private extension VowelMode {
+    var displayName: LocalizedStringKey {
+        switch self {
+        case .full: "writing.mode.full"
+        case .internalOnly: "writing.mode.internal"
+        case .literal: "writing.mode.original"
+        }
+    }
+}
+
+private extension PassageSnapshot {
+    enum Input {
+        case empty, marked, tooLong, ready
+    }
+
+    var input: Input {
+        if hasMarkedText { return .marked }
+        if text.utf16.prefix(4_097).count > 4_096 { return .tooLong }
+        return text.allSatisfy(\.isWhitespace) ? .empty : .ready
+    }
+}
+
+private struct PreviewWork: Equatable {
+    let sourceRevision: UInt64
+    let isInForeground: Bool
+}
+
+private struct PreviewIdentity: Equatable {
+    let sourceRevision: UInt64
+    let modeRevision: Int
+}
+
+private enum PreviewState {
+    case message(LocalizedStringKey)
+    case ready(PreviewIdentity, String)
+
+    var identity: PreviewIdentity? {
+        guard case let .ready(identity, _) = self else { return nil }
+        return identity
+    }
+}
+
+private struct PassageReview {
+    enum Result: Sendable {
+        case forms(VocalizedForms)
+        case fontUnavailable
+        case invalidPrediction
+    }
+
+    let sourceRevision: UInt64
+    let result: Result
+}
+
+/// Loads the font lazily and serializes shaping off the main actor.
+private actor PassageVocalizer {
+    private var engine: TashkeelEngine?
+    private var didLoadFont = false
+
+    func review(_ text: String) -> PassageReview.Result? {
+        guard !Task.isCancelled else { return nil }
+        if !didLoadFont {
+            engine = TashkeelEngine(fontURL: Bundle.main.url(forResource: "TashkeelKitab", withExtension: "ttf"))
+            didLoadFont = true
+        }
+        guard !Task.isCancelled else { return nil }
+        guard let engine else { return .fontUnavailable }
+        guard let forms = engine.forms(for: text), forms.raw.utf8.elementsEqual(text.utf8) else {
+            return .invalidPrediction
+        }
+        return .forms(forms)
+    }
+
+    func releaseFont() {
+        engine = nil
+        didLoadFont = false
+    }
+}

@@ -1,0 +1,101 @@
+import SwiftUI
+import UIKit
+
+struct KeyboardSetupView: View {
+    @Environment(\.openURL) private var openURL
+    @State private var settingsUnavailable = false
+
+    var body: some View {
+        List {
+            Section("setup.enable.heading") {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("setup.enable.path")
+                    Text("setup.enable.switch")
+                }
+
+                Button(action: openSettings) {
+                    Label("setup.enable.openSettings", systemImage: "gearshape")
+                        .frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("tashkeel.openSettings")
+
+                if settingsUnavailable {
+                    Text("setup.enable.settingsUnavailable")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("setup.typing.heading") {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("setup.typing.direct.title")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("setup.typing.direct.body")
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("setup.typing.preview.title")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("setup.typing.preview.body")
+                    Text("setup.typing.confirm")
+                    Text("setup.typing.send")
+                }
+            }
+
+            Section("setup.privacy.heading") {
+                Text("setup.privacy.fullAccess")
+                Text("setup.privacy.text")
+            }
+
+            Section("setup.credits.heading") {
+                Text("setup.credits.font")
+                Text("setup.credits.outlines")
+                NavigationLink("setup.license.code") {
+                    LicenseNoticeView(title: "setup.license.code", resource: "LICENSE")
+                }
+                NavigationLink("setup.license.font") {
+                    LicenseNoticeView(title: "setup.license.font", resource: "OFL")
+                }
+            }
+        }
+        .navigationTitle("setup.title")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+            settingsUnavailable = true
+            return
+        }
+        openURL(url) { accepted in
+            settingsUnavailable = !accepted
+        }
+    }
+}
+
+private struct LicenseNoticeView: View {
+    let title: LocalizedStringKey
+    let resource: String
+
+    var body: some View {
+        ScrollView {
+            Group {
+                if let url = Bundle.main.url(forResource: resource, withExtension: "txt"),
+                   let notice = try? String(contentsOf: url, encoding: .utf8) {
+                    Text(verbatim: notice)
+                        .font(.footnote)
+                        .environment(\.layoutDirection, .leftToRight)
+                } else {
+                    Text("setup.license.unavailable")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
