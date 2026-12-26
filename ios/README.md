@@ -54,3 +54,7 @@ An unsigned archive is suitable for local inspection. Signing, distribution, and
 The [software notice](Resources/LICENSE.txt) is identical to [the upstream licence](../LICENSE). The [font notice](Resources/OFL.txt) uses the font’s embedded copyright and reserved names, followed by the [official SIL OFL 1.1 text](https://openfontlicense.org/documents/OFL.txt). The template downloaded for this fork has SHA-256 `1d361a8f8e8ce6e68457dcd93fb56e162e6baa3bbb7e7573a290d44399f6b57e`. To regenerate the original icon, run `xcrun swift ios/Tools/RenderIcon.swift`.
 
 The editor processes up to 4,096 UTF-16 units without modifying the source. The keyboard limits selection review to 512 units with visible boundaries. Its pending input is capped at 48 base letters and 144 units, with at most three compatible marks per letter. Longer words continue as typed. A selection above 512 units is never vocalized. Larger direct edits require a matching selection fingerprint. When a selection exceeds the 16 KiB verification bound, shorten the selection in the host before editing. The keyboard never reads the clipboard. Only the containing app's explicit Copy action writes to it.
+
+## Verification history
+
+See the [implementation and verification record](../docs/archive/plans/ios-keyboard-execution.md) for the tested revision, simulator coverage, reference accuracy and remaining device checks. The [archive index](../docs/archive/INDEX.md) links the original plan and both review records.

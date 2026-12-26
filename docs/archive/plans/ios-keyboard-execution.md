@@ -1,6 +1,6 @@
 # Tashkeel Keyboard execution record
 
-26 December 2026 · Xcode 27.2 (27B52), Swift 6.4.2 in Swift 5 language mode, deployment target iOS 17.0. The installed simulator runtime was 27.2. All runtime observations below use synthetic text on simulators.
+26–27 December 2026 · Xcode 27.2 (27B52), Swift 6.4.2 in Swift 5 language mode, deployment target iOS 17.0. The installed simulator runtime was 27.2. All runtime observations below use synthetic text on simulators.
 
 ## Design and integration
 
@@ -40,9 +40,35 @@ The real tablet initially showed a second globe in the floating frame. The first
 
 The repaired iPad run passed 37 targeted cases with zero failures or skips. These comprised 32 layout, control and key-model cases and five installed-extension scenarios covering direct input, digits, manual marks, a live word, the one-off literal form, flick-down, Shift, Latin input, internal marks, the actual iOS Paste menu and continuous cursor movement.
 
-
 ## Identifier and cross-app input
 
 Isolated builds changed only the identifier prefix. With `com`, enabling the keyboard added a third preferred language, `com-OM`. Removing the entry restored the previous list. With `ar`, activation and typing left that list intact, but removing the keyboard on iPadOS also removed Arabic from Preferred Languages. The stock Arabic keyboard remained available. Restoring English then Arabic in Language & Region restarted the simulator’s test controller. Separate checks confirmed both lists were restored.
 
 With `binjamshid.TashkeelKitab`, the iPhone switcher still identified the keyboard as Arabic. The extension entered كَتَبَ in a different host with the previous identifier. The original English and Arabic language list stayed byte-identical through activation, cross-app typing and removal. The four original keyboard entries were also identical after removal. All targets and the archive verifier use this identifier family. Neither the keyboard nor its containing app changes system language preferences.
+
+## Detailed comparison of function keys
+
+The iPad reference has a stepped Return key. Its lower part gives a quarter column to the adjacent character. The initial rectangular model gave the corner to Return, so an intended character could have submitted a field. The Arabic Delete icon also faced the opposite direction. Three focused tests reproduced the errors on the previous code. They exposed 19 differing assertions.
+
+The revised layout uses the same step for the hit area, visible shape and accessibility path. An installed-keyboard test taps the left eighth of Return in both rows, verifies a literal backslash on the lower tap and a newline on the upper tap, then hides the keyboard. A separate test covers the accessibility boundary and the switch to a compact rectangular key. The Arabic layer uses right-facing Delete and the Latin layer uses left-facing Delete. The number-layer punctuation is isolated in the display label. These changes do not insert bidirectional controls into the field.
+
+## Final acceptance
+
+The fork merged [the keyboard change](https://github.com/binjamshid/tashkeel-kitab/pull/1) at `f07feb6fada6b4c0ba1b4e170f055c2fd3509ed8`. The verified source revision was `6d56463021f496cb6d88e5300d47880e6f01c3c3`. Its app, extension, resources, project configuration and tests are identical in the merge. This record covers the requested local archive and simulator work. Distribution and hardware checks remain separate.
+
+| Check | Evidence |
+| --- | --- |
+| Archive before simulator | Verified the first unsigned device archive at 32f6044 before the first simulator session. Replaced it after repairs. The final arm64 archive includes a single Arabic keyboard, the matching symbols for both executables, English and Arabic resources, the original TTF, privacy manifests and notices. Both targets have a 17.0 minimum. |
+| Clean source export | Checked all target source and resource references from a Git export with no local build files. Checked 74 keyboard strings and 45 app strings in each language, five verifier regressions and the pinned HarfBuzz fixtures. The optimized Swift implementation matched all 49,217 generated comparisons with zero missing results. |
+| iPhone Air | 112 targeted tests passed with no failures or skips. The selected engine, input and layout groups contributed 99 cases. Eleven installed keyboard tests covered typing, editing, selection, a restricted field, word confirmation, explicit submission and native copy and paste. Two app tests covered setup, notices, Arabic, English and large text. |
+| iPad Air 13-inch (M4) | 49 targeted tests passed with no failures or skips. The selected layout and action groups contributed 36 cases. The eleven installed keyboard cases included Shift, downward alternatives, Latin letters and keyboard dismissal on the five-row surface. Two app tests covered setup, notices and large type. Some cases also ran on the phone. |
+| Reference geometry | Compared native 1,260 × 2,736 captures of Apple Arabic and Tashkeel in the same field on the iPhone Air. At 3×, scan lines at 624, 680 and 736 points crossed 11, 11 and 10 keycaps. White was defined as all channels at least 241. The 32 measured horizontal centers, including Delete, differed by 0.135 points on average and at most one physical pixel. Hit testing was checked separately. |
+| Release products | Extracted both ZIPs and checked device versus simulator architecture, bundle identity, settings, resource hashes and absence of the test host. On each simulator the app and keyboard ran as distinct processes. Typed في, Space, البيت, then the checkmark. The editor and preview held فِي الْبَيْتِ. The Copy command acknowledged the result. The installed executable bytes still matched the exported Release app and extension afterward. |
+| Other apps | In iPhone Settings search, the keyboard displayed the direct-input restriction, used the Search return key and inserted شكرًا with a manual mark. Cleared the test search. A separate unrestricted host accepted the inferred form كَتَبَ. |
+| Input preferences | The final product preserved the pre-existing preferred languages during activation, typing and removal on both simulators. The original four keyboard entries and display settings were verified after removing the temporary registration. The release app remained installed. Temporary XCTest runners were identified by their bundle and test classes before removal. The iPad returned to its original shutdown state. The iPhone was shut down after its first run and reopened by a separate session. Its power state was preserved when testing resumed. |
+
+One earlier iPhone run on the same commit recorded 111 passes and one timeout. A second Xcode test job targeted the same simulator. At 00:03:51 local time on 27 December, the system moved Tashkeel to the background and disconnected the keyboard while the native copy test was waiting for Direct to become tappable. The repeat used the same compiled products with `test-without-building`, including the unchanged case and timeout. The totals above are from the subsequent complete focused run. The interrupted result was kept separately.
+
+The measured iPhone font initialization took 8.144 ms in this run. Over 120 warm short words the median was 0.092 ms and p95 was 0.224 ms. A separate optimized Mac test timed the session with an in-memory document, including context and generation checks. Across 740 direct and 740 composing keypresses the observed p95 values were 0.0674 ms and 1.7273 ms. All 120 Space boundaries committed the visible form plus its separator in one insertion with a p95 of 0.0565 ms. These measurements exclude the remote text field and screen rendering.
+
+With the extension initially absent from the process list, a control became hittable 2.064 seconds after starting the automated field tap on the iPhone and 2.258 seconds after starting the automated field tap on the iPad. The confirmed text appeared by the first successful check after 392 ms and 452 ms respectively. These intervals include XCUITest gesture synthesis, host idle waits and accessibility queries. They establish end-to-end completion in this environment. Device response times require direct device measurements.
