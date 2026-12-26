@@ -38,4 +38,9 @@ The checked archive is unsigned. There is no TestFlight, App Store, device, phys
 
 The real tablet initially showed a second globe in the floating frame. The first correction hid the switcher even on a narrow surface whose host explicitly requested it. Handling the floating presentation in the controller restored both cases. After dismissal, iPadOS may keep the software keyboard minimized while a field is focused. The UI checks reproduce the normal second tap when the view is positioned below the screen and still require tappable controls.
 
-The repaired iPad run passed 37 targeted cases with zero failures or skips. These comprised 32 layout, control and key-model cases and five installed-extension scenarios covering direct input, digits, manual marks, a Live word, the one-off literal form, flick-down, Shift, Latin input, internal marks, the actual iOS Paste menu and continuous cursor movement.
+The repaired iPad run passed 37 targeted cases with zero failures or skips. These comprised 32 layout, control and key-model cases and five installed-extension scenarios covering direct input, digits, manual marks, a live word, the one-off literal form, flick-down, Shift, Latin input, internal marks, the actual iOS Paste menu and continuous cursor movement.
+
+
+## Identifier and cross-app input
+
+An isolated simulator build changed only the bundle-identifier prefix. The initial `com` build added a third `com-OM` preferred language when enabled. Disabling its keyboard restored the original English and Arabic list. With the `ar` build, that list stayed byte-identical before activation, after activation and after typing. The system showed the keyboard as Arabic. The extension process `ar.binjamshid.TashkeelKitab.Keyboard` inserted a vocalized word into a different host process under the original identifier. All four target IDs and the archive checker now use the verified prefix. The shipping app has no language-preference write path.

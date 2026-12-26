@@ -710,7 +710,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = NO;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -800,7 +800,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Tests;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab.Tests;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -828,7 +828,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Keyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab.Keyboard;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -855,7 +855,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = NO;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -878,7 +878,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.UITests;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab.UITests;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -905,7 +905,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Keyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab.Keyboard;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1000,7 +1000,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.UITests;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab.UITests;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1026,7 +1026,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.binjamshid.TashkeelKitab.Tests;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.binjamshid.TashkeelKitab.Tests;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

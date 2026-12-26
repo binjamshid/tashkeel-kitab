@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FONT_HASH = "2968c37f4a56bc026bb657ad56750a98936c0f1ba5459d771e76f4742aaf9a37"
-IDENTIFIER = "com.binjamshid.TashkeelKitab"
+IDENTIFIER = "ar.binjamshid.TashkeelKitab"
 
 
 def require(condition: bool, reason: str) -> None:
