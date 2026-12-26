@@ -162,6 +162,236 @@ final class LayoutActionTests: XCTestCase {
     }
 
     @MainActor
+    func testCaptureRejectsStalePendingDeleteButAcceptsFreshPrintableInput() async throws {
+        for key in ["keyboard.key.delete", "keyboard.key.text.62a"] {
+            let host = LayoutDocument(before: "English ")
+            let session = KeyboardInputSession(proxy: host, predict: { _ in nil })
+            session.perform(.selectMode(.full))
+            session.perform(.text("ك"))
+            let view = KeyboardSurfaceView(registerTimer: { _ in })
+            bind(view, session: session, host: host)
+            XCTAssertTrue(session.state.hasPendingWord)
+            let contact = NSObject()
+            let tap = (ObjectIdentifier(contact), try button(key, in: view).center)
+            host.changeSelection("marked")
+            view.beginTouch(id: tap.0, at: tap.1)
+            view.endTouches([tap])
+            XCTAssertEqual(host.writes, key == "keyboard.key.delete" ? [] : [.insert("ت")])
+            XCTAssertFalse(session.state.hasPendingWord)
+            withExtendedLifetime(contact) {}
+        }
+    }
+
+    @MainActor
+    func testOverlappingTapsSurviveSynchronousDirectionUpdatesInBothReleaseOrders() async throws {
+        for reverseLift in [false, true] {
+            for (prefix, keys, text, keyboardType, mode) in [
+                ("English ", ["643", "62a"], "كت", UIKeyboardType.default, VowelMode.literal),
+                ("كتب ", ["661", "662"], "١٢", .numbersAndPunctuation, .literal),
+                ("English ", ["643", "62a"], "كت", .default, .full),
+            ] {
+                let host = LayoutDocument(before: prefix)
+                let session = KeyboardInputSession(proxy: host, predict: { _ in nil })
+                session.perform(.selectMode(mode))
+                let view = KeyboardSurfaceView(registerTimer: { _ in })
+                bind(view, session: session, host: host, traits: .init(keyboardType: keyboardType))
+                let contacts = [NSObject(), NSObject()]
+                let taps = try zip(contacts, keys).map { contact, key in
+                    (ObjectIdentifier(contact), try button("keyboard.key.text." + key, in: view).center)
+                }
+                for (id, point) in taps { view.beginTouch(id: id, at: point) }
+                for tap in reverseLift ? Array(taps.reversed()) : taps { view.endTouches([tap]) }
+
+                if mode == .literal {
+                    XCTAssertEqual(host.before, prefix + text)
+                    XCTAssertEqual(host.writes, text.map { .insert(String($0)) })
+                } else {
+                    XCTAssertEqual(session.state.pendingRawText, text)
+                    XCTAssertTrue(host.writes.isEmpty)
+                }
+                withExtendedLifetime(contacts) {}
+            }
+        }
+    }
+
+    @MainActor
+    func testScrubKeepsItsDirectionWhenEachStepRendersNewHostDirection() async throws {
+        let host = LayoutDocument(before: "English ك")
+        let session = KeyboardInputSession(proxy: host, predict: { _ in nil })
+        var timers: [Timer] = []
+        let view = KeyboardSurfaceView(registerTimer: { timers.append($0) })
+        bind(view, session: session, host: host)
+        let contact = NSObject()
+        let id = ObjectIdentifier(contact)
+        let space = try button("keyboard.key.space", in: view).center
+        view.beginTouch(id: id, at: space)
+        try XCTUnwrap(timers.first).fire()
+        for distance in [CGFloat(10), CGFloat(20)] {
+            view.moveTouches([(id, CGPoint(x: space.x + distance, y: space.y))])
+        }
+        view.endTouches([(id, space)])
+        XCTAssertEqual(host.writes, [.move(-1), .move(-1)])
+        XCTAssertEqual(host.before, "English")
+        XCTAssertEqual(host.after, " ك")
+        withExtendedLifetime(contact) {}
+    }
+
+    @MainActor
+    func testScrubDeliversCapturedRevisionToSessionAfterPredictionRefreshAndAfterAnEarlierEdit() async throws {
+        for changedWord in [false, true] {
+            let host = LayoutDocument(before: "ب ")
+            var ready = false
+            let session = KeyboardInputSession(proxy: host, predictionAvailable: { ready }, predict: { source in
+                let full = source.replacingOccurrences(of: "ك", with: "كَ").replacingOccurrences(of: "ت", with: "تَ")
+                return VocalizedForms(raw: source, full: full, internalOnly: source)
+            })
+            session.perform(.selectMode(.full))
+            let pending = session.perform(.text("ك"))
+            var timers: [Timer] = []
+            let view = KeyboardSurfaceView(registerTimer: { timers.append($0) })
+            let render = bind(view, session: session, host: host)
+            let contacts = [NSObject(), NSObject()]
+            let (letterID, spaceID) = (ObjectIdentifier(contacts[0]), ObjectIdentifier(contacts[1]))
+            let letter = try button("keyboard.key.text.62a", in: view).center
+            let space = try button("keyboard.key.space", in: view).center
+            if changedWord { view.beginTouch(id: letterID, at: letter) }
+            view.beginTouch(id: spaceID, at: space)
+            try XCTUnwrap(timers.last).fire()
+            ready = true
+            let refreshed = session.refreshPrediction()
+            XCTAssertNotEqual(refreshed.revision, pending.revision)
+            XCTAssertNotEqual(refreshed.pendingText, pending.pendingText)
+            render(refreshed)
+            if changedWord { view.endTouches([(letterID, letter)]) }
+            view.moveTouches([(spaceID, CGPoint(x: space.x + 10, y: space.y))])
+            view.endTouches([(spaceID, space)])
+            if changedWord {
+                XCTAssertTrue(host.writes.isEmpty)
+                XCTAssertEqual(session.state.pendingRawText, "كت")
+                XCTAssertEqual(session.state.feedback, .finishPendingWord)
+            } else {
+                XCTAssertEqual(host.writes, [.insert("ك"), .move(-1)])
+            }
+            withExtendedLifetime(contacts) {}
+        }
+    }
+
+    @MainActor
+    func testAlternatePopupCancelsPreexistingHoldsQueuedActionsAndCoveredSlides() async throws {
+        let host = LayoutDocument(selectedText: "هذا نص عربي")
+        let session = KeyboardInputSession(proxy: host, predict: { _ in nil })
+        var timers: [Timer] = []
+        let view = KeyboardSurfaceView(registerTimer: { timers.append($0) })
+        bind(view, session: session, host: host)
+        let contacts = (0..<5).map { _ in NSObject() }
+        let ids = contacts.map(ObjectIdentifier.init)
+        let space = try button("keyboard.key.space", in: view).center
+        let delete = try button("keyboard.key.delete", in: view)
+        let returnKey = try button("keyboard.key.return", in: view).center
+        let punctuation = try button("keyboard.key.punctuation", in: view).center
+        let coveredDelete = CGPoint(x: 350, y: 170)
+        XCTAssertTrue(delete.frame.contains(coveredDelete))
+
+        view.beginTouch(id: ids[0], at: space)
+        view.beginTouch(id: ids[1], at: delete.center)
+        try XCTUnwrap(timers.first).fire()
+        XCTAssertEqual(timers.count, 2)
+        try XCTUnwrap(timers.dropFirst().first).fire()
+        XCTAssertEqual(timers.count, 3)
+        let deleteRepeat = try XCTUnwrap(timers.last)
+        view.beginTouch(id: ids[2], at: returnKey)
+        view.endTouches([(ids[2], returnKey)])
+        view.beginTouch(id: ids[3], at: punctuation)
+        try XCTUnwrap(timers.last).fire()
+
+        let popup = try visibleSubview("keyboard.alternates", in: view)
+        XCTAssertTrue(popup.frame.contains(coveredDelete))
+        XCTAssertFalse(deleteRepeat.isValid)
+        XCTAssertFalse(delete.accessibilityActivate())
+        view.moveTouches([(ids[0], CGPoint(x: space.x + 20, y: space.y))])
+        view.beginTouch(id: ids[4], at: space)
+        view.moveTouches([(ids[4], coveredDelete)])
+        view.endTouches([(ids[4], coveredDelete)])
+        let outside = CGPoint(x: -10, y: -10)
+        view.moveTouches([(ids[3], outside)])
+        view.endTouches([(ids[3], outside), (ids[0], space), (ids[1], delete.center)])
+        XCTAssertTrue(popup.isHidden)
+        XCTAssertTrue(host.writes.isEmpty)
+        XCTAssertEqual(host.selectedText, "هذا نص عربي")
+
+        let letter = try button("keyboard.key.text.643", in: view).center
+        view.beginTouch(id: ids[4], at: letter)
+        view.endTouches([(ids[4], letter)])
+        XCTAssertEqual(host.writes, [.insert("ك")])
+        withExtendedLifetime(contacts) {}
+    }
+
+    @MainActor
+    func testAlternateAndModePopupsBlockGlobeAndKeepTheirOwnActivationPaths() async throws {
+        var timers: [Timer] = []
+        let view = KeyboardSurfaceView(registerTimer: { timers.append($0) })
+        var emitted: [KeyboardSurfaceAction] = []
+        view.onAction = { emitted.append($0) }
+        view.captureAction = { { emitted.append($0) } }
+        view.update(snapshot: .init(), traits: .init(needsInputModeSwitchKey: true))
+        view.layoutIfNeeded()
+        let globe = view.systemGlobeButton
+        let globeProbe = GlobeActionProbe()
+        globe.addTarget(globeProbe, action: #selector(GlobeActionProbe.didSend), for: .touchUpInside)
+        let contacts = [NSObject(), NSObject()]
+        let (owner, competitor) = (ObjectIdentifier(contacts[0]), ObjectIdentifier(contacts[1]))
+        let alif = try button("keyboard.key.text.627", in: view).center
+        view.beginTouch(id: owner, at: alif)
+        try XCTUnwrap(timers.last).fire()
+        let popup = try visibleSubview("keyboard.alternates", in: view)
+        let hamza = try button("keyboard.alternate.key.text.623", in: view)
+        let choice = popup.convert(hamza.center, to: view)
+        XCTAssertFalse(view.hitTest(globe.center, with: nil) === globe)
+        XCTAssertFalse(globe.accessibilityActivate())
+        globe.sendActions(for: .touchUpInside)
+        view.beginTouch(id: competitor, at: choice)
+        view.endTouches([(competitor, choice), (owner, choice)])
+        XCTAssertEqual(emitted, [.text("أ")])
+        XCTAssertEqual(globeProbe.sent, 0)
+
+        view.layoutIfNeeded()
+        let menu = try button("keyboard.mode.menu", in: view).center
+        view.beginTouch(id: owner, at: menu)
+        view.endTouches([(owner, menu)])
+        XCTAssertFalse(view.hitTest(globe.center, with: nil) === globe)
+        globe.sendActions(for: .touchUpInside)
+        let full = try button("keyboard.mode.popup.full", in: view)
+        let menuChoice = popup.convert(full.center, to: view)
+        view.beginTouch(id: owner, at: menuChoice)
+        view.beginTouch(id: competitor, at: globe.center)
+        view.endTouches([(competitor, globe.center), (owner, menuChoice)])
+        XCTAssertEqual(emitted, [.text("أ"), .selectMode(.full)])
+        XCTAssertTrue(view.hitTest(globe.center, with: nil) === globe)
+        globe.sendActions(for: .touchUpInside)
+        XCTAssertEqual(globeProbe.sent, 1)
+
+        view.beginTouch(id: owner, at: menu)
+        view.endTouches([(owner, menu)])
+        XCTAssertFalse(popup.frame.contains(globe.center))
+        view.beginTouches([(owner, globe.center), (competitor, alif)])
+        view.endTouches([(owner, globe.center), (competitor, alif)])
+        XCTAssertTrue(popup.isHidden)
+        XCTAssertEqual(emitted, [.text("أ"), .selectMode(.full)])
+        withExtendedLifetime(contacts) {}
+    }
+
+    @MainActor
+    func testRestrictedFieldFeedbackUsesItsOwnMessage() async throws {
+        let strings = KeyboardSurfaceStrings()
+        let view = KeyboardSurfaceView(strings: strings, registerTimer: { _ in })
+        view.reportFeedback(.fieldRestricted)
+        view.layoutIfNeeded()
+        let event = try XCTUnwrap(try visibleSubview("keyboard.feedback", in: view) as? UILabel)
+        XCTAssertEqual(event.text, strings["feedback.fieldRestricted"])
+        XCTAssertNotEqual(event.text, strings["feedback.contextUnavailable"])
+    }
+
+    @MainActor
     func testHeldReviewDiscardsQueuedTapsAndShieldsKeysAndGlobeUntilClosed() async throws {
         let view = KeyboardSurfaceView()
         var emitted: [KeyboardSurfaceAction] = []
@@ -375,6 +605,97 @@ final class LayoutActionTests: XCTestCase {
             return nil
         }
         return try XCTUnwrap(find(in: view), "Missing visible view: \(identifier)")
+    }
+
+    @discardableResult
+    @MainActor
+    private func bind(
+        _ view: KeyboardSurfaceView, session: KeyboardInputSession, host: LayoutDocument,
+        traits: KeyboardSurfaceTraits = .init()
+    ) -> (KeyboardInputState) -> Void {
+        var displayedGeneration: UInt64?
+        let render: (KeyboardInputState) -> Void = { [weak view] state in
+            guard let view else { return }
+            if displayedGeneration != state.generation {
+                displayedGeneration = state.generation
+                view.cancelInteractions()
+            }
+            var traits = traits
+            let rtl = state.hasPendingWord || CursorDirection.isRTL(before: host.before, after: host.after)
+            traits.cursorDirection = rtl ? .rightToLeft : .leftToRight
+            view.update(snapshot: .init(
+                mode: state.mode, revision: state.revision, hasPendingWord: state.hasPendingWord,
+                candidates: state.candidates.map { .init(mode: $0.mode, text: $0.text) }
+            ), traits: traits)
+            view.layoutIfNeeded()
+        }
+        view.captureAction = {
+            let token = session.beginInput()
+            if displayedGeneration != session.state.generation { render(session.state) }
+            return { action in
+                let input: KeyboardInputAction
+                switch action {
+                case .text(let text): input = .text(text)
+                case .delete: input = .backspace
+                case .space: input = .space
+                case .returnKey: input = .returnKey
+                case let .moveCursor(offset, revision): input = .scrub(offset: offset, finishingPendingRevision: revision)
+                default:
+                    XCTFail("Unexpected surface action: \(action)")
+                    return
+                }
+                render(session.perform(input, token: token))
+            }
+        }
+        render(session.refresh())
+        return render
+    }
+}
+
+@MainActor
+private final class LayoutDocument: KeyboardDocumentProxy {
+    enum Write: Equatable { case insert(String), delete, move(Int) }
+    private let id = UUID()
+    private(set) var before: String
+    private(set) var after = ""
+    private(set) var selectedText: String?
+    private(set) var writes: [Write] = []
+
+    init(before: String = "", selectedText: String? = nil) {
+        self.before = before
+        self.selectedText = selectedText
+    }
+
+    func read() -> KeyboardDocumentSnapshot {
+        .init(documentID: id, hasText: !before.isEmpty || !after.isEmpty || selectedText != nil,
+              before: before, after: after, selectedText: selectedText)
+    }
+
+    func changeSelection(_ value: String) { selectedText = value }
+
+    func insertText(_ text: String) {
+        writes.append(.insert(text))
+        before += text
+        selectedText = nil
+    }
+
+    func deleteBackward() {
+        writes.append(.delete)
+        if selectedText == nil, !before.isEmpty { before.removeLast() }
+        selectedText = nil
+    }
+
+    func adjustTextPosition(byCharacterOffset offset: Int) {
+        writes.append(.move(offset))
+        if offset < 0 {
+            let count = min(-offset, before.count)
+            after = String(before.suffix(count)) + after
+            before.removeLast(count)
+        } else {
+            let count = min(offset, after.count)
+            before += String(after.prefix(count))
+            after.removeFirst(count)
+        }
     }
 }
 

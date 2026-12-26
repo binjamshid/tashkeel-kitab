@@ -12,10 +12,23 @@ enum KeyboardInputAction {
     case chooseCandidate(mode: VowelMode, revision: UInt64)
     case finishComposition
     case cancel
+
+    fileprivate var canUseNewAnchorAfterPendingCancellation: Bool {
+        switch self {
+        case let .text(text):
+            guard let scalar = KeyboardArabicEditing.singleScalar(in: text) else { return false }
+            return KeyboardArabicEditing.isBase(scalar)
+        case .selectMode, .cancel:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 enum KeyboardInputFeedback: Equatable {
     case contextUnavailable
+    case fieldRestricted
     case markUnavailable
     case invalidMark
     case selectionTooLong
@@ -32,6 +45,7 @@ struct KeyboardInputToken {
     fileprivate let returnGeneration: UInt64
     fileprivate let sequence: UInt64
     fileprivate let pendingPreview: KeyboardPendingPreview?
+    fileprivate let cancelledPendingAtCapture: Bool
 }
 
 fileprivate struct KeyboardPendingPreview {
@@ -55,6 +69,8 @@ struct KeyboardInputState {
     let hasSelection: Bool
     let isReturnEnabled: Bool
     let feedback: KeyboardInputFeedback?
+    // Multiple renders of the same notice must not repeat its announcement.
+    let fieldRestrictionEvent: UInt64?
 
     var hasPendingWord: Bool { pendingRawText != nil }
 }
@@ -78,6 +94,8 @@ final class KeyboardInputSession {
     private var returnGeneration: UInt64 = 0
     private var mode: VowelMode = .literal
     private var feedback: KeyboardInputFeedback?
+    private var announcedRestriction: RestrictionNotice?
+    private var restrictionEventSequence: UInt64 = 0
     private var isActive = true
     private var isHandlingInput = false
 
@@ -105,7 +123,8 @@ final class KeyboardInputSession {
             generation: generation,
             hasSelection: observed?.selection.exists ?? false,
             isReturnEnabled: raw != nil || hostAllowsReturn,
-            feedback: feedback
+            feedback: feedback,
+            fieldRestrictionEvent: feedback == .fieldRestricted ? restrictionEventSequence : nil
         )
     }
 
@@ -127,7 +146,7 @@ final class KeyboardInputSession {
         isHandlingInput = true
         defer { isHandlingInput = false }
         _ = observeLatest()
-        return state
+        return stateWithRestrictionFeedback()
     }
 
     @discardableResult
@@ -148,7 +167,7 @@ final class KeyboardInputSession {
         isHandlingInput = true
         defer { isHandlingInput = false }
         _ = observeLatest(knownChange: true)
-        return state
+        return stateWithRestrictionFeedback()
     }
 
     @discardableResult
@@ -162,13 +181,15 @@ final class KeyboardInputSession {
             feedback = nil
             updateCandidates()
         }
-        return state
+        return stateWithRestrictionFeedback()
     }
 
     // Capture before queuing a tap, alternate, repeat or scrub. Carry the same token
     // through release. Candidate buttons also carry the revision shown at capture.
     func beginInput() -> KeyboardInputToken? {
         guard isActive, !isHandlingInput else { return nil }
+        let hadPending = pending != nil
+        let capturedGeneration = generation
         refresh()
         guard let observed else { return nil }
         inputSequence &+= 1
@@ -179,7 +200,8 @@ final class KeyboardInputSession {
             sequence: inputSequence,
             pendingPreview: pendingText.map {
                 KeyboardPendingPreview(editRevision: pendingEditRevision, presentationRevision: revision, text: $0)
-            }
+            },
+            cancelledPendingAtCapture: hadPending && capturedGeneration != generation && pending == nil
         )
     }
 
@@ -201,11 +223,16 @@ final class KeyboardInputSession {
         isHandlingInput = true
         defer { isHandlingInput = false }
 
+        let hadPending = pending != nil
         guard observeLatest(), let observed else { return state }
         if let token {
             guard token.generation == generation, token.documentID == observed.documentID else {
-                return state
+                return stateWithRestrictionFeedback()
             }
+        }
+        let cancelledPending = token?.cancelledPendingAtCapture ?? (hadPending && pending == nil)
+        guard !cancelledPending || action.canUseNewAnchorAfterPendingCancellation else {
+            return stateWithRestrictionFeedback()
         }
         feedback = nil
 
@@ -248,6 +275,25 @@ final class KeyboardInputSession {
         case .cancel:
             invalidate(feedback: nil)
             self.observed = observed
+        }
+        return stateWithRestrictionFeedback()
+    }
+
+    private struct RestrictionNotice: Equatable {
+        let documentID: UUID?
+        let mode: VowelMode
+    }
+
+    private func stateWithRestrictionFeedback() -> KeyboardInputState {
+        if let observed, !observed.traits.allowsComposition, mode != .literal {
+            let restriction = RestrictionNotice(documentID: observed.documentID, mode: mode)
+            if restriction != announcedRestriction {
+                announcedRestriction = restriction
+                restrictionEventSequence &+= 1
+                feedback = .fieldRestricted
+            }
+        } else {
+            announcedRestriction = nil
         }
         return state
     }
@@ -326,7 +372,8 @@ final class KeyboardInputSession {
                 save(word)
                 return
             }
-            if mode != .literal, !literalContinuation, !snapshot.selection.exists {
+            if mode != .literal, snapshot.traits.allowsComposition,
+               !literalContinuation, !snapshot.selection.exists {
                 if canStartWord(in: snapshot) {
                     var word = KeyboardPendingWord()
                     word.append(scalar)
@@ -359,8 +406,7 @@ final class KeyboardInputSession {
     }
 
     private func canStartWord(in snapshot: KeyboardDocumentSnapshot) -> Bool {
-        guard snapshot.documentID != nil, snapshot.traits.allowsComposition,
-              awaitingInsert == nil, !snapshot.selection.exists else { return false }
+        guard snapshot.documentID != nil, awaitingInsert == nil else { return false }
 
         if !snapshot.hasText {
             return (snapshot.before?.isEmpty ?? true) && (snapshot.after?.isEmpty ?? true)
@@ -472,7 +518,8 @@ final class KeyboardInputSession {
         case .tooLong:
             feedback = .selectionTooLong
         case let .text(raw):
-            guard observed.documentID != nil, observed.hasText, observed.traits.allowsComposition,
+            guard observed.traits.allowsComposition else { return }
+            guard observed.documentID != nil, observed.hasText,
                   awaitingInsert == nil,
                   KeyboardArabicEditing.completeSelection(raw, in: observed) else {
                 feedback = .contextUnavailable

@@ -25,3 +25,20 @@ The audit requested a second independent inspection after repairs. Runtime findi
 - The session now requires an observed insertion before a scrub advances. Delegate notifications during writes are reconciled against the expected change. The candidate visible when a delimiter is pressed is saved separately from the revision of later local edits.
 - Review blocks other input while visible, offers scrolling, Close and accessibility actions, and clears pending touches on entry. Sequence numbers separate reused touch identities. The controller uses local writing direction and forwards repeated feedback. Runtime checks remain necessary.
 - Four archive-verifier regressions passed, including wrong UUIDs and unknown signature states. The app, extension, tests and UI test sources type-checked for arm64 iOS 17 with the iOS 27.2 SDK. The native UI tests now include host submission, selection and editing after Copy.
+
+## Second review · 50f239d
+
+A fresh review confirmed the original held-Delete, rolling-context, revision, gesture-reuse, review-overlay, grapheme and unobserved-write reproductions were addressed. It identified additional interactions between components. The following fixes precede the first archive.
+
+| Finding | Response | Verification |
+| --- | --- | --- |
+| Direction changes cancelled other taps. | Preserve the print queue and use the direction from the start of the scrub. | Test both release orders with synchronous rerender, Arabic after English, digits after Arabic and pending composition. |
+| A second finger could slide beneath an alternate popup. | Keep only the owning contact and clear competing timers and queued actions. Block globe dispatch under the overlay. | Test popup coverage at the delete key, existing holds, simultaneous touches and cancellation. |
+| Capture could turn an intended local undo into a deletion of selected host text. | Mark capture-time cancellation on the token, rerender the new generation and refuse stale actions. Allow fresh printable input if the key still matches. | Reproduced against the previous version. The identical probe passed after repair. |
+| All selections beyond 512 units appeared identical. | Keep a bounded, ephemeral fingerprint for larger selections. Reject unverifiable replacements above 16 KiB. | Reproduced a changed 513-character selection. Check changed prefixes, suffixes, middle, and unchanged ranges. |
+| A refreshed prediction disabled an active cursor scrub. | Validate the captured edit identity in the session. Use the visual direction from touch-down. | Cover refresh with and without a real edit. |
+| Memory warnings could create concurrent font initializers. | Keep one initializer alive until its underlying work finishes. Discard invalidated results and reload on demand. | An injected suspended initializer observed one maximum concurrent load. |
+| Signed checks accepted mismatched teams or extra keychain groups. | Verify the expected team and prefix, exact product identity and private keychain group. | Five verifier tests passed. Signed checks use fixtures. No signing credentials are used. |
+| Setup names and restricted-field feedback were unclear. | Distinguish adding the containing app from switching to the keyboard. Announce field restrictions separately from missing context, once per transition. | Check English and Arabic catalogues and verify the rendered labels on simulator. |
+
+The second focused macOS run passed 71 cases, including two extra independent reproductions against the prior revision. Those reproductions failed before the repair. UIKit layout and gesture cases require the simulator. The native keyboard cannot intercept another app's own submit action or establish that an unobservable edit occurred.

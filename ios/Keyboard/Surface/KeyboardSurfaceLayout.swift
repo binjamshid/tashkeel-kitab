@@ -234,6 +234,10 @@ struct KeyboardTouchOrder<Action> {
     mutating func cancelAll() {
         entries.removeAll(keepingCapacity: true)
     }
+
+    mutating func retainOnly(_ sequence: UInt64) {
+        entries.removeAll { $0.sequence != sequence }
+    }
 }
 
 struct KeyboardSpaceScrub {

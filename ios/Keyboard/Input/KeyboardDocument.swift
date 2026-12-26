@@ -34,7 +34,7 @@ struct KeyboardDocumentSnapshot {
     enum Selection {
         case none
         case text(String)
-        case tooLong
+        case tooLong(SelectionFingerprint?)
 
         var exists: Bool {
             if case .none = self { return false }
@@ -43,13 +43,34 @@ struct KeyboardDocumentSnapshot {
 
         func matches(_ other: Selection) -> Bool {
             switch (self, other) {
-            case (.none, .none), (.tooLong, .tooLong):
+            case (.none, .none):
                 return true
             case let (.text(left), .text(right)):
                 return keyboardTextEquals(left, right)
+            case let (.tooLong(left?), .tooLong(right?)):
+                return left == right
             default:
                 return false
             }
+        }
+    }
+
+    struct SelectionFingerprint: Equatable {
+        private static let byteLimit = 16 * 1024
+        private let byteCount: Int
+        private let digest: Int
+
+        fileprivate init?(_ text: String) {
+            var count = 0
+            var hasher = Hasher()
+            for byte in text.utf8 {
+                // A partial fingerprint cannot authorize replacement or deletion.
+                guard count < Self.byteLimit else { return nil }
+                hasher.combine(byte)
+                count += 1
+            }
+            byteCount = count
+            digest = hasher.finalize()
         }
     }
 
@@ -75,7 +96,7 @@ struct KeyboardDocumentSnapshot {
         if let selectedText, !selectedText.isEmpty {
             selection = keyboardTextFits(selectedText, utf16Limit: Self.selectionLimit)
                 ? .text(selectedText)
-                : .tooLong
+                : .tooLong(SelectionFingerprint(selectedText))
         } else {
             selection = .none
         }

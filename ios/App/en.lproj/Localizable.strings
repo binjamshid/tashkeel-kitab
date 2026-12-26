@@ -24,8 +24,8 @@
 
 "setup.title" = "Keyboard setup";
 "setup.enable.heading" = "Add the keyboard";
-"setup.enable.path" = "In Settings, go to General, Keyboard, Keyboards, then Add New Keyboard. Choose Tashkeel.";
-"setup.enable.switch" = "In a text field, touch and hold the globe key, then choose Tashkeel.";
+"setup.enable.path" = "In Settings, go to General, Keyboard, Keyboards, then Add New Keyboard. Choose Tashkeel under Third-Party Keyboards.";
+"setup.enable.switch" = "In a text field, touch and hold the globe key, then choose Tashkeel Keyboard.";
 "setup.enable.openSettings" = "Open Settings";
 "setup.enable.settingsUnavailable" = "Open Settings from the Home Screen and follow the steps above.";
 "setup.typing.heading" = "Using the keyboard";

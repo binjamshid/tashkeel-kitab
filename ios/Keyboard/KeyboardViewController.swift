@@ -44,18 +44,19 @@ private final class UIKitDocument: KeyboardDocumentProxy {
 @MainActor
 final class KeyboardViewController: UIInputViewController {
     private let surface = KeyboardSurfaceView()
-    private var engine: TashkeelEngine?
-    private var loadFailed = false
-    private var loading: Task<Void, Never>?
+    private let loader = KeyboardEngineLoader(
+        fontURL: Bundle.main.url(forResource: "TashkeelKitab", withExtension: "ttf")
+    )
     private var isAttached = false
     private var displayedGeneration: UInt64?
     private var lastNeedsGlobe: Bool?
+    private var lastRestrictionEvent: UInt64?
     private var isLandscape: Bool { traitCollection.verticalSizeClass == .compact }
 
     private lazy var session = KeyboardInputSession(
         proxy: UIKitDocument(self),
-        predictionAvailable: { [weak self] in self?.engine != nil },
-        predict: { [weak self] text in self?.engine?.forms(for: text) }
+        predictionAvailable: { [weak self] in self?.loader.engine != nil },
+        predict: { [weak self] text in self?.loader.engine?.forms(for: text) }
     )
 
     override func loadView() {
@@ -67,12 +68,16 @@ final class KeyboardViewController: UIInputViewController {
         surface.systemGlobeButton.addTarget(
             self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents
         )
+        loader.onReady = { [weak self] in
+            guard let self, self.isAttached else { return }
+            self.render(self.session.refreshPrediction())
+        }
         surface.onAction = { [weak self] action in
             guard let self else { return }
-            self.handle(action, token: self.session.beginInput())
+            self.handle(action, token: self.captureInput())
         }
         surface.captureAction = { [weak self] in
-            let token = self?.session.beginInput()
+            let token = self?.captureInput()
             return { [weak self] action in self?.handle(action, token: token) }
         }
         registerForTraitChanges([UITraitVerticalSizeClass.self]) { (controller: KeyboardViewController, _) in
@@ -85,7 +90,7 @@ final class KeyboardViewController: UIInputViewController {
         isAttached = true
         surface.resetLayer()
         render(session.activate())
-        loadEngine()
+        loader.prepare()
     }
 
     override func viewWillLayoutSubviews() {
@@ -104,27 +109,18 @@ final class KeyboardViewController: UIInputViewController {
 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
-        loading?.cancel()
-        loading = nil
-        engine = nil
+        loader.discard()
         if isAttached {
             render(session.refreshPrediction())
         }
     }
 
-    private func loadEngine() {
-        guard engine == nil, loading == nil, !loadFailed else { return }
-        let url = Bundle.main.url(forResource: "TashkeelKitab", withExtension: "ttf")
-        loading = Task { [weak self] in
-            let loaded = await Task.detached(priority: .userInitiated) {
-                TashkeelEngine(fontURL: url)
-            }.value
-            guard let self, !Task.isCancelled else { return }
-            self.loading = nil
-            self.loadFailed = loaded == nil
-            self.engine = loaded
-            if self.isAttached { self.render(self.session.refreshPrediction()) }
-        }
+    private func captureInput() -> KeyboardInputToken? {
+        guard isAttached else { return nil }
+        let token = session.beginInput()
+        let state = session.state
+        if state.generation != displayedGeneration { render(state) }
+        return token
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -145,7 +141,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func handle(_ action: KeyboardSurfaceAction, token: KeyboardInputToken?) {
         guard isAttached, let token else { return }
-        if engine == nil { loadEngine() }
+        if loader.engine == nil { loader.prepare() }
         let operation: KeyboardInputAction
         switch action {
         case .text(let value): operation = .text(value)
@@ -205,6 +201,10 @@ final class KeyboardViewController: UIInputViewController {
         let feedback: KeyboardSurfaceFeedback?
         switch state.feedback {
         case .contextUnavailable: feedback = .contextUnavailable
+        case .fieldRestricted:
+            guard let event = state.fieldRestrictionEvent, lastRestrictionEvent != event else { return }
+            lastRestrictionEvent = event
+            feedback = .fieldRestricted
         case .invalidMark, .markUnavailable: feedback = .markUnavailable
         case .invalidPrediction: feedback = .invalidPrediction
         case .predictionUnavailable: feedback = .engineUnavailable

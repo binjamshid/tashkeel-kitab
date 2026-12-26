@@ -357,8 +357,8 @@ final class InputSessionTests: XCTestCase {
             let host = InputFakeDocument()
             host.traits = traits
             let session = makeSession(host)
-            session.perform(.selectMode(.full))
-            XCTAssertEqual(session.perform(.text("ت")).feedback, .contextUnavailable)
+            XCTAssertEqual(session.perform(.selectMode(.full)).feedback, .fieldRestricted)
+            XCTAssertNil(session.perform(.text("ت")).feedback)
             XCTAssertEqual(host.writes, [.insertion("ت")])
         }
         let missingID = InputFakeDocument()
@@ -1109,6 +1109,164 @@ final class InputSessionTests: XCTestCase {
             session.perform(.chooseCandidate(mode: .full, revision: state.revision))
             XCTAssertEqual(host.writes, [.insertion(predicted)])
         }
+    }
+
+    @MainActor
+    func testCaptureThatDiscoversStalePendingWordCannotWriteOnItsBehalf() async {
+        for action in [
+            KeyboardInputAction.backspace, .returnKey, .finishComposition, .space,
+            .text("،"), .text("١"), .move(-1), .scrub(offset: -1, finishingPendingRevision: nil)
+        ] {
+            let host = InputFakeDocument(before: "ب ")
+            let session = makeSession(host)
+            session.perform(.selectMode(.full))
+            let pending = session.perform(.text("ك"))
+            host.before = ""
+            host.selectedText = "ب"
+            host.after = " "
+
+            let staleTouch = session.beginInput()
+            XCTAssertFalse(session.state.hasPendingWord)
+            XCTAssertNotEqual(session.state.generation, pending.generation)
+            session.perform(action, token: staleTouch)
+            session.perform(.backspace, token: staleTouch)
+            XCTAssertTrue(host.writes.isEmpty, String(describing: action))
+            XCTAssertEqual(host.selectedText, "ب")
+
+            session.perform(.backspace, token: session.beginInput())
+            XCTAssertEqual(host.writes, [.delete])
+        }
+    }
+
+    @MainActor
+    func testPrintableLetterCanUseTheAnchorDiscoveredDuringCapture() async {
+        let host = InputFakeDocument(before: "ب ")
+        let session = makeSession(host)
+        session.perform(.selectMode(.full))
+        session.perform(.text("ك"))
+        host.before = ""
+        host.selectedText = "ب"
+        host.after = " "
+
+        session.perform(.text("ت"), token: session.beginInput())
+        XCTAssertEqual(host.writes, [.insertion("ت")])
+        XCTAssertEqual(host.before, "ت")
+    }
+
+    @MainActor
+    func testHeldDeleteCannotCrossFromPendingUndoIntoNewSelection() async {
+        let host = InputFakeDocument(before: "ب ")
+        let session = makeSession(host)
+        session.perform(.selectMode(.full))
+        session.perform(.text("ك"))
+        let held = session.beginInput()
+        XCTAssertFalse(session.perform(.backspace, token: held).hasPendingWord)
+        XCTAssertTrue(host.writes.isEmpty)
+
+        host.before = ""
+        host.selectedText = "ب"
+        host.after = " "
+        session.perform(.backspace, token: held)
+        XCTAssertTrue(host.writes.isEmpty)
+        XCTAssertEqual(host.selectedText, "ب")
+    }
+
+    @MainActor
+    func testDifferentOversizedSelectionsInvalidateHeldDeleteAndReplacement() async {
+        let original = String(repeating: "ت", count: 1_031)
+        for index in [0, 515, 1_030] {
+            for staleAction in [KeyboardInputAction.backspace, .text("ج")] {
+                let host = InputFakeDocument(before: " ", after: " ", selectedText: original)
+                let session = makeSession(host)
+                let held = session.beginInput()
+                XCTAssertEqual(session.state.feedback, .selectionTooLong)
+                let generation = session.state.generation
+                let changed = String(original.prefix(index)) + "ب" + String(original.dropFirst(index + 1))
+                host.selectedText = changed
+
+                session.perform(staleAction, token: held)
+                XCTAssertNotEqual(session.state.generation, generation)
+                XCTAssertEqual(host.selectedText, changed)
+                XCTAssertTrue(host.writes.isEmpty)
+                XCTAssertTrue(session.state.candidates.isEmpty)
+
+                session.perform(.text("ج"), token: session.beginInput())
+                XCTAssertEqual(host.writes, [.insertion("ج")])
+                XCTAssertNil(host.selectedText)
+            }
+        }
+    }
+
+    @MainActor
+    func testMiddleChangeAtWritePreflightCannotDeleteOversizedSelection() async {
+        let firstHalf = String(repeating: "ت", count: 512)
+        let lastHalf = String(repeating: "ك", count: 512)
+        let host = InputFakeDocument(selectedText: firstHalf + "ب" + lastHalf)
+        let session = makeSession(host)
+        let held = session.beginInput()
+        let writeRead = host.readCount + 2
+        let changed = firstHalf + "ج" + lastHalf
+        host.onRead = { [weak host] in
+            if host?.readCount == writeRead { host?.selectedText = changed }
+        }
+
+        session.perform(.backspace, token: held)
+        XCTAssertTrue(host.writes.isEmpty)
+        XCTAssertEqual(host.selectedText, changed)
+    }
+
+    @MainActor
+    func testOversizedSelectionWithoutBoundedIdentityCannotBeDeletedOrReplaced() async {
+        let original = String(repeating: "ت", count: 40_000)
+        let host = InputFakeDocument(selectedText: original)
+        let session = makeSession(host)
+        XCTAssertEqual(session.refresh().feedback, .selectionTooLong)
+        session.perform(.backspace, token: session.beginInput())
+        session.perform(.text("ب"), token: session.beginInput())
+        session.perform(.backspace)
+        XCTAssertTrue(host.writes.isEmpty)
+        XCTAssertEqual(host.selectedText, original)
+    }
+
+    @MainActor
+    func testFieldRestrictionIsAnnouncedOncePerFieldOrCompositionModeTransition() async throws {
+        let host = InputFakeDocument()
+        host.traits.restrictedKeyboard = true
+        let session = makeSession(host)
+        XCTAssertNil(session.refresh().feedback)
+        XCTAssertEqual(session.perform(.selectMode(.full)).feedback, .fieldRestricted)
+        let fullEvent = try XCTUnwrap(session.state.fieldRestrictionEvent)
+        XCTAssertEqual(session.refresh().fieldRestrictionEvent, fullEvent)
+        XCTAssertNil(session.perform(.selectMode(.full)).feedback)
+        XCTAssertNil(session.perform(.text("ك")).feedback)
+        XCTAssertNil(session.state.fieldRestrictionEvent)
+        XCTAssertNil(session.perform(.text("ت")).feedback)
+        host.selectedText = "كت"
+        host.before = ""
+        XCTAssertNil(session.proxyDidChange().feedback)
+        XCTAssertTrue(session.state.candidates.isEmpty)
+        XCTAssertEqual(session.perform(.selectMode(.internalOnly)).feedback, .fieldRestricted)
+        let internalEvent = try XCTUnwrap(session.state.fieldRestrictionEvent)
+        XCTAssertNotEqual(internalEvent, fullEvent)
+        XCTAssertNil(session.perform(.text("ب")).feedback)
+
+        host.documentID = UUID()
+        host.before = ""
+        XCTAssertEqual(session.proxyDidChange().feedback, .fieldRestricted)
+        let newFieldEvent = try XCTUnwrap(session.state.fieldRestrictionEvent)
+        XCTAssertNotEqual(newFieldEvent, internalEvent)
+        XCTAssertNil(session.perform(.text("ب")).feedback)
+        XCTAssertNil(session.perform(.selectMode(.literal)).feedback)
+        XCTAssertEqual(session.perform(.selectMode(.internalOnly)).feedback, .fieldRestricted)
+
+        host.documentID = UUID()
+        host.traits.restrictedKeyboard = false
+        host.before = nil
+        host.after = nil
+        host.hasTextOverride = true
+        XCTAssertNil(session.proxyDidChange().feedback)
+        XCTAssertEqual(session.perform(.text("ت")).feedback, .contextUnavailable)
+        XCTAssertEqual(host.writes, [.insertion("ك"), .insertion("ت"), .insertion("ب"), .insertion("ب"), .insertion("ت")])
     }
 
     @MainActor

@@ -67,5 +67,6 @@
 "feedback.invalidPrediction" = "تعذّر اقتراح تشكيل";
 "feedback.inputTooLong" = "الكلمة أطول من حدّ الاقتراحات";
 "feedback.contextUnavailable" = "تعذّرت قراءة النص حول المؤشر";
+"feedback.fieldRestricted" = "الكتابة مباشرة في هذا الحقل دون اقتراحات تشكيل";
 "feedback.markUnavailable" = "لا يمكن إضافة العلامة هنا";
 "feedback.editNotApplied" = "لم يطبّق الحقل التعديل";

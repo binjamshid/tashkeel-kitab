@@ -23,6 +23,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         let zone: Zone
         var dispatch: DispatchAction?
         let initialReturn: KeyboardControlSpec?
+        let cursorDirection: UIUserInterfaceLayoutDirection
         var pendingRevision: UInt64?
         var key: KeyboardControlSpec?
         var point: CGPoint
@@ -33,7 +34,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
 
         init(
             id: ObjectIdentifier, sequence: UInt64, zone: Zone, key: KeyboardControlSpec, point: CGPoint,
-            pendingRevision: UInt64?, initialReturn: KeyboardControlSpec?
+            pendingRevision: UInt64?, initialReturn: KeyboardControlSpec?,
+            cursorDirection: UIUserInterfaceLayoutDirection
         ) {
             self.id = id
             self.sequence = sequence
@@ -42,13 +44,14 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             self.point = point
             self.pendingRevision = pendingRevision
             self.initialReturn = initialReturn
+            self.cursorDirection = cursorDirection
         }
     }
 
     private struct Popup {
         let anchorID: String
-        let owner: ObjectIdentifier?
-        let options: [KeyboardControlSpec]
+        let owner: UInt64?
+        var options: [KeyboardControlSpec]
         var selected: Int?
         var layout: KeyboardSurfacePopupLayout?
     }
@@ -63,6 +66,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
 
     private let strings: KeyboardSurfaceStrings
     private let keys: KeyboardSurfaceKeys
+    private let registerTimer: (Timer) -> Void
     private let globe = KeyboardSurfaceButton()
     private let popupPanel = UIView()
     private let reviewOverlay = UIView()
@@ -92,9 +96,14 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     private var previousBounds = CGRect.zero
     private lazy var hostHeight = heightAnchor.constraint(equalToConstant: 247)
 
-    init(strings: KeyboardSurfaceStrings = .init()) {
+    convenience init(strings: KeyboardSurfaceStrings = .init()) {
+        self.init(strings: strings, registerTimer: { RunLoop.main.add($0, forMode: .common) })
+    }
+
+    init(strings: KeyboardSurfaceStrings = .init(), registerTimer: @escaping (Timer) -> Void) {
         self.strings = strings
         self.keys = KeyboardSurfaceKeys(strings: strings)
+        self.registerTimer = registerTimer
         super.init(frame: CGRect(x: 0, y: 0, width: 390, height: 247), inputViewStyle: .keyboard)
         allowsSelfSizing = true
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self,
@@ -115,6 +124,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
 
         popupPanel.isHidden = true
         popupPanel.isAccessibilityElement = false
+        popupPanel.accessibilityIdentifier = "keyboard.alternates"
+        popupPanel.accessibilityViewIsModal = true
         popupPanel.layer.cornerRadius = 10
         popupPanel.layer.shadowRadius = 7
         popupPanel.layer.shadowOffset = CGSize(width: 0, height: 2)
@@ -205,7 +216,6 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             currentLayer = KeyboardSurfaceLayer(keyboardType: traits.keyboardType)
         } else if self.traits.needsInputModeSwitchKey != traits.needsInputModeSwitchKey
             || self.traits.isLandscape != traits.isLandscape
-            || self.traits.cursorDirection != traits.cursorDirection
         {
             cancelInteractions()
         } else if snapshot.revision != self.snapshot.revision {
@@ -213,8 +223,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         }
         self.traits = traits
         self.snapshot = snapshot
-        if let popup, popup.owner == nil {
-            self.popup = modePopup()
+        if popup != nil && popup?.owner == nil {
+            popup?.options = modeOptions()
         }
         updateHeight()
         setNeedsLayout()
@@ -229,12 +239,17 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         updateHighlights()
     }
 
-    private func cancelTrackedTouches() {
+    private func cancelTrackedTouches(except owner: Track? = nil) {
         generation &+= 1
-        for track in tracks.values { track.timer?.invalidate() }
-        tracks.removeAll()
-        order.cancelAll()
-        mostRecentPress = nil
+        for track in tracks.values where track !== owner { track.timer?.invalidate() }
+        if let owner {
+            tracks = [owner.id: owner]
+            order.retainOnly(owner.sequence)
+        } else {
+            tracks.removeAll()
+            order.cancelAll()
+        }
+        mostRecentPress = owner?.id
     }
 
     /// A new attachment starts on the layout appropriate to the current field.
@@ -320,16 +335,23 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         if isReviewing {
             return hit.isDescendant(of: reviewOverlay) ? hit : reviewOverlay
         }
-        if !globe.isHidden && globe.frame.contains(point) && !popupPanel.frameContainsVisiblePoint(point) {
+        if popup == nil && !globe.isHidden && globe.frame.contains(point) {
             return globe
         }
         return self
     }
 
     override func accessibilityPerformEscape() -> Bool {
-        guard isReviewing else { return super.accessibilityPerformEscape() }
-        closeReview()
-        return true
+        if isReviewing {
+            closeReview()
+            return true
+        }
+        if popup != nil {
+            cancelTrackedTouches()
+            dismissPopup()
+            return true
+        }
+        return super.accessibilityPerformEscape()
     }
 
     private func makeViewport() -> KeyboardSurfaceViewport {
@@ -369,8 +391,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                 key.command == .globe
                 ? nil
                 : { [weak self] in
-                    guard key.isEnabled, let self, !self.isReviewing else { return false }
-                    self.cancelInteractionsBeforeAccessibilityAction(except: key.command == .showModes)
+                    guard key.isEnabled, let self, !self.isReviewing, self.popup == nil else { return false }
+                    self.cancelInteractions()
                     self.perform(key.command, anchorID: key.id)
                     return true
                 }
@@ -382,7 +404,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             if key.command == .showModes { alternatives = modeOptions() }
             var actions = alternatives.map { option in
                 UIAccessibilityCustomAction(name: option.label) { [weak self] _ in
-                    guard let self, !self.isReviewing else { return false }
+                    guard let self, !self.isReviewing, self.popup == nil else { return false }
                     self.cancelInteractions()
                     self.perform(option.command, anchorID: option.id)
                     return true
@@ -402,16 +424,10 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         }
     }
 
-    private func cancelInteractionsBeforeAccessibilityAction(except keepsMenu: Bool) {
-        if !keepsMenu || !tracks.isEmpty {
-            cancelInteractions()
-        }
-    }
-
     private func cursorAccessibilityAction(toPhysicalRight: Bool) -> UIAccessibilityCustomAction {
         let label = strings[toPhysicalRight ? "cursor.right" : "cursor.left"]
         return UIAccessibilityCustomAction(name: label) { [weak self] _ in
-            guard let self, !self.isReviewing else { return false }
+            guard let self, !self.isReviewing, self.popup == nil else { return false }
             self.cancelInteractions()
             let step = toPhysicalRight ? 1 : -1
             let offset = self.traits.cursorDirection == .rightToLeft ? -step : step
@@ -469,7 +485,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             accessibilityElements = [reviewOverlay]
             return
         }
-        if popup?.owner == nil && !popupPanel.isHidden {
+        if !popupPanel.isHidden {
             accessibilityElements = popupButtons.filter { !$0.isHidden }
             return
         }
@@ -491,7 +507,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     }
 
     @objc private func globeTouchDown() {
-        guard !isReviewing else { return }
+        guard !isReviewing, popup == nil else { return }
         cancelInteractions()
         onAction?(.cancel)
     }
@@ -507,8 +523,15 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             let b = second.location(in: self)
             return a.y == b.y ? a.x < b.x : a.y < b.y
         }
-        for touch in started {
-            beginTouch(id: ObjectIdentifier(touch), at: touch.location(in: self))
+        beginTouches(started.map { (ObjectIdentifier($0), $0.location(in: self)) })
+    }
+
+    func beginTouches(_ contacts: [(id: ObjectIdentifier, point: CGPoint)]) {
+        for (id, point) in contacts {
+            let hadPopup = popup != nil
+            beginTouch(id: id, at: point)
+            // A tap outside the mode menu dismisses it. No contact in that batch types through.
+            if hadPopup && popup == nil { break }
         }
     }
 
@@ -516,7 +539,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         guard !isReviewing, !globe.isTracking, tracks[id] == nil, let layout else { return }
         let key: KeyboardControlSpec
         let zone: Zone
-        if let popup, popup.owner == nil {
+        if let popup {
+            guard popup.owner == nil, tracks.isEmpty else { return }
             if let index = popup.layout?.options.firstIndex(where: { $0.contains(point) }) {
                 key = popup.options[index]
                 zone = .modeMenu
@@ -525,7 +549,6 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                 return
             }
         } else {
-            if popupPanel.frameContainsVisiblePoint(point) { return }
             let inStrip = layout.stripFrame.contains(point)
             guard let hit = layout.key(at: point, inStrip: inStrip),
                 hit.command != .globe, hit.isEnabled, isVisible(hit)
@@ -535,12 +558,22 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         }
 
         let visibleRevision = pendingRevision
+        let cursorDirection = traits.cursorDirection
         let touchGeneration = generation
         let dispatch = captureAction?() ?? onAction
-        guard generation == touchGeneration else { return }
+        if generation != touchGeneration {
+            // Capture can detect a host change before UIKit sends its callback. Old
+            // interactions have already been cancelled. Only a new, still-visible
+            // letter may start here, never the old confirmation or deletion.
+            guard zone == .keys, case let .action(.text(value)) = key.command,
+                  let scalar = KeyboardArabicEditing.singleScalar(in: value),
+                  KeyboardArabicEditing.isBase(scalar) else { return }
+            layoutIfNeeded()
+            guard self.layout?.key(at: point, inStrip: false)?.id == key.id else { return }
+        }
         let track = Track(
             id: id, sequence: order.begin(), zone: zone, key: key, point: point, pendingRevision: visibleRevision,
-            initialReturn: layout.slot(id: "key.return")?.key
+            initialReturn: layout.slot(id: "key.return")?.key, cursorDirection: cursorDirection
         )
         track.dispatch = dispatch
         tracks[id] = track
@@ -578,7 +611,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             case .tap:
                 command = track.key?.command
             case .alternates:
-                if let popup, popup.owner == id, let selected = popup.selected {
+                if let popup, popup.owner == track.sequence, let selected = popup.selected {
                     command = popup.options[selected].command
                 } else {
                     command = nil
@@ -603,6 +636,10 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     }
 
     private func move(_ track: Track, to point: CGPoint, ending: Bool = false) {
+        if let popup, !(popup.owner.map { $0 == track.sequence } ?? (track.zone == .modeMenu)) {
+            finish(track, command: nil)
+            return
+        }
         track.point = point
         guard let layout, layout.bounds.contains(point) else {
             finish(track, command: nil)
@@ -657,14 +694,22 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         track.timer?.invalidate()
         tracks.removeValue(forKey: track.id)
         order.finish(track.sequence, action: command.map { ($0, track.dispatch) })
-        if popup?.owner == track.id { dismissPopup() }
+        if popup?.owner == track.sequence {
+            dismissPopup()
+        } else if track.zone == .modeMenu && popup != nil {
+            if command == nil {
+                order.cancelAll()
+            } else {
+                dismissPopup()
+            }
+        }
     }
 
     private func drain() {
-        guard !isDraining, !isReviewing else { return }
+        guard !isDraining, !isReviewing, popup == nil else { return }
         isDraining = true
         defer { isDraining = false }
-        while let (command, dispatch) = order.next() {
+        while popup == nil, let (command, dispatch) = order.next() {
             perform(command, dispatch: dispatch)
         }
     }
@@ -687,7 +732,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     }
 
     private func beginHold(id: ObjectIdentifier, sequence: UInt64) {
-        guard !isReviewing, let track = tracks[id], track.sequence == sequence,
+        guard !isReviewing, popup == nil, let track = tracks[id], track.sequence == sequence,
               track.phase == .tap, let key = track.key else { return }
         track.timer = nil
         switch key.command {
@@ -709,9 +754,11 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                     finish(track, command: nil)
                     drain()
                 }
-            } else if !key.alternatives.isEmpty, popup == nil {
+            } else if !key.alternatives.isEmpty, !globe.isTracking {
+                cancelTrackedTouches(except: track)
                 track.phase = .alternates
-                popup = Popup(anchorID: key.id, owner: id, options: key.alternatives, selected: 0)
+                popup = Popup(anchorID: key.id, owner: track.sequence, options: key.alternatives, selected: 0)
+                updateGlobeInteraction()
                 layoutPopup(viewport: makeViewport())
             }
         }
@@ -719,14 +766,14 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     }
 
     private func repeatDelete(_ track: Track) {
-        guard order.isFirst(track.sequence) else { return }
+        guard popup == nil, order.isFirst(track.sequence) else { return }
         track.didDelete = true
         perform(.action(.delete), dispatch: track.dispatch)
     }
 
     private func scrub(_ track: Track, to x: CGFloat) {
-        guard order.isFirst(track.sequence), pendingRevision == track.pendingRevision,
-            let offset = track.scrub?.offset(to: x, direction: traits.cursorDirection), offset != 0
+        guard popup == nil, order.isFirst(track.sequence),
+            let offset = track.scrub?.offset(to: x, direction: track.cursorDirection), offset != 0
         else { return }
         let currentGeneration = generation
         track.dispatch?(.moveCursor(offset: offset, finishingPendingRevision: track.pendingRevision))
@@ -736,24 +783,17 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     }
 
     private func perform(_ command: KeyboardControlCommand, anchorID: String? = nil, dispatch: DispatchAction? = nil) {
-        guard !isReviewing else { return }
+        guard !isReviewing, popup == nil else { return }
         switch command {
         case .layer(let layer):
             UIDevice.current.playInputClick()
             selectLayer(layer)
         case .showModes:
-            if popup?.owner == nil && !popupPanel.isHidden {
-                dismissPopup()
-            } else {
-                popup = modePopup(anchorID: anchorID ?? "mode.menu")
-                layoutPopup(viewport: makeViewport())
-                if let layout {
-                    updateAccessibilityOrder(
-                        strip: layout.strip, rows: layout.rows,
-                        rtl: effectiveUserInterfaceLayoutDirection == .rightToLeft)
-                }
-                UIAccessibility.post(notification: .layoutChanged, argument: popupButtons.first)
-            }
+            cancelTrackedTouches()
+            popup = Popup(anchorID: anchorID ?? "mode.menu", owner: nil, options: modeOptions(), selected: nil)
+            updateGlobeInteraction()
+            layoutPopup(viewport: makeViewport())
+            UIAccessibility.post(notification: .layoutChanged, argument: popupButtons.first)
         case .globe:
             break
         case .action(let action):
@@ -763,8 +803,6 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                 guard !snapshot.hasPendingWord, traits.isReturnKeyEnabled else { return }
             case .confirmPending(let revision):
                 guard pendingRevision == revision else { return }
-            case .selectMode:
-                dismissPopup()
             default:
                 break
             }
@@ -801,10 +839,10 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                 timer.invalidate()
                 return
             }
-            // The timer is registered exclusively with RunLoop.main.
+            // Production timers are registered with RunLoop.main.
             MainActor.assumeIsolated { handler() }
         }
-        RunLoop.main.add(timer, forMode: .common)
+        registerTimer(timer)
         return timer
     }
 
@@ -818,13 +856,11 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         }
     }
 
-    private func modePopup(anchorID: String = "mode.menu") -> Popup {
-        Popup(anchorID: anchorID, owner: nil, options: modeOptions(), selected: nil)
-    }
-
     private func layoutPopup(viewport: KeyboardSurfaceViewport) {
-        guard var popup, let layout, let anchor = layout.slot(id: popup.anchorID)?.target else {
-            popupPanel.isHidden = true
+        guard var popup else { return }
+        guard let layout, let anchor = layout.slot(id: popup.anchorID)?.target else {
+            cancelTrackedTouches()
+            dismissPopup(notifyAccessibility: false)
             return
         }
         let positions = KeyboardSurfacePopupLayout(
@@ -857,29 +893,48 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
                     dx: min(2, target.width / 2),
                     dy: min(2, target.height / 2)),
                 wide: viewport.isWidePad, isPopup: true
-            ) { [weak self] in
-                guard let self, !self.isReviewing else { return false }
-                self.cancelInteractions()
-                self.perform(key.command, anchorID: key.id)
-                return true
+            ) { [weak self, owner = popup.owner] in
+                self?.activatePopupOption(index, owner: owner) ?? false
             }
         }
+        accessibilityElements = popupButtons.filter { !$0.isHidden }
         bringSubviewToFront(popupPanel)
+    }
+
+    private func activatePopupOption(_ index: Int, owner: UInt64?) -> Bool {
+        guard !isReviewing, let popup, popup.owner == owner,
+              popup.options.indices.contains(index) else { return false }
+        let key = popup.options[index]
+        if let owner {
+            guard let track = tracks.values.first, track.sequence == owner else { return false }
+            finish(track, command: key.command)
+            updateHighlights()
+            drain()
+        } else {
+            guard tracks.isEmpty else { return false }
+            dismissPopup()
+            perform(key.command, anchorID: key.id)
+        }
+        return true
+    }
+
+    private func updateGlobeInteraction() {
+        let blocked = popup != nil || isReviewing
+        globe.blocksNativeActions = blocked
+        if blocked && globe.isUserInteractionEnabled { globe.cancelTracking(with: nil) }
+        globe.isUserInteractionEnabled = !blocked
     }
 
     // MARK: Candidate review
 
     private func showReview(for key: KeyboardControlSpec) -> Bool {
-        guard !isReviewing, !globe.isTracking, let layout, layout.slot(id: key.id) != nil,
+        guard !isReviewing, popup == nil, !globe.isTracking, let layout, layout.slot(id: key.id) != nil,
               let text = key.reviewText, case .action(.acceptCandidate(_, let revision)) = key.command,
               revision == snapshot.revision else { return false }
         // A review consumes even completed taps still waiting behind an earlier contact.
         reviewAnchorID = key.id
         cancelTrackedTouches()
-        dismissPopup(notifyAccessibility: false)
-        globe.blocksNativeActions = true
-        globe.cancelTracking(with: nil)
-        globe.isUserInteractionEnabled = false
+        updateGlobeInteraction()
 
         reviewText.isScrollEnabled = true
         reviewText.text = text
@@ -936,14 +991,13 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     }
 
     private func dismissPopup(notifyAccessibility: Bool = true) {
-        let wasModeMenu = popup != nil && popup?.owner == nil
+        guard let dismissed = popup else { return }
         popup = nil
         popupPanel.isHidden = true
-        if wasModeMenu {
-            setNeedsLayout()
-            if notifyAccessibility {
-                UIAccessibility.post(notification: .layoutChanged, argument: buttonViews["mode.menu"])
-            }
+        updateGlobeInteraction()
+        setNeedsLayout()
+        if notifyAccessibility {
+            UIAccessibility.post(notification: .layoutChanged, argument: buttonViews[dismissed.anchorID])
         }
     }
 
@@ -957,8 +1011,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         reviewText.accessibilityCustomActions = nil
         reviewOverlay.isHidden = true
         reviewAnchorID = nil
-        globe.isUserInteractionEnabled = true
-        globe.blocksNativeActions = false
+        updateGlobeInteraction()
         setNeedsLayout()
     }
 
@@ -999,11 +1052,5 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         pressPreview.backgroundColor = .secondarySystemGroupedBackground
         pressPreview.isHidden = false
         bringSubviewToFront(pressPreview)
-    }
-}
-
-extension UIView {
-    fileprivate func frameContainsVisiblePoint(_ point: CGPoint) -> Bool {
-        !isHidden && frame.contains(point)
     }
 }

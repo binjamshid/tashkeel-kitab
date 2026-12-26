@@ -44,6 +44,7 @@ enum KeyboardSurfaceFeedback: String {
     case invalidPrediction
     case inputTooLong
     case contextUnavailable
+    case fieldRestricted
     case markUnavailable
     case editNotApplied
 }

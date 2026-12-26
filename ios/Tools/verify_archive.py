@@ -28,7 +28,20 @@ def contents(file: Path) -> str:
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
-def check_signing(bundle: Path, expect_signed: bool) -> None:
+def validate_entitlements(entitlements: dict, identifier: str, team: str, prefix: str) -> None:
+    permitted = {"application-identifier", "com.apple.developer.team-identifier",
+                 "keychain-access-groups", "get-task-allow", "beta-reports-active"}
+    require(not (set(entitlements) - permitted), "unrequested entitlement")
+    require(bool(team) and entitlements.get("com.apple.developer.team-identifier") == team,
+            "unexpected signing team")
+    identity = f"{prefix}.{identifier}"
+    require(bool(prefix) and entitlements.get("application-identifier") == identity,
+            "missing or mismatched signing identifier")
+    groups = entitlements.get("keychain-access-groups", [])
+    require(groups in ([], [identity]), "unexpected keychain group")
+
+
+def check_signing(bundle: Path, expect_signed: bool, team: str = "", prefix: str = "") -> None:
     result = subprocess.run(["codesign", "--display", str(bundle)], capture_output=True)
     if result.returncode:
         require(b"code object is not signed at all" in result.stderr, f"unknown signature state for {bundle.name}")
@@ -41,11 +54,7 @@ def check_signing(bundle: Path, expect_signed: bool) -> None:
     raw = subprocess.check_output(["codesign", "--display", "--entitlements", "-", "--xml", str(bundle)],
                                   stderr=subprocess.DEVNULL)
     entitlements = plistlib.loads(raw) if raw else {}
-    expected = {"application-identifier", "com.apple.developer.team-identifier",
-                "keychain-access-groups", "get-task-allow", "beta-reports-active"}
-    require(not (set(entitlements) - expected), f"unrequested entitlement on {bundle.name}")
-    require(entitlements.get("application-identifier", "").endswith("." + read_plist(
-        bundle / "Info.plist")["CFBundleIdentifier"]), "missing or mismatched signing identifier")
+    validate_entitlements(entitlements, read_plist(bundle / "Info.plist")["CFBundleIdentifier"], team, prefix)
     print(f"{bundle.name}  signed and checked")
 
 
@@ -91,7 +100,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--signed", action="store_true", help="Expect and verify provisioning signatures")
+    parser.add_argument("--team", default="", help="Expected Apple developer team, required with --signed")
+    parser.add_argument("--app-id-prefix", help="Expected App ID prefix, defaults to the specified team")
     args = parser.parse_args()
+    if args.signed and not args.team:
+        parser.error("--signed requires --team")
+    if not args.signed and (args.team or args.app_id_prefix):
+        parser.error("Pass --signed to check an expected team or App ID prefix")
     archive = args.archive
     products = archive / "Products" / "Applications"
     apps = list(products.glob("*.app"))
@@ -119,7 +134,7 @@ def main() -> None:
         dsym = archive / "dSYMs" / (product.name + ".dSYM")
         require(dsym.is_dir(), f"missing {product.name} archive symbols")
         check_symbols(product / read_plist(product / "Info.plist")["CFBundleExecutable"], dsym)
-        check_signing(product, expect_signed=args.signed)
+        check_signing(product, args.signed, args.team, args.app_id_prefix or args.team)
     print("Verified device products, localization, symbols, original font, notices and keyboard access.")
 
 

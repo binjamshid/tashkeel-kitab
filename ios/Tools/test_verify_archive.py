@@ -30,11 +30,31 @@ class ArchiveCheckTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "unsigned"):
                 verifier.check_signing(Path("app"), expect_signed=True)
 
+    def test_signed_entitlements_must_match_the_expected_team_prefix_and_keychain(self):
+        identifier = verifier.IDENTIFIER + ".Keyboard"
+        identity = "TSTPREFIX1." + identifier
+        expected = {
+            "application-identifier": identity,
+            "com.apple.developer.team-identifier": "TEAMONE001",
+            "keychain-access-groups": [identity],
+        }
+        verifier.validate_entitlements(expected, identifier, "TEAMONE001", "TSTPREFIX1")
+        for key, invalid in [
+            ("com.apple.developer.team-identifier", "TEAMTWO002"),
+            ("application-identifier", "OTHERTM001." + identifier),
+            ("application-identifier", "TSTPREFIX1." + verifier.IDENTIFIER),
+            ("keychain-access-groups", ["TSTPREFIX1.shared"]),
+            ("keychain-access-groups", [identity, "TSTPREFIX1.shared"]),
+        ]:
+            with self.subTest(key=key, invalid=invalid), self.assertRaises(SystemExit):
+                verifier.validate_entitlements({**expected, key: invalid}, identifier, "TEAMONE001", "TSTPREFIX1")
+
     def test_unrequested_entitlements_are_rejected(self):
         data = plistlib.dumps({"com.apple.security.application-groups": ["fixture"]})
         signed = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"")
         with patch.object(verifier.subprocess, "run", return_value=signed), \
-                patch.object(verifier.subprocess, "check_output", return_value=data):
+                patch.object(verifier.subprocess, "check_output", return_value=data), \
+                patch.object(verifier, "read_plist", return_value={"CFBundleIdentifier": verifier.IDENTIFIER}):
             with self.assertRaisesRegex(SystemExit, "entitlement"):
                 verifier.check_signing(Path("app"), expect_signed=True)
 

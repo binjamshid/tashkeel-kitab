@@ -67,5 +67,6 @@
 "feedback.invalidPrediction" = "Couldn’t suggest a form";
 "feedback.inputTooLong" = "Word too long for suggestions";
 "feedback.contextUnavailable" = "Can’t read the text around the cursor";
+"feedback.fieldRestricted" = "Direct typing in this field without vowel suggestions";
 "feedback.markUnavailable" = "Can’t apply the mark here";
 "feedback.editNotApplied" = "The field didn’t apply the edit";
