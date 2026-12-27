@@ -12,7 +12,7 @@
 | 2026-12-26 | Tablet layout | Use a five-row grid with upper characters on full-size iPad and compact rows when floating. | agent | in force | README.md:13 |
 | 2026-12-26 | Keyboard identity | Use the ar.binjamshid.TashkeelKitab identifier family and check the preferred language list before changing the prefix. | agent | superseded → 2026-12-26 Keyboard removal | docs/archive/plans/ios-keyboard-execution.md:45 |
 | 2026-12-26 | Keyboard removal | Use binjamshid.TashkeelKitab with Arabic declared in the extension and compare preferred languages before enabling, while typing and after removal. | agent | in force | ios/README.md:5 |
-
-## Unanswered / pending
-
-No publication version or distribution has been selected.
+| 2026-12-27 | Listing | Use تشكيل - Tashkeel Keyboard as the Arabic store name. | owner | in force | docs/app-store/release.md:3 |
+| 2026-12-27 | Distribution | Keep the app free in every available country and region and release to all users automatically after approval. | owner | in force | docs/app-store/release.md:5 |
+| 2026-12-27 | Internal testing | Distribute future Xcode builds automatically to the Tashkeel Internal group. | owner | in force | docs/app-store/release.md:7 |
+| 2026-12-27 | Publication | Publish bilingual help and privacy documents on both the project repository and binjamshid.com. | owner | in force | docs/app-store/release.md:9 |

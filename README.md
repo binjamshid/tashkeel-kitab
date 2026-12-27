@@ -30,9 +30,13 @@ Proofread predictions. Keyboard suggestions use the current word and up to two p
 
 يعمل التشكيل على الجهاز. لمراجعة نص أطول، افتح التطبيق واكتب النص أو الصقه، ثم اختر الصيغة المناسبة وانسخ النتيجة. يبقى النص الأصلي منفصلًا عن المعاينة.
 
+## Privacy and support · الخصوصية والمساعدة
+
+[سياسة الخصوصية · Privacy policy](docs/app-store/privacy.md) · [المساعدة · Keyboard help](docs/app-store/support.md)
+
 ## Development
 
-Open [ios/Tashkeel.xcodeproj](ios/Tashkeel.xcodeproj) and select the **Tashkeel** scheme. The deployment target is iOS 17. No package installation, font installation, server, shared group or developer team is needed for the simulator. For device signing configure your own team and matching identifiers for both targets. The checked-in development version is a placeholder for local testing.
+Open [ios/Tashkeel.xcodeproj](ios/Tashkeel.xcodeproj) and select the **Tashkeel** scheme. The deployment target is iOS 17. No package installation, font installation, server, shared group or developer team is needed for the simulator. For device signing configure your own team and matching identifiers for both targets. The submission build is 1.0.0 (2).
 
 See [the iOS build and test guide](ios/README.md) and [changes in the fork](CHANGELOG.md). The unchanged TTF and the upstream MIT and SIL Open Font License notices ship with both products. The iOS icon is original. The rest of this page documents the upstream font project.
 

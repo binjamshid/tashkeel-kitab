@@ -22,6 +22,10 @@
 "writing.copied" = "Copied";
 "writing.privacy" = "Text is processed on this device and kept only while the app is running.";
 
+"links.privacyPolicy" = "Privacy Policy";
+"links.help" = "Help";
+"links.opensInBrowser" = "Opens in your browser.";
+
 "setup.title" = "Keyboard setup";
 "setup.enable.heading" = "Add the keyboard";
 "setup.enable.path" = "In Settings, go to General, Keyboard, Keyboards, then Add New Keyboard. Choose Tashkeel under Third-Party Keyboards.";

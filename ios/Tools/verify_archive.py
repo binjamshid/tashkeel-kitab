@@ -102,11 +102,17 @@ def main() -> None:
     parser.add_argument("--signed", action="store_true", help="Expect and verify provisioning signatures")
     parser.add_argument("--team", default="", help="Expected Apple developer team, required with --signed")
     parser.add_argument("--app-id-prefix", help="Expected App ID prefix, defaults to the specified team")
+    parser.add_argument("--version", help="Expected release version, required with --build")
+    parser.add_argument("--build", help="Expected release build number, required with --version")
     args = parser.parse_args()
     if args.signed and not args.team:
         parser.error("--signed requires --team")
     if not args.signed and (args.team or args.app_id_prefix):
         parser.error("Pass --signed to check an expected team or App ID prefix")
+    if (args.version is None) != (args.build is None):
+        parser.error("--version and --build must be passed together")
+    if args.version == "0.0.0":
+        parser.error("--version cannot be the 0.0.0 placeholder")
     archive = args.archive
     products = archive / "Products" / "Applications"
     apps = list(products.glob("*.app"))
@@ -120,6 +126,15 @@ def main() -> None:
     require(len(extensions) == 1, "expected exactly one embedded keyboard")
     extension = extensions[0]
     ext_info = check_product(extension, f"{IDENTIFIER}.Keyboard", "XPC!")
+    if args.version is not None:
+        for label, info in (("app", app_info), ("extension", ext_info), ("archive metadata", archive_info)):
+            require(info.get("CFBundleShortVersionString") == args.version,
+                    f"{label} CFBundleShortVersionString must equal {args.version!r}")
+            require(info.get("CFBundleVersion") == args.build,
+                    f"{label} CFBundleVersion must equal {args.build!r}")
+        for label, info in (("app", app_info), ("extension", ext_info)):
+            require(info.get("ITSAppUsesNonExemptEncryption") is False,
+                    f"{label} ITSAppUsesNonExemptEncryption must be explicitly boolean false")
     for key in ("CFBundleShortVersionString", "CFBundleVersion"):
         require(app_info[key] == ext_info[key], f"{key} differs between app and extension")
     config = ext_info["NSExtension"]
