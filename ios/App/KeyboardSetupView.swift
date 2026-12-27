@@ -25,6 +25,22 @@ struct KeyboardSetupView: View {
                 }
             }
 
+            Section {
+                Link(destination: TashkeelWebPage.privacyPolicy.url) {
+                    Label("links.privacyPolicy", systemImage: "lock")
+                        .frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityHint(Text("links.opensInBrowser"))
+                .accessibilityIdentifier("tashkeel.setup.privacyPolicy")
+
+                Link(destination: TashkeelWebPage.help.url) {
+                    Label("links.help", systemImage: "questionmark.circle")
+                        .frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityHint(Text("links.opensInBrowser"))
+                .accessibilityIdentifier("tashkeel.setup.help")
+            }
+
             Section("setup.typing.heading") {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("setup.typing.direct.title")
@@ -71,6 +87,16 @@ struct KeyboardSetupView: View {
         openURL(url) { accepted in
             settingsUnavailable = !accepted
         }
+    }
+}
+
+enum TashkeelWebPage: String {
+    case privacyPolicy = "privacy"
+    case help = "support"
+
+    var url: URL {
+        let anchor = Bundle.main.preferredLocalizations.first == "en" ? "#en" : ""
+        return URL(string: "https://binjamshid.com/tashkeel/\(rawValue).html\(anchor)")!
     }
 }
 

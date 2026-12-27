@@ -1,6 +1,11 @@
 # Changes in this fork
 
-## Unreleased
+## 1.0.0 · Build 2
+
+- Add English and Arabic help and privacy links to keyboard setup, with direct privacy access from the editor.
+- Check exact release versions and the non-exempt encryption declaration in both products.
+
+## 1.0.0 · Build 1
 
 - Add an offline Arabic iOS keyboard extension and a bilingual writing utility.
 - Convert the original font’s predictions into Unicode marks while keeping manual marks and surrounding text intact.

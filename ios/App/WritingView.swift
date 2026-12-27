@@ -23,10 +23,21 @@ struct WritingView: View {
             VStack(alignment: .leading, spacing: 24) {
                 editorSection
                 previewSection(preview)
-                Label("writing.privacy", systemImage: "lock")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Label("writing.privacy", systemImage: "lock")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Link(destination: TashkeelWebPage.privacyPolicy.url) {
+                        Text("links.privacyPolicy")
+                            .underline()
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityHint(Text("links.opensInBrowser"))
+                    .accessibilityIdentifier("tashkeel.writing.privacyPolicy")
+                }
+                .font(.footnote)
             }
             .frame(maxWidth: 680)
             .padding(.horizontal, 20)

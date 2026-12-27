@@ -23,14 +23,27 @@ final class WriterUITests: XCTestCase {
         add(item)
     }
 
+    private func assertReachableLink(
+        _ app: XCUIApplication, id: String, label: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let link = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        for _ in 0..<5 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable, id, file: file, line: line)
+        XCTAssertEqual(link.label, label, file: file, line: line)
+    }
+
     func testEnglishSetupAndNotices() {
         let app = launch("en")
         XCTAssertTrue(app.textViews["tashkeel.editor"].waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["tashkeel.copy"].isEnabled)
         capture("English editor")
+        assertReachableLink(app, id: "tashkeel.writing.privacyPolicy", label: "Privacy Policy")
         app.buttons["tashkeel.setup"].tap()
         XCTAssertTrue(app.buttons["tashkeel.openSettings"].waitForExistence(timeout: 4))
         capture("English keyboard setup")
+        assertReachableLink(app, id: "tashkeel.setup.privacyPolicy", label: "Privacy Policy")
+        assertReachableLink(app, id: "tashkeel.setup.help", label: "Help")
         let software = app.buttons["Software license and notices"]
         for _ in 0..<4 where !software.isHittable { app.swipeUp() }
         XCTAssertTrue(software.isHittable)
@@ -50,10 +63,13 @@ final class WriterUITests: XCTestCase {
         XCTAssertTrue(app.textViews["tashkeel.editor"].waitForExistence(timeout: 6))
         XCTAssertTrue(app.staticTexts["النص الأصلي"].exists)
         capture("Arabic editor large type")
+        assertReachableLink(app, id: "tashkeel.writing.privacyPolicy", label: "سياسة الخصوصية")
         app.buttons["tashkeel.setup"].tap()
         let button = app.buttons["tashkeel.openSettings"]
         XCTAssertTrue(button.waitForExistence(timeout: 4))
         XCTAssertTrue(button.label.contains("الإعدادات"))
         capture("Arabic keyboard setup large type")
+        assertReachableLink(app, id: "tashkeel.setup.privacyPolicy", label: "سياسة الخصوصية")
+        assertReachableLink(app, id: "tashkeel.setup.help", label: "المساعدة")
     }
 }

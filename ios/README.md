@@ -49,6 +49,12 @@ uv run --no-project ios/Tools/verify_archive.py build/Tashkeel.xcarchive
 
 An unsigned archive is suitable for local inspection. Signing, distribution, and choosing a publication version are separate steps. To inspect a signed build, pass `--signed --team TEAMID` and, for a different App ID prefix, `--app-id-prefix PREFIX`. Both products must have the expected team, identifier and keychain scope. The checker expects the development bundle identifiers and fails if the keyboard extension is missing, the font has changed, a localization is absent or additional access is requested.
 
+## App Store release checks
+
+Run the verifier with `--version 1.0.0 --build 2` in addition to `--signed --team TEAMID` for the submission archive. All three version records must match. The app and extension use only the system SHA-256 function to check the font’s integrity. Neither implements non-exempt encryption.
+
+The app links to the [privacy policy](https://binjamshid.com/tashkeel/privacy.html) and [keyboard help](https://binjamshid.com/tashkeel/support.html) on user request. The extension has no browser links. The canonical [privacy](../docs/app-store/privacy.md) and [help](../docs/app-store/support.md) documents each contain both languages. Render a clean pair of standalone HTML files with `uv run --no-project python ios/Tools/render_store_pages.py OUTPUT` from the repository root. Use `--check OUTPUT` to verify a staged copy. The English links use the `#en` fragment.
+
 ## Assets and data
 
 The [software notice](Resources/LICENSE.txt) is identical to [the upstream licence](../LICENSE). The [font notice](Resources/OFL.txt) uses the font’s embedded copyright and reserved names, followed by the [official SIL OFL 1.1 text](https://openfontlicense.org/documents/OFL.txt). The template downloaded for this fork has SHA-256 `1d361a8f8e8ce6e68457dcd93fb56e162e6baa3bbb7e7573a290d44399f6b57e`. To regenerate the original icon, run `xcrun swift ios/Tools/RenderIcon.swift`.
