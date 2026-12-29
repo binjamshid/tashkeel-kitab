@@ -16,3 +16,5 @@
 | 2026-12-27 | Distribution | Keep the app free in every available country and region and release to all users automatically after approval. | owner | in force | docs/app-store/release.md:5 |
 | 2026-12-27 | Internal testing | Distribute future Xcode builds automatically to the Tashkeel Internal group. | owner | in force | docs/app-store/release.md:7 |
 | 2026-12-27 | Publication | Publish bilingual help and privacy documents on both the project repository and binjamshid.com. | owner | in force | docs/app-store/release.md:9 |
+| 2026-12-29 | Standalone Arabic font | Use Traditional Arabic for the local desktop and web fonts and infer case endings from context while preserving explicit vowels. | both | in force | README.md:143 |
+| 2026-12-29 | Contextual font verification | Compare each output against its original face shaping explicit vowels, including complete numbered verses, and report final kasra errors separately. | agent | in force | README.md:166 |

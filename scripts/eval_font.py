@@ -181,6 +181,7 @@ def evaluate(font_path: Path, data_path: Path, features=None, label: str = "", i
 
     total_chars = 0
     total_words = 0
+    correct_endings = false_kasra = correct_kasra = 0
     t0 = time.perf_counter()
 
     for plain, gold_words in lines:
@@ -192,6 +193,16 @@ def evaluate(font_path: Path, data_path: Path, features=None, label: str = "", i
 
         for (gu, gd), (pu, pd) in zip(gold_words, pred_words):
             assert gu == pu, f"Word mismatch: {gu} vs {pu}"
+            gold_final, predicted_final = gd[-1], pd[-1]
+            if ignore_dagger:
+                gold_final = gold_final.replace(DAGGER, "")
+                predicted_final = predicted_final.replace(DAGGER, "")
+            correct_endings += gold_final == predicted_final
+            if "\u0650" in predicted_final:
+                if "\u0650" in gold_final:
+                    correct_kasra += 1
+                else:
+                    false_kasra += 1
             L = len(gu)
             for incl_nodiac in (True, False):
                 for with_case in (True, False):
@@ -218,7 +229,11 @@ def evaluate(font_path: Path, data_path: Path, features=None, label: str = "", i
                             w_err[key] += 1
 
     elapsed = time.perf_counter() - t0
+    if not total_words:
+        raise ValueError(f"No Arabic words found in {data_path}")
     print(f"\n=== End-to-End HarfBuzz Evaluation: {label or data_path.name} ({len(lines):,} segs, {total_words:,} words) ===")
+    print(f"Word endings: {correct_endings:,}/{total_words:,} ({100 * correct_endings / total_words:.2f}%)")
+    print(f"Final kasra: {false_kasra:,} incorrect, {correct_kasra:,} correct")
     print(f"Shaping speed: {elapsed:.2f}s total | {elapsed * 1000 / len(lines):.2f} ms/seg | {total_words / elapsed:,.0f} words/s")
 
     def pct(e, t):
@@ -243,15 +258,20 @@ def evaluate(font_path: Path, data_path: Path, features=None, label: str = "", i
     print("| Metric |------------------------------------------+------------------------------------------|")
     print("|        |          Including no diacritic          |          Excluding no diacritic          |")
     print("|--------+------------------------------------------+------------------------------------------|")
-    print("| Acc %%  |        %5.2f%%      |        %5.2f%%       |        %5.2f%%      |        %5.2f%%       |" % tuple(acc_vals))
-    print("| DER %%  |        %5.2f%%      |        %5.2f%%       |        %5.2f%%      |        %5.2f%%       |" % tuple(der_vals))
-    print("| WER %%  |        %5.2f%%      |        %5.2f%%       |        %5.2f%%      |        %5.2f%%       |" % tuple(wer_vals))
-    print("| WAcc %% |        %5.2f%%      |        %5.2f%%       |        %5.2f%%      |        %5.2f%%       |" % tuple(wacc_vals))
+    for name, values in (("Acc", acc_vals), ("DER", der_vals), ("WER", wer_vals), ("WAcc", wacc_vals)):
+        full, stem, marked_full, marked_stem = values
+        print(
+            f"| {name + ' %':6} |        {full:5.2f}%      |        {stem:5.2f}%       "
+            f"|        {marked_full:5.2f}%      |        {marked_stem:5.2f}%       |"
+        )
     print("+---------------------------------------------------------------------------------------------+")
 
     return {
         "segments": len(lines),
         "words": total_words,
+        "correct_endings": correct_endings,
+        "false_final_kasra": false_kasra,
+        "correct_final_kasra": correct_kasra,
         "chars": total_chars,
         "elapsed_s": round(elapsed, 3),
         "ms_per_seg": round(elapsed * 1000 / len(lines), 3),
