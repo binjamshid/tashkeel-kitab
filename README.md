@@ -123,6 +123,23 @@ bun install
 bun run build
 ```
 
+## Build with a different Arabic base font
+
+The porting tool applies the automatic diacritization rules from the checked-in Tashkeel Kitab font to a local static TrueType font. It uses the base font’s outlines, Arabic joining and mark positioning. In this build, only full automatic tashkeel is added. The base font keeps its own stylistic sets and the port omits Kitab’s color palettes.
+
+For Traditional Arabic, place the Regular font (`trado.ttf`) in `data/font-port/` once your license covers modifying the font and creating the TTF and WOFF2 outputs. Use an output family name allowed by that license. For a local test, substitute a compatible open-licensed font such as [Amiri Regular](https://github.com/aliftype/amiri/releases).
+
+```sh
+uv run --no-project --python 3.12 --with 'fonttools[woff]==4.69.1' \
+  python scripts/port_font.py --base-font data/font-port/trado.ttf --family 'Tashkeel Naskh'
+
+uv run --no-project --python 3.12 --with 'fonttools[woff]==4.69.1' --with uharfbuzz==0.57.0 \
+  python scripts/check_font_port.py --base-font data/font-port/trado.ttf \
+  --ttf data/font-port/output/TashkeelNaskh-Regular.ttf --family 'Tashkeel Naskh'
+```
+
+The check compares both output formats with explicitly vocalized text shaped by the base font. It covers Arabic predictions, manually entered marks, and native layout. The original app, playground and downloads continue to use the Kitab build. Traditional Arabic compatibility requires running these checks with the licensed file.
+
 ## License
 
 Code and site: MIT. Font outlines (`TashkeelKitab.ttf` / `.woff2`, `Kitab-Regular.woff2`, IBM Plex UI fonts): SIL Open Font License 1.1. A project of [iEasyBooks](https://ieasybooks.com) — sister font to [Poetry Kitab](https://poetry-kitab.ieasybooks.com/).

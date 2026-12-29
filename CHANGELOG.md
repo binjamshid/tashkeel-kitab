@@ -1,5 +1,9 @@
 # Changes in this fork
 
+## Unreleased
+
+- Add a local tool to build and verify a full auto-tashkeel font from a compatible Arabic TrueType base, using the bundled prediction rules.
+
 ## 1.0.0 · Build 2
 
 - Add English and Arabic help and privacy links to keyboard setup, with direct privacy access from the editor.
