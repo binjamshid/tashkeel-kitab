@@ -138,7 +138,34 @@ uv run --no-project --python 3.12 --with 'fonttools[woff]==4.69.1' --with uharfb
   --ttf data/font-port/output/TashkeelNaskh-Regular.ttf --family 'Tashkeel Naskh'
 ```
 
-The check compares both output formats with explicitly vocalized text shaped by the base font. It covers Arabic predictions, manually entered marks, and native layout. The original app, playground and downloads continue to use the Kitab build. Traditional Arabic compatibility requires running these checks with the licensed file.
+The check compares both output formats with explicitly vocalized text shaped by the base font. It covers Arabic predictions, manually entered marks, and native layout. The app, playground and downloads use the pinned Kitab build.
+
+### Contextual case endings · ضبط أواخر الكلمات بالسياق
+
+The optional contextual model distinguishes readings such as **جَاءَ الطَّالِبُ**, **رَأَيْتُ الطَّالِبَ** and **عَلَى الطَّالِبِ**. It uses the roles of nearby words to infer subject, object, genitive and adjective agreement. Explicit vowels take priority. Ambiguous sentences still need proofreading. The installed font works offline. The marks appear during rendering and copying preserves the original text.
+
+تستعين هذه النسخة بسياق الجملة لضبط الفاعل والمفعول به والمضاف إليه والصفة. إذا كتبتَ حركةً بيدك فلها الأولوية. يعمل الخط محليًا، وتبقى الحركات التلقائية في العرض فقط. راجع المواضع التي تحتمل أكثر من إعراب.
+
+Train once for both weights. Keep the input data and the generated model under the ignored `data/` directory. The reference run uses Python 3.12, `fonttools[woff]==4.69.1` and `uharfbuzz==0.57.0` in the virtual environment described above.
+
+1. Save the [Fadel training split](https://github.com/AliOsm/arabic-text-diacritization/blob/e083579c03e489936200b69d792fd426bb576743/dataset/train.txt) and [QCRI Wikipedia corpus](https://github.com/qcri/advancing-arabic-diacritization/tree/b677f2e35818fe1cc8c71c06a250416e5e4622d1/Wikipedia_Diacritized_Corpus) as `data/fadel-train.txt` and `data/wiki-train.jsonl`. Reserve the test files for evaluation.
+2. Save [Tanzil Simple Plain v1.1](https://tanzil.net/download/) as `data/tanzil-plain.txt` in text format with verse numbers. The trainer checks the 6,236 numbered lines, joined with LF and no trailing newline, against SHA-256 `1879cf5a4271e0d0c6da082b071ef81eb5b51ce7f6f31e21ff3e6ff5da7bed6d`. This reference protects existing readings where prose rules would conflict.
+3. Use the licensed base files in the example below or substitute another compatible font. For Bold, use `tradbdo.ttf` and verify `TashkeelNaskhContext-Bold.ttf` with the same family name.
+
+```sh
+.venv/bin/python scripts/train_context.py \
+  --train data/fadel-train.txt data/wiki-train.jsonl \
+  --verses data/tanzil-plain.txt --output data/case-model.json --jobs 4
+.venv/bin/python scripts/port_font.py --base-font data/font-port/trado.ttf \
+  --case-model data/case-model.json --family 'Tashkeel Naskh Context'
+.venv/bin/python scripts/check_font_port.py --base-font data/font-port/trado.ttf \
+  --ttf data/font-port/output/TashkeelNaskhContext-Regular.ttf \
+  --family 'Tashkeel Naskh Context' --contextual --verses data/tanzil-plain.txt
+```
+
+The verifier compares glyph IDs, advances and offsets in the TTF and WOFF2 with the original face rendering explicit Unicode marks. For linguistic evaluation, port the same model to `base/Kitab-Regular.woff2` under a separate family and use the resulting TTF with `scripts/eval_font.py --font … --tash-test …`. Its Unicode decoder uses Kitab glyph names. The evaluator reports word-ending matches, correctly predicted final kasras and excess final kasras separately. Regenerate the model when the grammar changes.
+
+Corpus credits include [Fadel et al.](https://arxiv.org/abs/1905.01965), [Mohamed and Mubarak, EMNLP 2025](https://aclanthology.org/2025.emnlp-main.846/) and the [Tanzil Project](https://tanzil.net/).
 
 ## License
 

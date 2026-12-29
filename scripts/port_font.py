@@ -2,14 +2,17 @@
 """Apply the bundled Tashkeel Kitab prediction lookups to a licensed TrueType font."""
 
 import argparse
+import json
 import re
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from build_font import ARABIC_LETTERS, DIACRITICS, add_empty_glyph, shift_gsub_lookups
+from case_grammar import GRAMMAR_SHA, SOURCE_SHA
+from case_lookups import add_contextual_case
 from fontTools.ttLib import TTFont, TTLibError
 from fontTools.ttLib.tables import otTables as ot
-
-from build_font import ARABIC_LETTERS, DIACRITICS, add_empty_glyph, shift_gsub_lookups
 
 ROOT = Path(__file__).resolve().parents[1]
 NO_REQUIRED_FEATURE = 0xFFFF
@@ -185,7 +188,22 @@ def rename_font(font, family):
     return postscript_name
 
 
-def port_font(base_path, family, output_dir):
+def load_case_model(path):
+    model = json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(model, dict) or model.get("source") != SOURCE_SHA
+            or model.get("grammar") != GRAMMAR_SHA
+            or not isinstance(model.get("governors"), dict)
+            or not isinstance(model.get("changes"), list)
+            or not isinstance(model.get("guards"), list)
+            or not model["changes"] or not model["guards"]):
+        raise ValueError("Invalid or outdated case model. Regenerate it with train_context.py")
+    if sha256((ROOT / "dist/TashkeelKitab.ttf").read_bytes()).hexdigest() != SOURCE_SHA:
+        raise ValueError("The trained model requires the original Tashkeel Kitab v2 font")
+    return model
+
+
+def port_font(base_path, family, output_dir, case_model=None):
+    model = load_case_model(case_model) if case_model is not None else None
     with (TTFont(ROOT / "base/Kitab-Regular.woff2") as kitab,
           TTFont(ROOT / "dist/TashkeelKitab.ttf") as tashkeel,
           TTFont(base_path) as target):
@@ -199,6 +217,8 @@ def port_font(base_path, family, output_dir):
             raise ValueError("Base font needs a GDEF glyph class definition")
 
         lookups, predictions = prediction_lookups(kitab, tashkeel)
+        if model is not None:
+            predictions = add_contextual_case(tashkeel, lookups, predictions, model)
         glyphs = map_prediction_glyphs(kitab, tashkeel, target)
         target_order = target.getReverseGlyphMap()
         for lookup in lookups:
@@ -213,8 +233,10 @@ def port_font(base_path, family, output_dir):
 
         ttf = output_dir / f"{output_name}.ttf"
         woff2 = ttf.with_suffix(".woff2")
-        if base_path.resolve() in (ttf.resolve(), woff2.resolve()):
-            raise ValueError("Output would overwrite the input font")
+        inputs = {base_path.resolve(), (ROOT / "dist/TashkeelKitab.ttf").resolve(),
+                  (ROOT / "dist/TashkeelKitab.woff2").resolve(), (ROOT / "base/Kitab-Regular.woff2").resolve()}
+        if inputs.intersection((ttf.resolve(), woff2.resolve())):
+            raise ValueError("Output would overwrite an input font")
         output_dir.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=output_dir) as temp:
             pending_ttf = Path(temp) / ttf.name
@@ -235,9 +257,10 @@ def main():
     parser.add_argument("--base-font", type=Path, required=True, help="local font licensed for modification")
     parser.add_argument("--family", required=True, help="family name for the generated font")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "data/font-port/output")
+    parser.add_argument("--case-model", type=Path, help="contextual grammar trained by train_context.py")
     args = parser.parse_args()
     try:
-        port_font(args.base_font, args.family, args.output_dir)
+        port_font(args.base_font, args.family, args.output_dir, args.case_model)
     except (OSError, ValueError, KeyError, TTLibError) as error:
         parser.exit(1, f"Font port failed: {error}\n")
 

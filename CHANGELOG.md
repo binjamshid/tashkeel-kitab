@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add contextual case endings to local font ports. Train on vocalized prose, compile word roles and corrections into OpenType, and check both formats against explicit Arabic readings and the complete numbered verse reference.
+- Report final-vowel accuracy and count excess and correct final kasras in the Kitab evaluator.
+
 - Add a local tool to build and verify a full auto-tashkeel font from a compatible Arabic TrueType base, using the bundled prediction rules.
 
 ## 1.0.0 · Build 2
