@@ -258,8 +258,14 @@ class CaseCompiler:
                             rules[kinds[current]].append(
                                 (prior, [], after, [(0, actions[rule.state, rule.vowel])])
                             )
-        table = make_chain_fmt2_subtable(self.gmap, classes, classes, classes, rules, list(self.tokens))
-        self.lookup(wrap_extension_lookup([table], TOKEN_FLAGS), active=True)
+        # Extension lookups still use 16-bit offsets *inside* each class
+        # subtable. Keep the ordered alternatives in one forward lookup,
+        # limiting its input coverage to unresolved terminals.
+        inputs = {g: classes[g] for g in self.tokens}
+        tables = build_chunked_chain_subtables(
+            self.gmap, inputs, classes, classes, rules, max_bytes_est=32000
+        )
+        self.lookup(wrap_extension_lookup(tables, TOKEN_FLAGS), active=True)
         self.lookup(make_mult_lookup(self.restore), active=True)
 
     def apply_words(self, entries, *, categories=False, tagged_ends=None, indices=False):

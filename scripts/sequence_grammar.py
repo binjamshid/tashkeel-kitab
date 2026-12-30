@@ -9,10 +9,14 @@ from pathlib import Path
 from build_font import parse_word
 from case_grammar import (
     ACC,
+    ADJECTIVES,
+    AGENTS,
     COMPLEMENT,
     DEFINITE,
+    DOUBLED,
     GEN,
     GEN_INDEF,
+    IMPERFECT,
     NOM,
     NOM_INDEF,
     OBJECT,
@@ -105,8 +109,28 @@ NOUNS = """
 # These forms distinguish a sound plural or dual from ordinary ن-final nouns.
 REGULAR_PLURALS = """
 معلم طالب مهندس باحث موظف حاضر كاتب طبيب مصل مسافر قارئ عالم عامل متعلم
-فائز محاضر متحدث مؤمن مسلم مهاجر متسابق مستمع زائر صحفي مختص مشرف معلمة طالبة
+فائز محاضر متحدث مؤمن مسلم مهاجر متسابق مستمع زائر صحفي مختص مشرف
 """
+
+# Limit mood rules to known indicative stems with a stable final consonant.
+# Weak and doubled verbs and the five verbs require different realizations.
+SOUND_INTRANSITIVE = """
+يجلس يذهب يخرج ينجح ينزل يسافر يرتفع ينطلق يستيقظ يبتسم يتكلم
+يتقدم يتأخر يختلف ينظر ينتقل ينتشر يجتهد يلعب يعمل
+"""
+
+
+def number_forms():
+    # Bare ـين can be dual or plural. Keep its role, but leave the vowel
+    # open. A feminine dual has a distinctive ت before the sign letter.
+    for stem in sorted(set(REGULAR_PLURALS.split()) | set(AGENTS.split())):
+        if stem == "مصل":
+            yield "المصلون", ACC
+            yield "المصلين", ""
+            continue
+        for ending, mark in (("ان", GEN), ("ون", ACC), ("ين", ""), ("تان", GEN), ("تين", GEN)):
+            yield "ال" + stem + ending, mark
+
 
 # Case is pronounced before attached pronouns. The possessive forms below
 # have regular stems (including ـة becoming ـت) and need no letter changes.
@@ -150,13 +174,7 @@ def vocabulary(governors):
             add("indef_adj", w)
             add("adj", "ال" + w)
     add("agent", ACTORS)
-    for stem in REGULAR_PLURALS.split():
-        if stem.endswith("ة"):
-            forms = ["ال" + stem[:-1] + s for s in ("تان", "تين")]
-        else:
-            forms = ["ال" + stem + s for s in ("ان", "ون", "ين")]
-        add("inflected_plural", " ".join(forms))
-    add("inflected_plural", "المصلون المصلين")
+    add("inflected_plural", " ".join(form for form, _ in number_forms()))
     add(
         "verb",
         "وصل نجح تقدم انصرف تحدث خرج بدا شاع اختلف يبقى تتضح يسقط ينطبق يستند يستفاد يعترض يتأثر يذهب ينص يقتصر تبين أكدته يؤيده أورده ذكره كتبه قرأه نقله رواه",
@@ -227,6 +245,24 @@ def vocabulary(governors):
     add("heading", "فصل مقدمة خاتمة تمهيد")
     add("noun", "فصول أصول إنسان رجل ولد قلم جار")
     add("comparative", "أكثر")
+    add("jussive", "لم", linked=True)
+    add("subjunctive", "لن كي لكي", linked=True)
+    add("subordinate", "أن", linked=True)
+    for kind, stems in (
+        ("sound_transitive", [parse_word(w)[0] for w in IMPERFECT.split()] + ["يتعلم"]),
+        ("sound_verb", SOUND_INTRANSITIVE.split()),
+    ):
+        for stem in stems:
+            if stem != "يعيد":  # hollow, jussive يعد
+                add(kind, stem + " ت" + stem[1:])
+    for form, entry in list(words.items()):
+        if entry.kind == "indef_adj" and form.endswith("ة"):
+            add("feminine_adj", form)
+        if entry.kind == "indef_adj" and entry.plural_at:
+            add("plural_adj", form)
+        if entry.kind == "diptote" and words.get(form[1:]) != entry:
+            for prefix in "بلك":
+                add("attached_diptote", prefix + form, linked=True)
     return words
 
 
@@ -275,7 +311,24 @@ class ExtendedRule(Rule):
 
 def agreement_rules():
     direct = OBJECT + " implied_subject trans_complement feminine_verb"
-    new = [
+    # Keep the verb's valency as the left state, even when the next
+    # word's article changes the surface sukūn to a connecting kasra.
+    mood = []
+    for kind, state in (("sound_transitive", "transitive"), ("sound_verb", "verb")):
+        mood.extend([
+            Rule("jussive", kind, DEFINITE + " inflected_plural weak_noun weak_plural", state, GEN),
+            Rule("jussive", kind, "", state, "ْ"),
+            Rule("subjunctive subordinate", kind, "", state, ACC),
+        ])
+    new = mood + [
+        Rule("*", "attached_diptote", "", "genitive", ACC),
+        Rule("prep preposition particle", "restricted_plural", COMPLEMENT, "compound_genitive", GEN),
+        Rule("prep preposition particle", "restricted_plural", "indef_adj", "genitive_indef", ACC),
+        Rule("prep preposition particle", "restricted_plural", "", "genitive", ACC),
+        Rule("compound_genitive compound_object compound_subject", "diptote", "", "genitive", ACC),
+        Rule("kana_subject", "feminine feminine_adj noun", COMPLEMENT, "compound_object", ACC),
+        Rule("kana_subject", "plural_adj", "", "indef_acc", GEN_INDEF),
+        Rule("kana_subject", "feminine_adj feminine", "", "indef_acc", "ً"),
         # A final vowel is audible on a definite منقوص only in the accusative.
         Rule(direct, "weak_noun weak_plural", "", "object", ACC),
         Rule("inna", "weak_noun weak_plural", "", "inna_subject", ACC),
@@ -384,12 +437,48 @@ def agreement_rules():
         Rule("^", "source_noun", "definite adj", "topic_construct", NOM),
         ExtendedRule("^", "noun feminine", "noun", "compound_subject", NOM, DEFINITE),
     ]
+    # Retain existing agreement for the new lexical subtypes. Expansion
+    # also applies to the sequence-specific rules and their lookahead.
+    def include_subtypes(group):
+        types = group.split()
+        for child, parent in (
+            ("sound_transitive", "transitive"),
+            ("sound_verb", "verb"),
+            ("subordinate", "inna"),
+            ("feminine_adj", "indef_adj"),
+            ("plural_adj", "indef_adj"),
+        ):
+            if parent in types:
+                types.append(child)
+        return " ".join(types)
+
+    rules = new + [r for r in original if r.left != "^"] + openings + [r for r in original if r.left == "^"]
     return tuple(
-        new + [r for r in original if r.left != "^"] + openings + [r for r in original if r.left == "^"]
+        ExtendedRule(
+            include_subtypes(r.left),
+            include_subtypes(r.current),
+            include_subtypes(r.right),
+            r.state,
+            r.vowel,
+            include_subtypes(getattr(r, "next_kind", "")),
+        )
+        for r in rules
     )
 
 
 def lexical_readings():
+    for form, mark in number_forms():
+        if mark:
+            yield form, "", "", [(len(form) - 1, mark)]
+    # The alif is orthographic support, never the carrier. Restrict this
+    # reading to recognized stems after a nominal head or an object cue.
+    stems = set(ADJECTIVES.split()) | set(QUALITIES.split()) | set(AGENTS.split())
+    stems.update("كتاب قلم درس بيت بحث باب جواب سؤال فصل نص تقرير".split())
+    for stem in sorted(stems):
+        if stem.endswith(("ة", "ى", "ا", "اء", "ات")):
+            continue
+        for cue in ("agent", "female", "al", "object_verb", "feminine_verb", "name", "inflected_plural"):
+            yield stem + "ا", ":" + cue, "", [(len(stem) - 1, "ًّ" if stem in DOUBLED else "ً")]
     for duration in ("الليالي", "ليالي"):
         for verb in ("سهر", "سهروا", "سهرنا", "سهرت", "قضى", "قضينا", "قضيت", "أمضى", "أمضينا", "أمضيت"):
             yield duration, verb, "", [(len(duration) - 1, ACC)]
@@ -431,22 +520,30 @@ def lexical_readings():
             if word[1:] != previous:
                 yield word, "بين " + previous, "", [(len(word) - 1, "ِّ")]
     for prefix in ("", "و", "ف"):
-        for tag in ("verb", "verb_result", "transitive", "object_verb"):
+        for tag in ("verb", "verb_result", "transitive", "object_verb", "sound_transitive", "sound_verb"):
             yield prefix + "من", "", ":" + tag, [(len(prefix), "َ")]
     for particle in ("إنما", "وإنما", "فإنما"):
         yield particle, "", ":al", [(len(particle) - 3, "َّ")]
-    for noun in sorted(set(POSSESSIVE_STEMS.split())):
+    plural_stems = {stem + "ات" for stem in AGENTS.split()}
+    for noun in sorted(set(POSSESSIVE_STEMS.split()) | plural_stems):
         stem = noun.removesuffix("ة") + "ت" if noun.endswith("ة") else noun
         for suffix in ("ه", "ها", "ك", "هم", "نا"):
             for tag, case in (
                 ("preposition", GEN),
+                ("prep", GEN),
+                ("particle", GEN),
                 ("demo", NOM),
+                ("verb", NOM),
+                ("verb_result", NOM),
+                ("kana", NOM),
                 ("object_verb", ACC),
                 ("ambiguous_t", ACC),
                 ("feminine_verb", ACC),
                 ("inna", ACC),
             ):
-                mark = "ّ" + case if stem in ("حق", "نص") else case
+                if case == ACC and stem in plural_stems:
+                    case = GEN
+                mark = "ّ" + case if stem in DOUBLED else case
                 changes = [(len(stem) - 1, mark)]
                 if suffix in ("ه", "هم"):
                     changes.append((len(stem), GEN if case == GEN else NOM))
