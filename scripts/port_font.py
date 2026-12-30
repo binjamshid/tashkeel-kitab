@@ -282,6 +282,9 @@ def decode_case_model(data):
         raise ValueError("Invalid or outdated case model. Regenerate it with train_context.py")
     if sha256((ROOT / "dist/TashkeelKitab.ttf").read_bytes()).hexdigest() != SOURCE_SHA:
         raise ValueError("The trained model requires the original Tashkeel Kitab v2 font")
+    if "sense_version" in model and ("sequence" not in model or type(model["sense_version"]) is not int
+                                     or model["sense_version"] != 1):
+        raise ValueError("Invalid sense overlay. Regenerate with sense_rules.py")
     if "sequence" in model:
         from sequence_grammar import SEQUENCE_SHA
 
@@ -399,7 +402,8 @@ def port_font(base_path, family, output_dir, case_model=None, *, face=0, axes=No
         base, _ = prepare_face(source, face, axes, instance, formats)
         with base:
             checks = verify_outputs(base, files, family, contextual=bool(model),
-                                    sequence=bool(model and model.get("sequence")))
+                                    sequence=bool(model and model.get("sequence")),
+                                    senses=bool(model and model.get("sense_version")))
         manifest = dict(schema=1, outcome="verified", face=face, family=family, axes=coordinates,
                         source_sha256=digest, prediction_sha256=SOURCE_SHA,
                         case_sha256=digest_model, checks=checks,

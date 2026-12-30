@@ -41,8 +41,10 @@ class WorkshopTest(unittest.TestCase):
                      guards=[["كتب", "", "", [[0, "َ"]]]], changes=[["كتب", "", "", [[1, "َ"]]]])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "model.json"
-            for mode in (1, 2):
-                if mode == 2:
+            for mode in (1, 2, 3):
+                if mode == 3:
+                    model["sense_version"] = 1
+                if mode in (2, 3):
                     # Fill all terminal groups to exercise the 16-bit offsets
                     # of dense sequence tables with shared context classes.
                     pairs = [a + b for a in ARABIC_LETTERS for b in ARABIC_LETTERS][:80]
@@ -58,7 +60,7 @@ class WorkshopTest(unittest.TestCase):
                       pinned(ROOT / "base/Kitab-Regular.woff2", BASE_SHA) as base,
                       pinned(ROOT / "dist/TashkeelKitab.ttf", SOURCE_SHA) as source,
                       patch("export_workshop.prediction_lookups", return_value=(prefix, list(range(33, 55))))):
-                    if mode == 2:
+                    if mode in (2, 3):
                         # Exercise all 16 dispatch buckets and include their
                         # nested lookup headers in the offset bound below.
                         glyphs = [source.getBestCmap()[ord(c)] for c in ARABIC_LETTERS]
@@ -97,16 +99,16 @@ class WorkshopTest(unittest.TestCase):
         contextual = raw[:4] == b"TKP2"
         if contextual:
             mode = u16()
-            self.assertIn(mode, (1, 2))
+            self.assertIn(mode, (1, 2, 3))
             gdef = vector()
             extra = len(gdef)
             self.assertGreater(extra, 761)
             self.assertEqual(gdef[:761], [1] * 761)
             self.assertIn(2, gdef)
-            self.assertLessEqual(set(gdef[761:]), {2, 3} if mode == 2 else {2})
+            self.assertLessEqual(set(gdef[761:]), {2, 3} if mode in (2, 3) else {2})
             if synthetic_mode:
                 self.assertEqual(mode, synthetic_mode)
-                self.assertEqual(gdef.count(3), 2 if mode == 2 else 0)
+                self.assertEqual(gdef.count(3), 2 if mode in (2, 3) else 0)
         else:
             extra = u16()
             self.assertEqual(extra, 761)

@@ -51,7 +51,8 @@ struct TashkeelEngine: @unchecked Sendable {
     private static let fontSHA256 = "2968c37f4a56bc026bb657ad56750a98936c0f1ba5459d771e76f4742aaf9a37"
     private static let contextualPins = [
         16_601_512: "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7",
-        16_772_212: "e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb"
+        16_772_212: "e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb",
+        16_818_644: "24d6b4b162947860f49449f5a8cf556e1f32ab3c371c0d8b1782565c12558df0"
     ]
     private let font: CTFont
     private let graphicsFont: CGFont

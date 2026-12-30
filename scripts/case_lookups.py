@@ -402,6 +402,9 @@ class CaseCompiler:
             for index in range(45, 51):
                 lookups[index] = self.index_characters(lookups[index], backtrack=index != 49)
 
+        if sequence and model.get("sense_version") == 1:
+            from sequence_lookups import preserve_sense_vowels
+            preserve_sense_vowels(self)
         self.apply_words(model["guards"])
         if sequence and sequence.get("pronouns"):
             protected = preserve_typed_vowels(self)

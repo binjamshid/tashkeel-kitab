@@ -9,7 +9,7 @@ struct WorkshopLookup {
 }
 
 struct WorkshopRules {
-    enum Mode: Int { case pinned = 0, caseOnly = 1, sequence = 2 }
+    enum Mode: Int { case pinned = 0, caseOnly = 1, sequence = 2, senses = 3 }
 
     let mode: Mode
     let active: [Int]
@@ -47,7 +47,7 @@ struct WorkshopRules {
             }
             mode = value
             classes = try reader.vector()
-            guard classes.contains(2), classes.allSatisfy({ $0 == 1 || $0 == 2 || (mode == .sequence && $0 == 3) })
+            guard classes.contains(2), classes.allSatisfy({ $0 == 1 || $0 == 2 || ((mode == .sequence || mode == .senses) && $0 == 3) })
             else { throw WorkshopError.rules }
         default: throw WorkshopError.rules
         }

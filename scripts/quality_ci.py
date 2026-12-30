@@ -59,7 +59,7 @@ def main():
         command = ["sh", str(QA / "compare_swift.sh")]
     else:
         controls(QA, "test_endings.py", 8)
-        controls(ROOT / "scripts", "test_sequence.py", 7)
+        controls(ROOT / "scripts", "test_sequence.py", 11)
         controls(ROOT / "scripts", "test_quality_*.py", 29)
         controls(ROOT / "scripts", "test_calibrate_editor.py", 3)
         controls(ROOT / "scripts", "test_prior.py", 2)

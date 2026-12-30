@@ -11,7 +11,7 @@ the Unicode vector refer to transient glyphs. Class rules are glyph-independent
 OpenType bytes. No outlines, arbitrary instructions or native lookups travel.
 
 With --case-model MODEL, TKP2 replaces the transient count with a u16 mode
-(1 = case, 2 = sequence) and a vector of GDEF classes in transient glyph order.
+(1 = case, 2 = sequence, 3 = sequence with sense rules) and a vector of GDEF classes in transient glyph order.
 Only contextual chains may skip both bases and marks (lookup flag 10).
 """
 
@@ -81,8 +81,8 @@ def encode(base, source, model=None):
             raise ValueError("Incompatible prediction symbols")
         data = bytearray(b"TKP1" + vector(codes) + words(len(extras)))
     else:
-        mode = 2 if "sequence" in model else 1
-        if 2 not in transient or not set(transient) <= ({1, 2, 3} if mode == 2 else {1, 2}):
+        mode = 3 if model.get("sense_version") == 1 else 2 if "sequence" in model else 1
+        if 2 not in transient or not set(transient) <= ({1, 2, 3} if mode in (2, 3) else {1, 2}):
             raise ValueError("Invalid contextual glyph classes")
         data = bytearray(b"TKP2" + vector(codes) + words(mode) + vector(transient))
     data.extend(vector(active) + words(len(lookups)))

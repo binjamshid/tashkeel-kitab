@@ -105,6 +105,8 @@ def with_senses(model, verses):
     """Add exact changes after manual and grammatical locks, before backoff."""
     if "sequence" not in model:
         raise ValueError("Expected a trained sequence model")
+    if "sense_version" in model:
+        raise ValueError("Sense readings already applied")
     sequence = model["sequence"]
     # apply_words uses the first matching entry per directional pass. Carry
     # through other learned positions even if a new context is more specific.
@@ -129,7 +131,7 @@ def with_senses(model, verses):
         current = locked.get((word, left, right), {})
         if any(current.get(i) != mark for i, mark in diff):
             raise ValueError("Regenerated verse guards lost a previous lock")
-    return {**model, "changes": combined, "guards": guards}
+    return {**model, "changes": combined, "guards": guards, "sense_version": 1}
 
 
 def main():

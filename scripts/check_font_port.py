@@ -7,7 +7,7 @@ from io import BytesIO
 from pathlib import Path
 
 import uharfbuzz as hb
-from context_cases import CASES, SEQUENCE_CASES
+from context_cases import CASES, SEQUENCE_CASES, SENSE_CASES
 from fontTools.ttLib import TTFont, TTLibError
 from port_font import FIXTURE_SHA, prepare_face, resource, selection_arguments
 from workshop import local_bytes, require
@@ -67,19 +67,23 @@ def metadata(font, count):
                 outlines=tuple(t for t in ("glyf", "CFF ", "CFF2") if t in font))
 
 
-def verify_outputs(base, paths, family, *, contextual=False, verses=None, sequence=False):
+def verify_outputs(base, paths, family, *, contextual=False, verses=None, sequence=False, senses=False):
     fixtures = resource("ios/Tests/Fixtures/EnginePredictions.json", FIXTURE_SHA)
     cases = json.loads(fixtures)["cases"]
     if not cases:
         raise ValueError("No prediction cases were loaded")
     examples = [(case["raw"], case["full"]) for case in cases]
-    if contextual or sequence:
+    if contextual or sequence or senses:
         # The v2 iOS engine reads صِلْ (connect). This context calls for
         # the imperative صَلِّ. Keep the original fixture for the v2 port.
         examples = [(raw, "اَللَّٰهُمَّ صَلِّ" if raw == "اللهم صل" else full) for raw, full in examples]
         examples.extend(CASES)
-        if sequence:
+        if sequence or senses:
             examples.extend(SEQUENCE_CASES)
+        if senses:
+            if not SENSE_CASES:
+                raise ValueError("Missing sense cases")
+            examples.extend(SENSE_CASES)
 
     require(paths, "format")
     count = len(base.getGlyphOrder())
@@ -111,14 +115,14 @@ def verify_outputs(base, paths, family, *, contextual=False, verses=None, sequen
     return results
 
 
-def check_port(base_path, output_ttf, family, *, contextual=False, verses=None, sequence=False,
+def check_port(base_path, output_ttf, family, *, contextual=False, verses=None, sequence=False, senses=False,
                face=0, axes=None, instance=None, formats=("desktop", "web")):
     base, _ = prepare_face(local_bytes(base_path), face, axes, instance, formats)
     files = [output_ttf] if "desktop" in formats else []
     if "web" in formats:
         files.append(output_ttf.with_suffix(".woff2"))
     with base:
-        results = verify_outputs(base, files, family, contextual=contextual, verses=verses, sequence=sequence)
+        results = verify_outputs(base, files, family, contextual=contextual, verses=verses, sequence=sequence, senses=senses)
     for name, checks in results.items():
         print(f"{name}: {checks['predictions']} Arabic shaping checks and native layout checks passed")
 
@@ -132,11 +136,12 @@ if __name__ == "__main__":
     parser.add_argument("--family", required=True)
     parser.add_argument("--contextual", action="store_true", help="verify the contextual model and case endings")
     parser.add_argument("--sequence", action="store_true", help="include contextual and multiword regressions")
+    parser.add_argument("--senses", action="store_true", help="include sequence, homograph and partial-mark probes")
     parser.add_argument("--verses", type=Path, help="Tanzil Simple Plain with verse numbers")
     args = parser.parse_args()
     try:
         check_port(args.base_font, args.ttf, args.family, contextual=args.contextual, verses=args.verses,
-                   sequence=args.sequence, face=args.face, axes=dict(args.axis), instance=args.instance,
+                   sequence=args.sequence, senses=args.senses, face=args.face, axes=dict(args.axis), instance=args.instance,
                    formats=("desktop", "web") if args.format == "both" else (args.format,))
     except (OSError, ValueError, KeyError, TTLibError) as error:
         parser.exit(1, f"Font check failed: {error}\n")
