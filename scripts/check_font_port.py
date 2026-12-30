@@ -7,7 +7,7 @@ from io import BytesIO
 from pathlib import Path
 
 import uharfbuzz as hb
-from context_cases import CASES
+from context_cases import CASES, SEQUENCE_CASES
 from fontTools.ttLib import TTFont, TTLibError
 from port_font import ROOT
 
@@ -51,17 +51,19 @@ def check_verses(output, base, path):
     print(f"Verified {len(verses):,} complete verses against the supplied base font")
 
 
-def check_port(base_path, output_ttf, family, *, contextual=False, verses=None):
+def check_port(base_path, output_ttf, family, *, contextual=False, verses=None, sequence=False):
     fixtures = ROOT / "ios/Tests/Fixtures/EnginePredictions.json"
     cases = json.loads(fixtures.read_text(encoding="utf-8"))["cases"]
     if not cases:
         raise ValueError("No prediction cases were loaded")
     examples = [(case["raw"], case["full"]) for case in cases]
-    if contextual:
+    if contextual or sequence:
         # The v2 iOS engine reads صِلْ (connect). This context calls for
         # the imperative صَلِّ. Keep the original fixture for the v2 port.
         examples = [(raw, "اَللَّٰهُمَّ صَلِّ" if raw == "اللهم صل" else full) for raw, full in examples]
         examples.extend(CASES)
+        if sequence:
+            examples.extend(SEQUENCE_CASES)
 
     with TTFont(base_path, recalcBBoxes=False, recalcTimestamp=False) as base:
         expected_cmap = base.getBestCmap()
@@ -97,9 +99,11 @@ if __name__ == "__main__":
     parser.add_argument("--ttf", type=Path, required=True)
     parser.add_argument("--family", required=True)
     parser.add_argument("--contextual", action="store_true", help="verify the contextual model and case endings")
+    parser.add_argument("--sequence", action="store_true", help="include contextual and multiword regressions")
     parser.add_argument("--verses", type=Path, help="Tanzil Simple Plain with verse numbers")
     args = parser.parse_args()
     try:
-        check_port(args.base_font, args.ttf, args.family, contextual=args.contextual, verses=args.verses)
+        check_port(args.base_font, args.ttf, args.family, contextual=args.contextual, verses=args.verses,
+                   sequence=args.sequence)
     except (OSError, ValueError, KeyError, TTLibError) as error:
         parser.exit(1, f"Font check failed: {error}\n")

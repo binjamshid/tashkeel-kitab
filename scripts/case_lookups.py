@@ -58,12 +58,12 @@ class CaseCompiler:
         self.joins = {}
         self.tags = defaultdict(dict)
 
-    def glyph(self, name):
+    def glyph(self, name, *, gdef_class=LIGATURE_CLASS):
         glyph = "case." + name
         if glyph not in self.gmap:
             self.gmap[glyph] = len(self.order)
             self.order.append(glyph)
-            add_empty_glyph(self.font, glyph, gdef_class=LIGATURE_CLASS)
+            add_empty_glyph(self.font, glyph, gdef_class=gdef_class)
         return glyph
 
     def lookup(self, lookup, *, active=False):
@@ -205,7 +205,7 @@ class CaseCompiler:
         )
         self.lookup(wrap_extension_lookup([table], TOKEN_FLAGS), active=True)
 
-    def resolve(self):
+    def resolve(self, grammar=RULES):
         # A single forward scan sees the role just assigned to the previous
         # word. Thus the subject of a transitive verb can govern its object.
         classes = dict.fromkeys(self.joins, 1)
@@ -215,7 +215,7 @@ class CaseCompiler:
         rules = defaultdict(list)
         transitions = defaultdict(dict)
         results = {}
-        for rule in RULES:
+        for rule in grammar:
             current = rule.current.split()
             output = kinds.setdefault(rule.state, len(kinds) + 2)
             mapping = transitions[rule.state, rule.vowel]
@@ -239,7 +239,7 @@ class CaseCompiler:
 
         actions = {key: self.lookup(make_single_lookup(mapping)) for key, mapping in transitions.items()}
         opening = set()
-        for rule in RULES:
+        for rule in grammar:
             for current in rule.current.split():
                 for left in rule.left.split():
                     if left == "^" and current not in opening:
@@ -247,19 +247,22 @@ class CaseCompiler:
                         # start of a phrase. An inter-word space blocks them.
                         opening.add(current)
                         rules[kinds[current]].append(([1], [], [], []))
-                    if left != "^" and left not in kinds:
+                    if left not in ("^", "*") and left not in kinds:
                         continue
                     for right in rule.right.split() or [None]:
-                        prior = [] if left == "^" else [1, kinds[left]]
-                        after = [1, kinds[right]] if right else []
-                        rules[kinds[current]].append(
-                            (prior, [], after, [(0, actions[rule.state, rule.vowel])])
-                        )
+                        prior = [] if left in ("^", "*") else [1, kinds[left]]
+                        for later in getattr(rule, "next_kind", "").split() or [None]:
+                            after = [1, kinds[right]] if right else []
+                            if later:
+                                after.extend([1, kinds[later]])
+                            rules[kinds[current]].append(
+                                (prior, [], after, [(0, actions[rule.state, rule.vowel])])
+                            )
         table = make_chain_fmt2_subtable(self.gmap, classes, classes, classes, rules, list(self.tokens))
         self.lookup(wrap_extension_lookup([table], TOKEN_FLAGS), active=True)
         self.lookup(make_mult_lookup(self.restore), active=True)
 
-    def apply_words(self, entries, *, categories=False):
+    def apply_words(self, entries, *, categories=False, tagged_ends=None, indices=False):
         """Match a complete word, with optional exact neighbours or classes."""
         if not entries:
             return
@@ -281,6 +284,10 @@ class CaseCompiler:
             if len(word) == 1:
                 return [spelling[word][0] + 36]
             return [spelling[word[0]][0], *(spelling[c][1] for c in word[1:-1]), spelling[word[-1]][2]]
+
+        if tagged_ends:
+            for glyph, original in tagged_ends.items():
+                input_classes[glyph] = input_classes[original]
 
         space = 145
         before, after = context.copy(), context.copy()
@@ -308,25 +315,50 @@ class CaseCompiler:
         for word, left, right, changes in entries:
             first, *tail = letters(word)
             first += (min(len(word), 9) - 2) * 36
-            actions = [(position, DIAC_CLASSES.index(diac)) for position, diac in changes]
+            actions = changes if indices else [(position, DIAC_CLASSES.index(diac)) for position, diac in changes]
             prior = neighbour(left, backtrack=True)
             following = neighbour(right, backtrack=False)
             buckets[first].append((prior, tail, following, actions))
+        if not any(entry[1] for entry in entries):
+            before = {}
+        if not any(entry[2] for entry in entries):
+            after = {}
         tables = build_chunked_chain_subtables(
             self.gmap, input_classes, before, after, buckets, max_bytes_est=36000
         )
         self.lookup(wrap_extension_lookup(tables, IGNORE_MARKS), active=True)
 
     def insert(self, lookups, predictions, model):
+        sequence = model.get("sequence")
+        if sequence:
+            from sequence_grammar import agreement_rules, lexical_readings, vocabulary
+            from sequence_lookups import (
+                apply_sequence,
+                preserve_typed_vowels,
+                reconcile_pronouns,
+                tag_conditionals,
+            )
+
+            extra_readings = list(lexical_readings())
+
         self.apply_words(model["guards"])
+        if sequence and sequence.get("pronouns"):
+            protected = preserve_typed_vowels(self)
         # A lexical reading can carry both a doubled consonant and case.
         # Resolve exact contexts before the more general case pass locks it.
         self.apply_words([row for row in contextual_readings() if not (row[1] or row[2]).startswith(":")])
+        if sequence:
+            self.apply_words([row for row in extra_readings if not (row[1] or row[2]).startswith(":")])
         self.mark_spaces()
-        self.classify(lexicon(model["governors"]))
+        self.classify((vocabulary if sequence else lexicon)(model["governors"]))
+        if sequence:
+            tag_conditionals(self)
         self.tag_neighbours(previous=True)
         self.tag_neighbours(previous=False)
-        self.resolve()
+        self.resolve(agreement_rules() if sequence else RULES)
+        if sequence:
+            self.apply_words([row for row in extra_readings if row[1].startswith(":")], categories=True)
+            self.apply_words([row for row in extra_readings if row[2].startswith(":")], categories=True)
         layers = defaultdict(list)
         for entry in model["changes"]:
             _, left, right, _ = entry
@@ -340,13 +372,26 @@ class CaseCompiler:
         for key in ("left", "right", "left_class", "right_class", "word"):
             self.apply_words(layers[key], categories=key.endswith("_class"))
         self.lookup(make_single_lookup({g: value[0] for g, value in self.joins.items()}), active=True)
+        if sequence:
+            apply_sequence(self, sequence)
         self.font.setGlyphOrder(self.order)
         lookups[self.offset : self.offset] = self.lookups
-        return (
+        active = (
             [index for index in predictions if index < self.offset]
             + self.active
             + [index + len(self.lookups) for index in predictions if index >= self.offset]
         )
+        if sequence and sequence.get("pronouns"):
+            # Immediately before Kitab restores its nominal letters, every
+            # word has its full set of marks and still retains its boundaries.
+            final = active.pop()
+            suffix = CaseCompiler(self.font, final)
+            reconcile_pronouns(suffix, sequence["pronouns"], protected)
+            self.font.setGlyphOrder(suffix.order)
+            lookups[final:final] = suffix.lookups
+            active.extend(suffix.active)
+            active.append(final + len(suffix.lookups))
+        return active
 
 
 def add_contextual_case(font, lookups, predictions, model):

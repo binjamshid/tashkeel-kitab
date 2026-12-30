@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Learn multiword readings for local font ports and distinguish conditional clauses, definite nouns ending in yāʾ and attached pronouns. Add overlap filtering and checks for manually entered marks.
 - Add contextual case endings to local font ports. Train on vocalized prose, compile word roles and corrections into OpenType, and check both formats against explicit Arabic readings and the complete numbered verse reference.
 - Report final-vowel accuracy and count excess and correct final kasras in the Kitab evaluator.
 
