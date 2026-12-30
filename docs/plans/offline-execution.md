@@ -17,3 +17,52 @@
 - The Python control lane ran 81 tests and the witness verifier checked 6,236 verses, 77,800 words, 12 loci and four negative controls. Archive and offline resource checks ran 13 tests. Simulator bundle digests match and Full Access is false. These results do not establish correctness on unseen prose, all host environments or expert agreement.
 - The desktop workshop generated and inspected Unicode suggestions in both languages with network egress denied. A variable Noto Naskh Arabic face was inspected in both layouts. Reloading previously duplicated the face. The converter now resets that list. The pinned Amiri Regular proof passed 38 checks per TTF and WOFF2 plus native layout. Fonts used for development were retrieved separately from the Google Fonts repository under their included notices.
 - In progress at this checkpoint: iOS runtime tests, independent rendering checks, full development-corpus measurements, neural comparison, new contextual font training and export. The initial simulator build attempts exposed a stale signature, duplicate declaration and a method-reference mismatch. These were repaired before retrying. Keep the release evidence register pending until each receipt has supporting results.
+
+### Simulator and calibration checkpoint
+
+The first iPhone Air Xcode run completed 123 tests with zero failures after the integration fixes. The separate four writer UI cases passed, including Arabic large type, English notices, entering Arabic text, copying a result, finding a rule and opening the workshop. The first keyboard host attempt could not find an enabled extension. The simulator setup flow used the system Keyboard settings list and left Full Access off. Recheck the actual extension separately. The macOS pinned-engine parity check compared 49,217 cases with zero differences and zero unavailable cases.
+
+The packaged developer workshop started with outbound networking denied. Its Qt source interface processed the same synthetic input and loaded a variable face in both languages. Amiri Regular and Bold, TTF and WOFF2, each passed 38 prediction checks and the original layout checks. These are development fixtures, not permission to distribute an arbitrary user's fonts.
+
+#### Fadel development diagnostics
+
+Measured 2,500 segments, 107,291 words and 426,469 Arabic letters. These comparisons concern the last written letter, not a reviewed syntactic carrier or an expert assessment of explanations. The development set informed changes. Numbers cannot certify the blind quality gate.
+
+| Path | Correct written endings | Wrong final kasras | Correct final kasras | DER | WER |
+|---|---:|---:|---:|---:|---:|
+| Pinned TTF | 85,967 | 11,169 | 19,584 | 9.53% | 27.15% |
+| Initial Swift hybrid | 81,981 | 5,899 | 15,265 | 11.06% | 32.85% |
+| Calibrated Swift editor | 89,435 | 9,690 | 19,920 | 7.61% | 21.87% |
+| Contextual Kitab proof, first pass | 91,461 | 7,235 | 19,851 | 7.52% | 21.83% |
+
+The first hybrid overruled useful readings when a clause was incompletely recognized. The validation-fitted selector preserves typed evidence and picks a whole reading. The [calibration recipe](../qa/offline/scorer.md) explains the paired comparison. The repeated statistical model was byte-identical. The diagnostic still contained 3,130 matching short segments under the scorer's segmentation. No five-word overlaps were found in that comparison. Attribution and independent validation still matter.
+
+The eight neural pilots also ran with two epochs on filtered Fadel training data and both float and quantized evaluation. The best ending result among these short training runs was 81.718% for the quantized bidirectional recurrent split model. Keep the smaller-footprint inference alternatives as research candidates until the full accuracy and latency protocol is satisfied. No role training was inferred from unreviewed labels.
+
+The first contextual Kitab proof passed the 6,236 numbered verse render checks and 100 Arabic shaping checks in both formats. Its 25/28 ending result missed the case and suffix of قرأت كتابه and a diptote. A change to portable glyph naming initially prevented the second pass. Verify numeric glyph ports using the exact artifact manifest, input hashes, native glyph prefix, character map and nonempty rendering counts. Re-run the stronger compiled font and keep failures visible.
+
+### Host and converter checks
+
+- The four editor UI flows passed on iPhone Air and iPad (A16). The tablet run also completed 151 unit and integration tests. The phone's 13 keyboard host tests exposed an Internal-mode regression for an isolated ambiguous word. Retain the written terminal vowel separately from a grammatical carrier when the role is unknown. After the fix, the same copy and paste test and the Endings host test passed. A separate 53-test iPhone run also passed. These runs overlap and their counts must not be added together.
+- On the iPad simulator, the warm provider p95 for 1,000 samples was 40.49 ms for a 250-word preview and 0.51 ms for a three-word keyboard request. Each test also loaded the providers afresh 30 times. These are in-process measurements. Cold OS launch, energy, peak memory and sustained pressure still need evidence.
+- The first contextual Kitab proof took 1.114 times the pinned shaping p95 on the paired 1,000-run sample. The desktop workshop previewed, converted and verified a variable Noto Naskh Arabic instance at weight 650 with network egress denied, retained the input digest, and validated the ZIP. TTF and WOFF2 each passed eight native and 38 additional checks. A temporary OpenType collection with CFF/CFF2 faces and a standalone CFF face passed desktop compilation. Synthetic containers supplement real user files only.
+- Apple conversion first rejected Noto Naskh Arabic because U+0020 and U+00A0 share one glyph. The compiler now uses one compatible physical-space route while preserving the original character map. The contextual portable package passed desktop and web round trips for Kitab, Amiri Regular and Bold, and the Noto variable face using Core Text on macOS. Apple still excludes incompatible outline and variation tables. Check each declared support path separately.
+- The first sequence attempt correctly stopped on conflicting verse readings. The full-reference regression reproduced collisions at two pairs of numbered positions with radius five. Radius six distinguishes all of them. The trainer must still verify rendered output for both formats. The on-device verified-reference viewer checks the exact supplied numbered text independently of annotation confidence.
+
+### Sequence qualification
+
+The second pass measured 5,003,868 words, 37,002 classified forms, 10,550 initial transitions, 11,548 readings and 453 collocations. Fixture 13 exposed a single-class history inserting unwarranted tanwīn. Require both left-context positions before using a class-only estimate to introduce nunation. Rebuilt 1,430 safeguards with the six-word window. The [reproduction guide](../qa/offline/reproduce-fonts.md) describes local asset staging and model checks.
+
+The rebuilt Kitab Bayan proof passed 28/28 targeted endings, 154 Arabic checks, eight native-layout checks and all 6,236 numbered comparisons in each format. On the Fadel diagnostic it had 93,027 correct written endings (86.71%), 5,656 excess kasras, 19,906 correct kasras, DER 7.06% and WER 20.43%. The first paired shaping run took 1.306 times the pinned p95 against the proposed 1.25 limit. Keep that result visible, regardless of retests. The enhanced Apple rule pack reproduced the Kitab, Amiri and variable Noto round-trip tests. The Apple simulator build verified its matching assets, separately from the pinned public fallback.
+
+The iPad completed all 13 keyboard host cases. On iPhone the warm editor and keyboard provider p95 values were 41.46 ms and 0.50 ms on the same synthetic workloads. These do not validate a real device. The packaged desktop executable completed its own worker, input and conversion checks with outbound networking blocked.
+
+On 9,052 aligned WikiNews 2024 words the published prior had 1,504 ending errors, the sequence font had 1,231 and the initial calibrated editor had 1,626. The sequence font lost 42 correct final kasras on this register. These are development diagnostics and the loss is an open regression.
+
+### Verification snapshot
+
+The final public simulator run on iPhone Air passed all 31 selected engine, rules, font, witness and provider tests, 13 keyboard host tests and four editor UI cases. The iPad (A16) passed the 151-case regression run, four editor UI cases, the simulator setup check, both timing tests and all 13 keyboard host tests. The separate local candidate embeds the qualified sequence pack. The public checkout keeps the reproducible pinned workshop pack as the default and supports local staging of enhanced packs. The local desktop executable exercised its packaged export worker in a process with outbound network connections denied. No external service, store or deployed support page was updated.
+
+The larger mixed-source experiment initially exceeded the 8 MiB resource budget. Retaining complete rows by support capped it at 8,388,605 bytes. It reduced WikiNews ending errors to 1,544 versus 1,626 for the original hybrid, but reduced correct endings on Fadel to 88,648 from 89,435. Keep it out of the default bundle. The WikiNews diagnostic permits whole alternative readings (753 multi-reference tokens), separates 17 unaligned tokens and segments at 1,547 boundary tokens. Differences from other published evaluation protocols are expected.
+
+Paired sequence-font shaping p95 ratios were 1.306, 1.335 and 1.073. Two of the three missed the proposed limit. Do not claim a performance pass. See [all open qualification requirements](../qa/offline/qualification.md).
