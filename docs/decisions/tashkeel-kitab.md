@@ -23,3 +23,4 @@
 | 2026-12-30 | End-user fonts | Let end users process other fonts offline themselves, with explicit compatibility results and protection of the original file. | owner | in force | docs/plans/offline-arabic.md:13 |
 | 2026-12-30 | Exceptions and شواهد | Distinguish edge cases and شواهد from ordinary prose in analysis and verification. | owner | in force | docs/plans/offline-arabic.md:14 |
 | 2026-12-30 | Offline verification scope | Use simulators and emulators only for the offline plan’s iPhone and iPad gates, retaining the same functional checks and identifying unavailable host evidence. | owner | in force | docs/plans/offline-execution.md:5 |
+| 2026-12-30 | Linguistic standard | Judge general Arabic linguistic awareness on new writing through meaning, syntax, morphology and ambiguity, with no author-specific corpus requirement. | owner | in force | docs/plans/offline-execution.md:104 |
