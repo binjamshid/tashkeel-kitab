@@ -58,6 +58,22 @@ class Window(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
         self.resize(880, 820)
+        self.setStyleSheet("""
+            QTabWidget::pane { border: 1px solid palette(mid); border-radius: 10px; }
+            QTabBar::tab { padding: 10px 18px; min-height: 24px; }
+            QTabBar::tab:selected { border-bottom: 3px solid palette(highlight); font-weight: 600; }
+            QLineEdit, QComboBox, QDoubleSpinBox, QPlainTextEdit {
+                background: palette(base); border: 1px solid palette(mid); border-radius: 7px;
+                padding: 6px 9px; selection-background-color: palette(highlight);
+            }
+            QLineEdit, QComboBox, QDoubleSpinBox { min-height: 30px; }
+            QCheckBox { min-height: 36px; spacing: 8px; }
+            QPushButton { padding: 0 14px; border: 1px solid palette(mid); border-radius: 8px; }
+            QPushButton:hover, QPushButton:focus { border-color: palette(highlight); }
+            QPushButton#save:enabled { background: #086458; color: white; font-weight: 600; }
+            QPushButton#save:focus { border: 2px solid palette(highlight); }
+            QScrollArea { border: none; }
+        """)
         self.render()
 
     def t(self, en, ar):
@@ -98,8 +114,16 @@ class Window(QMainWindow):
         outer = QVBoxLayout(root)
         outer.setContentsMargins(20, 16, 20, 16)
         header = QHBoxLayout()
-        header.addWidget(self.label("Everything stays on this device. Original files are never replaced.",
+        intro = QVBoxLayout()
+        heading = self.label("Font workshop", "ورشة الخطوط")
+        title = QFont(heading.font())
+        title.setPointSize(21)
+        title.setBold(True)
+        heading.setFont(title)
+        intro.addWidget(heading)
+        intro.addWidget(self.label("Everything stays on this device. Original files are never replaced.",
                                     "تجري المعالجة على هذا الجهاز وتبقى ملفاتك الأصلية كما هي."), 1)
+        header.addLayout(intro, 1)
         self.language = self.button("العربية", "English", self.switch)
         header.addWidget(self.language)
         header.addWidget(self.button("Help", "المساعدة", self.help))
@@ -160,6 +184,7 @@ class Window(QMainWindow):
         layout.addWidget(self.label("Check reserved names and separate distribution rights. File flags alone cannot grant permission.",
                                     "راجع الأسماء المحجوزة وحق إعادة التوزيع المستقل. بيانات الملف وحدها لا تمنح الإذن."))
         self.convert = self.button("Convert, verify and save a new ZIP…", "تحويل وتحقّق وحفظ في أرشيف جديد…", self.export)
+        self.convert.setObjectName("save")
         self.convert.setEnabled(False)
         layout.addWidget(self.convert)
         layout.addStretch()
@@ -230,6 +255,7 @@ class Window(QMainWindow):
 
     def load_faces(self, index=0):
         self.faces.blockSignals(True)
+        self.faces.clear()
         for i, f in enumerate(self.info["faces"]):
             self.faces.addItem(f"{i + 1} · {f['family']} · {f['style']}")
         self.faces.setCurrentIndex(index)
@@ -287,13 +313,16 @@ class Window(QMainWindow):
             self.options.addRow(self.t("Static instance", "نسخة ثابتة"), styles)
             for axis in face["axes"]:
                 spin = QDoubleSpinBox()
-                spin.setDecimals(10)
+                spin.setDecimals(5)
                 spin.setRange(axis["low"], axis["high"])
                 spin.setValue(axis["default"])
                 spin.valueChanged.connect(self.clear_images)
                 spin.valueChanged.connect(lambda: self.modify.setChecked(False))
                 self.axes[axis["tag"]] = spin
-                self.options.addRow(f"{axis['name']} ({axis['tag']})", spin)
+                names = {"wght": "الوزن", "wdth": "العرض", "opsz": "الحجم البصري",
+                         "ital": "الميل", "slnt": "درجة الميل"}
+                title = names.get(axis["tag"], "محور") if self.ar else axis["name"]
+                self.options.addRow(f"{title} (\u2066{axis['tag']}\u2069)", spin)
             def choose(i):
                 for axis in face["axes"]:
                     key = axis["tag"]
@@ -339,7 +368,7 @@ class Window(QMainWindow):
         ctx = multiprocessing.get_context("spawn")
         self.receiver, sender = ctx.Pipe(duplex=False)
         self.process = ctx.Process(target=run_job, args=(sender, dict(action=action, **options)), daemon=True)
-        self.deadline = time.monotonic() + (300 if action == "export" else 40)
+        self.deadline = time.monotonic() + (1800 if action == "export" else 90)
         try:
             self.process.start()
         except OSError:
