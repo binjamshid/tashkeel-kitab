@@ -6,11 +6,16 @@ struct CheckWitnesses {
     enum Failure: Error { case missingResources, missingMatch(String), changedReading(String), coverage }
 
     static func main() throws {
+        let index = ArabicWitness.shared
         let data = try Data(contentsOf: URL(fileURLWithPath: "ios/Resources/tanzil-plain.txt"))
-        let notes = try Data(contentsOf: URL(fileURLWithPath: "ios/Resources/Witnesses.json"))
-        let index = ArabicWitness.Index(notes: notes, verses: data)
         let status = index.lookup("")
-        guard status.hasQuran && status.hasNotes else { throw Failure.missingResources }
+        let args = CommandLine.arguments
+        guard args.count == 2, status.hasQuran, status.hasNotes,
+              let scorer = ArabicScorer(url: URL(fileURLWithPath: "ios/Resources/ArabicScorer.bin"))
+        else { throw Failure.missingResources }
+        let url = URL(fileURLWithPath: args[1])
+        guard let engine = TashkeelEngine(fontURL: url) ?? TashkeelEngine.contextual(url: url),
+              ReadingPolicy.bundled != nil else { throw Failure.missingResources }
         var ids = Set<String>()
         var restored = 0, withheld = 0, words = 0
         for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
@@ -19,6 +24,11 @@ struct CheckWitnesses {
             guard fields.count == 3, let chapter = Int(fields[0]), let number = Int(fields[1]),
                   let source = index.verse(chapter: chapter, number: number),
                   ids.insert(source.id).inserted else { throw Failure.coverage }
+            try autoreleasepool {
+                guard let result = engine.analyze(source.text, scorer: scorer),
+                      result.forms.full.utf8.elementsEqual(source.text.utf8)
+                else { throw Failure.changedReading(source.id) }
+            }
             let bare = String(source.text.unicodeScalars.filter { !ArabicWitness.Word.isMark($0) })
             let report = index.lookup(bare)
             guard !report.truncated,
@@ -37,6 +47,11 @@ struct CheckWitnesses {
                 for (token, expected) in zip(tokens, source.words) {
                     guard let value = report.protectedWords[token.range.location],
                           value.utf8.elementsEqual(expected.raw.utf8) else { throw Failure.changedReading(source.id) }
+                }
+                try autoreleasepool {
+                    guard let result = engine.analyze(bare, scorer: scorer),
+                          result.forms.full.utf8.elementsEqual(source.text.utf8)
+                    else { throw Failure.changedReading(source.id) }
                 }
                 restored += 1
             }

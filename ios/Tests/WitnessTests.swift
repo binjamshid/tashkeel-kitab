@@ -57,6 +57,26 @@ final class WitnessTests: XCTestCase {
         XCTAssertNil(Self.index.verse(chapter: 0, number: 1))
     }
 
+    func testVerbatimVerseNeedsNoInferenceOrAttribution() throws {
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let model = try XCTUnwrap(ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin")))
+        for (chapter, number) in [(2, 1), (2, 134), (7, 1), (55, 13)] {
+            let verse = try XCTUnwrap(Self.index.verse(chapter: chapter, number: number))
+            for text in [verse.text, "﴿" + verse.text + "﴾"] {
+                let report = Self.index.lookup(text)
+                XCTAssertTrue(report.verbatimVerse)
+                XCTAssertTrue(report.protectedWords.isEmpty)
+                XCTAssertFalse(report.matches.contains { $0.confirmed && !$0.embedded })
+                let result = try XCTUnwrap(engine.analyze(text, scorer: model))
+                XCTAssertTrue(result.forms.full.utf8.elementsEqual(text.utf8), verse.id)
+                XCTAssertTrue(result.words.allSatisfy { !$0.protected })
+            }
+        }
+        for text in ["المؤلف", "قال الم", "المُ", "فبأي آلاء ربكما تكذبان"] {
+            XCTAssertFalse(Self.index.lookup(text).verbatimVerse)
+        }
+    }
+
     func testLongDocumentKeepsWitnessOffsetsAcrossAWindow() throws {
         let passage = try rule("35:28")
         let prefix = String(repeating: "٠ ", count: 2020)

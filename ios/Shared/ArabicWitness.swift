@@ -56,6 +56,9 @@ enum ArabicWitness {
         let rules: [Passage]
         let hasNotes, hasQuran, truncated: Bool
         let protectedWords: [Int: String]
+        // An exact supplied reading can remain literal even when its source
+        // is ambiguous. It grants neither attribution nor new vowel marks.
+        let verbatimVerse: Bool
     }
 
     static let shared = Index(
@@ -268,9 +271,11 @@ enum ArabicWitness {
         }
 
         func lookup(_ text: String) -> Report {
+            var verbatimVerse = false
             func report(_ matches: [Match] = [], _ readings: [Int: String] = [:], truncated: Bool = false) -> Report {
                 Report(matches: matches, rules: rules, hasNotes: hasNotes, hasQuran: hasQuran,
-                       truncated: truncated, protectedWords: truncated ? [:] : readings)
+                       truncated: truncated, protectedWords: truncated ? [:] : readings,
+                       verbatimVerse: !truncated && verbatimVerse)
             }
             // Match before sentence windowing so a citation cannot disappear at
             // an editor seam. Bound individual tokens and total matching work.
@@ -345,6 +350,10 @@ enum ArabicWitness {
                 let sourceRange = Word.range(source.words, span)
                 let complete = span.count == source.words.count
                 let embedded = input.count != words.count || !Self.isolated(original, inputRange)
+                if complete && !embedded && source.isVerse &&
+                    original.substring(with: inputRange).utf8.elementsEqual(source.text.utf8) {
+                    verbatimVerse = true
+                }
                 let competing = frequency[input, default: 0] > 1
                 let strict = source.isVerse || source.note?.fullyMarked == true
                 var folded = false, punctuated = false

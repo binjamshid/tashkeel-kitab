@@ -190,7 +190,7 @@ extension TashkeelEngine {
                     } else {
                         selected = decision.reading
                     }
-                    let chosen = locked ?? override ?? selected
+                    let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : selected)
                     let candidate = ArabicMarks.merge(original, chosen, carrier: decision.displayEnding(in: original))
                     let literal = VocalizedForms(raw: original, full: original, internalOnly: original)
                     let tooLong = bounded[i].isEmpty
