@@ -4,14 +4,17 @@ The editor and keyboard share one CPU model. Pass a contiguous run of original w
 
 ## Reproduce locally
 
-Use the authorized Fadel et al. Tashkeela files referenced in the [repository training notes](../../../README.md). The original paths below are examples under ignored local storage. No source text or release model is included in this change. Record the source revision, permission for training and distinct permission for redistributing derived weights before packaging. Keep the aggregate report beside the private training inputs.
+Use the authorized Fadel et al. Tashkeela files referenced in the [repository training notes](../../../README.md). The original paths below are examples under ignored local storage. The iOS resources contain the compact statistical model and its training-source notice. Training prose stays local. Record the source revision, permission for training and distinct permission for redistributing derived weights before packaging. Keep the aggregate report beside the private training inputs.
 
 From the repository root with Python 3.12 and the pinned evaluation packages cached locally, run
 
 ```sh
 uv run --offline --no-project --python 3.12 python -B -m unittest discover -s scripts -p 'test_scorer*.py'
 uv run --offline --no-project --python 3.12 --with fonttools==4.69.1 --with uharfbuzz==0.57.0 \
-  python -B scripts/scorer.py --train data/fadel-train.txt --diagnostic data/fadel-test.txt \
+  python -B scripts/filter_prose.py --train data/fadel-train.txt \
+  --exclude data/fadel-test.txt data/fadel-val.txt --news data/news-test.diac --output data/fadel-clean.txt
+uv run --offline --no-project --python 3.12 --with fonttools==4.69.1 --with uharfbuzz==0.57.0 \
+  python -B scripts/scorer.py --train data/fadel-clean.txt --diagnostic data/fadel-test.txt \
   --output data/ArabicScorer.bin --report data/scorer-report.json
 shasum -a 256 data/ArabicScorer.bin
 git rev-parse HEAD
