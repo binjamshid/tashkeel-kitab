@@ -20,11 +20,17 @@ Proofread predictions. Keyboard suggestions use the current word and up to two p
 
 This branch adds an on-device editor and a smaller keyboard path. The **Grammar and review** section is organized by occurrence. Open the occurrence to inspect the proposed role, state, sign, governor and reason, where available. Choose a reading, keep the original or undo a preview choice. Use **Fill unmarked letters only** to keep entire marked letters intact. For long passages the editor uses overlapping windows up to a total input limit of 262,144 UTF-16 units. Some words will have limited context. Manual marks remain authoritative.
 
+Try **فَلْيَكْتُبِ الطَّالِبُ الدَّرْسَ**, **جَاءَ الطَّالِبُ لِيَكْتُبَ الدَّرْسَ** and **إِنَّ الطَّالِبَ لَيَكْتُبُ الدَّرْسَ**. The first is a command. A linking kasra is visible on the verb even though its grammatical sign is sukūn. The second expresses purpose. The third adds emphasis. An isolated **ليكتب** offers more than one reading.
+
+In a longer passage, open **Grammar and review** and search for a whole word. The list shows each occurrence with its surrounding text. Compare **جاء الطالب** with **رأيت الطالب**. The last letter is ب in both, but the expected endings differ. The card names each printed mark and shows the grammatical carrier separately when a suffix follows. Ordinary internal tatweel stays in place. A vowel written on the stretch itself needs manual review.
+
 A word can have several meanings. Compare **رَفَعَ الحارسُ العَلَمَ** and **طَلَبَ الطالبُ العِلْمَ**. The review panel can show a gloss for the proposed meaning and each supported alternative. For **كِتَابَهُ** it separates the grammatical ending on ب from the final vowel on ه. A pronunciation note for pausing is separate from the copyable text. A related example illustrates the analysis without attributing the user's sentence to that source.
 
 قد يتغيّر معنى الكلمة بتغيّر حركاتها. قارن بين **رَفَعَ الحارسُ العَلَمَ** و**طَلَبَ الطالبُ العِلْمَ**. افتح الإعراب والمراجعة لرؤية المعنى والقراءات المحتملة. في **كِتَابَهُ** تظهر فتحة الباء وعلامة الضمير كلٌّ في موضعه. إرشاد الوقف لا يغيّر النص المنسوخ، والشاهد على القاعدة لا يعني أن كلامك مقتبس منه.
 
-**Sources and examples** checks local text and browses grammatical loci. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
+**Sources and examples** checks local text and browses 70 annotated passages. For a protected match, the relevant word shows its passage note before the automatic analysis. The note applies only to the annotated span. See the [linguistic replay](docs/qa/offline/linguistic-replay.md) for alternative interpretations and a [local review page](docs/qa/offline/review.html) for independent annotation. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
+
+For a numbered verse, choose **Verify by surah and verse → Word-by-word grammar**. Each occurrence has its own entry. The [MASAQ reference](docs/qa/offline/numbered-grammar.md) covers 77,797 of 77,800 positions. Three spelling differences are marked as unavailable. A complete, isolated match also shows this sourced reading in the word card, separately from the automatic analysis. Fragments never inherit an attribution. The index and its credit stay in the app.
 
 For short, repeated or embedded wording, open the matching occurrence, review the source, then choose **Use reading in preview**. One action adds the compatible marks to that occurrence in Full preview. **Undo last choice** restores the previous readings. Different letters, conflicting marks and competing user choices block the action. Choosing a reading never verifies an attribution.
 
@@ -36,7 +42,11 @@ For short, repeated or embedded wording, open the matching occurrence, review th
 
 Choose **Font workshop** to inspect a local font. You need permission for the selected uses. Review the face and output name, preview, then export a verified copy. Some input formats or tables can only use the Unicode path. The [desktop workshop](desktop/README.md) also offers a local GUI. No account or server is needed for analysis or conversion. A font changes the display. Copying text from the writing app or inserting it with the keyboard includes the actual marks.
 
-See the [implementation record](docs/plans/offline-execution.md), [test protocol](docs/qa/offline/README.md) [quantized scorer](docs/qa/offline/scorer.md) and [sentence, syntax and keyboard experiments](docs/qa/offline/linguistic-replay.md). The historical upstream measurements below are for a different evaluation path. They do not certify the current engine or an arbitrary converted font.
+In **Font workshop**, try the included Kitab face before choosing a personal font. The sample uses the same converter and verification as an imported face. It includes its [Open Font License](https://openfontlicense.org/open-font-license-official-text/) in the saved folder. A personal font keeps its own license. Check the applicable permissions before modifying, embedding or distributing any font.
+
+Keep the original text when exporting to PDF. A PDF may display the right marks but copy different vowels or spaces. Use the editor’s Unicode result when you need the marks to travel with the text.
+
+See the [implementation record](docs/plans/offline-execution.md), [test protocol](docs/qa/offline/README.md), [quantized scorer](docs/qa/offline/scorer.md) and [sentence, syntax and keyboard experiments](docs/qa/offline/linguistic-replay.md). The historical upstream measurements below are for a different evaluation path. They do not certify the current engine or an arbitrary converted font.
 
 ## طريقة الاستخدام
 
@@ -54,11 +64,17 @@ See the [implementation record](docs/plans/offline-execution.md), [test protocol
 
 ## التحليل وورشة الخطوط دون اتصال
 
+قارن بين **فَلْيَكْتُبِ الطَّالِبُ الدَّرْسَ** و**جَاءَ الطَّالِبُ لِيَكْتُبَ الدَّرْسَ** و**إِنَّ الطَّالِبَ لَيَكْتُبُ الدَّرْسَ**. الأولى للأمر والكسرة فيها للوصل وعلامة الجزم السكون. والثانية للتعليل والثالثة للتوكيد. إن كتبت «ليكتب» وحدها عُرض عليك أكثر من وجه.
+
+في النصوص الأطول، افتح «الإعراب والمراجعة» وابحث عن كلمة كاملة. يبيّن سياق كلّ موضع الفرق بين «جاء الطالبُ» و«رأيت الطالبَ». وتعرض البطاقة حركة آخر الحروف وحامل علامة الإعراب إن اختلفا. يبقى التطويل في موضعه، ويُترك ما كُتبت حركته على التطويل نفسه للمراجعة. وعند تطابق النصّ المرجعي يظهر شرح موضع الشاهد قبل اقتراح المحلّل الآلي.
+
 اختر «الأواخر» لاقتراح حركة الإعراب، أو «كامل» لتشكيل الكلمة، أو «داخلي» لاستثناء الحركة الإعرابية المقترحة. فعّل «تشكيل الحروف الخالية من الحركات فقط» للإبقاء على كل حرف مشكول كما كتبته. افتح «الإعراب والمراجعة» ثم اختر الكلمة في موضعها لتفحّص الوجه المقترح وعلامته وتعليله. يمكنك اعتماد قراءة أخرى أو الرجوع عن الاختيار دون المساس بالأصل. قد يكون السياق محدودًا في النصوص الطويلة.
 
-ابحث في «الشواهد ومصادرها» بالنص أو القاعدة. النص القرآني من [مشروع تنزيل](https://tanzil.net/). الشروح المتاحة محدودة وتحتاج إلى مراجعة مستقلة. راجع موضع الشاهد ومصدره قبل الاستشهاد به.
+ابحث في «الشواهد ومصادرها» بالنص أو القاعدة. تضمّ النسخة ٧٠ موضعًا مشروحًا. النص القرآني من [مشروع تنزيل](https://tanzil.net/). الشروح المتاحة محدودة وتحتاج إلى مراجعة مستقلة. راجع موضع الشاهد ومصدره قبل الاستشهاد به.
 
-افتح «معالجة الخطوط» واختر ملفًا محليًا. تحقّق من إذن التعديل والتصدير، وعاين الوجه والاسم قبل حفظ نسخة جديدة. إن تعذّر تحويل الخط فبإمكانك نسخ النص المشكول من المحرّر. لا يحتاج التحليل والتحويل إلى حساب أو اتصال.
+للقراءة من المرجع، اختر **التحقق برقم السورة والآية** ثم **إعراب ألفاظ الآية**. يشمل [فهرس مساق](docs/qa/offline/numbered-grammar.md) ٧٧٬٧٩٧ موضعًا من ٧٧٬٨٠٠. في ثلاثة مواضع حُجب التحليل لاختلاف الرسم. وإذا طابقت آيةً كاملة مستقلة، وجدت إعراب المرجع في بطاقة كل موضع إلى جانب التحليل الآلي المنفصل عنه.
+
+افتح «ورشة الخطوط» واختر ملفًا محليًا أو جرّب خطّ كتاب المرفق. تحتفظ النسخة المحفوظة من الخطّ المرفق بترخيصه. تحقّق من إذن التعديل والتصدير، وعاين الوجه والاسم قبل حفظ نسخة جديدة. إن تعذّر تحويل الخط فبإمكانك نسخ النص المشكول من المحرّر. لا يحتاج التحليل والتحويل إلى حساب أو اتصال. احتفظ بالأصل عند التصدير إلى ملف ⁦PDF⁩، فقد تتغيّر الحركات أو المسافات عند النسخ منه.
 
 ## Privacy and support · الخصوصية والمساعدة
 

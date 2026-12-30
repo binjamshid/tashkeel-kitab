@@ -12,10 +12,14 @@ uv run --offline --no-project --python 3.12 --no-build \
   --with numpy==2.6.0 --with scikit-learn==1.10.0 \
   python -B scripts/quality_ci.py
 # macOS with Swift
-uv run --offline --no-project --python 3.12 python -B scripts/quality_ci.py --swift
+uv run --offline --no-project --python 3.12 python -B scripts/offline_host.py
+# Repeat for a privately staged provider mix
+uv run --offline --no-project --python 3.12 python -B scripts/offline_host.py --stage "$STAGE"
 ```
 
-The Python lane requires all 141 controls, including diagnostics, ingestion, grammar, quality, scorer, neural, font trial, desktop conversion and package tests. The macOS lane includes the four workshop tests. It reopens desktop and web output and compares every transient class in GDEF with the rule pack. For TKP2 both the sequence and sense modes must carry exactly two transient marks. It also replays 28 targeted decisions for rules, hybrid, selected text and incremental typing. The large synthetic control uses generated strings and checks the join and arithmetic only. Both jobs require the immutable report checksum, original font digest, exact Full output for 21 inputs and the same failed targets. The 15 known failures remain visible. The existing strict diagnostic, real font port checks, 49,217-case comparison, XCTest and simulator work remain separate. Review test-count or baseline changes explicitly.
+The Python lane requires all 165 controls, including diagnostics, ingestion, grammar, quality, scorer, neural, font trial, desktop conversion and package tests. The macOS lane runs 219 tests including the six workshop and 66 input session tests. It reopens desktop and web output and compares every transient class in GDEF with the rule pack. For TKP2 both the sequence and sense modes must carry exactly two transient marks. It also replays 28 targeted decisions for rules, hybrid, selected text and incremental typing. The large synthetic control uses generated strings and checks the join and arithmetic only. Both jobs require the immutable report checksum, original font digest, exact Full output for 21 inputs and the same failed targets. The 15 known failures remain visible. The existing strict diagnostic, real font port checks, 49,217-case comparison, XCTest and simulator work remain separate. Review test-count or baseline changes explicitly.
+
+The [macOS host check](../../../scripts/offline_host.py) opens temporary listeners on IPv4 and IPv6 loopback, verifies that a local child can connect, then repeats the exact requests with the operating system denying network access. It requires a permission failure in both cases. An absent listener or a timeout fails the check. It then runs the existing Swift language, keyboard, workshop, verse and pinned-output checks under the same sandbox. This checks that process tree only. A simulator launched by its system service requires separate evidence. The hosted Swift job uses this wrapper after the development tools have been prepared.
 
 ## Local evaluation
 
@@ -102,3 +106,24 @@ python -B scripts/paired_readings.py "$DATA/fadel-test.txt" --mode committed --p
 ```
 
 Run each surface separately on both registers. News accepts any complete aligned alternative. The classical measurement ignores dagger alif, matching the corresponding diagnostic. Compare both-correct, both-wrong, recovered and lost final clusters. Include null targets, required marks and an additional check of fatḥatan before a support alif. A support alif can be correct even when the consonant has lost its vowel. The internal metrics omit the written final cluster. Neither those metrics nor the last-cluster results identify the complete grammatical carrier. The two corpora lack independent document IDs for these comparisons. The paired 95% intervals use 2,000 resamples of whole original input lines with the fixed seed, retaining every segment on its original line. Only the reviewed, document-level scorer above can qualify a release.
+
+### Selecting an editor update
+
+Select on the validation files only. The first pass needs the same local training environment as [train_sentence.py](../../../scripts/train_sentence.py). Each export must descend from the same selected editor fit. The selector checks the two training sources and both validation digests, scores ordinary and overlapping windows, and attributes each letter to exactly one window. It tests the saved improvements and a bounded set of averages of recent improvements. The original stays selected when no option reduces both letter and ending errors without losing correct kasras or adding excess kasras in **each** register and window arrangement.
+
+```sh
+python -B scripts/select_registers.py --original "$RUN/mixed" --continuation "$RUN/sentence2" \
+    --validation "$DATA/fadel-val.txt" --reserved "$DATA/wiki-reserved.txt" --out "$RUN/choice" --device mps
+for register in classical modern
+do
+    corpus="$DATA/fadel-val.txt"
+    if [ "$register" = modern ]; then corpus="$DATA/wiki-reserved.txt"; fi
+    python -B scripts/paired_readings.py "$corpus" --mode editor --probe "$RUN/measure_corpus" \
+        --font "$FONT" --syntax "$SYNTAX" --prior-sentence "$EDITOR" \
+        --sentence "$RUN/choice/ArabicSentence.bin" > "$RUN/choice/$register.json" || exit 1
+done
+python -B scripts/select_registers.py confirm "$RUN/choice/replay.json" \
+    "$RUN/choice/classical.json" "$RUN/choice/modern.json"
+```
+
+Here `$EDITOR` is the preceding sentence binary. The reserved modern input uses the training file format. Only the separate WikiNews test uses `--news`. Run confirmation only for a replacement. It requires matching validation sources, executables, lexical tables, fonts and model identities, reconciles the changed word counts and rejects a higher word error count. It prints the eligible model digest on success. Repeat the targeted language checks on the assembled app. Model selection and release qualification are separate decisions.

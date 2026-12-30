@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Browse word-level grammar from MASAQ v5 by verse number, with separate automatic and sourced analyses. Preserve the original Tanzil edition and withhold unaligned spellings.
+- Verify Mac language checks with networking denied after IPv4 and IPv6 controls. Check the full simulator test inventory and collect separate cold and warm latency and memory samples.
+- Distinguish commands, purpose, denial and emphasis before the same imperfect verb. Keep the grammatical sign, connecting vowel and attached object pronoun distinct.
+- Compare the copied Unicode separately from the appearance of a PDF, and warn that other PDF writers may change vowels and spaces.
+- Explain governing and non-governing negative mā, fronted questions, resumptive pronouns, implied governors, dual agreement, lexical nūn, weak verbs and the five verb forms. Preserve explicit evidence when it conflicts with a proposed reading.
+- Keep internal tatweel at its exact source position. Let readers find repeated words by spelling, see the surrounding phrase and distinguish written marks from the grammatical carrier.
+- Distinguish a preposition from the lām of emphasis, a resumptive wāw from the wāw of an oath and a subject preceded by bāʾ from an ordinary prepositional complement. Show which written letter carries case in contracted spellings.
+- Connect 70 annotated passages to their readings. Show the source explanation for the corresponding words in a protected quotation. Group each supported metrical foot with its own scansion.
+- Include an offline Kitab sample in the iOS font workshop and keep the applicable font license with converted copies. Reject cloud placeholders and incomplete exports.
+- Add an offline Arabic and English review page, independent annotation checks, disagreement resolution and matched comparisons of recovered and lost word endings.
+
 - Let readers compare local font proofs in a self-contained Arabic and English specimen. Distinguish في مساجدَ from في مساجدِ المدينةِ and preserve the connecting vowel in لم يكنِ الطالبُ.
 - Check the keyboard on both unmarked text and accepted suggestions. Preserve the accusative kasra in رأيتُ الطالباتِ, the genitive before a suffix, and an explicitly marked predicate.
 - Preserve cross-word shaping in the browser demo and check canvas output, page text and editable text against the original marked face. Keep intentionally repeated spaces intact.

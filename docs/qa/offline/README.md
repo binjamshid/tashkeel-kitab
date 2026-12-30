@@ -94,3 +94,39 @@ Store one reviewed record per attested passage and per grammatical point. Includ
 5. **Challenge the safeguards.** On disposable fixture copies remove one required vowel, swap the carrier and suffix, invert a subject and object, delete a verse, corrupt an index, duplicate an occurrence, substitute a mock parser, disable a font lookup and remove a required asset. Each corresponding guard must fail for the intended reason. Restore and rerun. A UI snapshot alone never proves insertion, source matching or conversion.
 6. **Triage and retest.** Block for content loss, silent text mutation, false attribution, missing offline capability, broken supported fonts, privacy issue or failed quality floor. Classify by data, model, rules, mapping, renderer, host, device or infrastructure. Retain the failing evidence. Fix at source, rerun the smallest reproducer, affected neighboring cases and required integrated gates on the final revision. Neither averaging nor resetting state erases a failure.
 7. **Evidence.** Copy [gate register](gates.tsv) for each candidate. Record UTC, exact commit, artifact checksums, device/OS, host, locale, input-set digest, command or script, reviewer, expected/actual, denominator, result, evidence location, defect and retest. For each row use pending, failed, blocked or passed. Only a fully evidenced pass closes it. Separate local checks, simulator verification, signing, upload, processing, tester access and publication. Preserve the previous compatible package and rehearse rollback without touching live users.
+
+### Running the two simulator passes
+
+Use a macOS host with the selected Xcode, the existing iOS runtime and a configured copy of the keyboard in each test simulator. Keep Allow Full Access off. The following helper checks the exact available device by name and runtime. It cannot create a simulator or turn on any permission. Run it from the same public or private project directory that contains the resources under test. Keep results and derived data outside the source directory and keep the build log and result bundle private.
+
+```sh
+python3 -B ios/Tools/verify_simulator.py --os 27.2 --name 'iPhone Air' --suite functional \
+  --out "$RUN/phone" --derived "$RUN/Debug"
+python3 -B ios/Tools/verify_simulator.py --os 27.2 --name 'iPad (A16)' --suite functional \
+  --out "$RUN/tablet" --derived "$RUN/Debug"
+python3 -B ios/Tools/verify_simulator.py --os 27.2 --name 'iPhone Air' --suite performance \
+  --out "$RUN/timing-phone" --derived "$RUN/Release"
+python3 -B ios/Tools/verify_simulator.py --os 27.2 --name 'iPad (A16)' --suite performance \
+  --out "$RUN/timing-tablet" --derived "$RUN/Release"
+```
+
+The functional inventory comes from all XCTest source files except the explicit performance class. The performance pass selects exactly that class. Each pass verifies the real app and extension and requires the expected test identifiers exactly once, with no skips, expected failures or other failures. A failed or incomplete run cannot produce a verified receipt. A test enumerator that no longer matches the project must be repaired before claiming coverage. Inspect the retained logs for warnings.
+
+Timing attachments include 30 fresh provider loads, 1,000 warm predictions, memory before initial loading, one sample with warm providers ready and ten further samples at 100-prediction intervals. The measured process is the XCTest host, even for prefix inference. These measurements cannot establish cold OS launch time, keyboard process eviction or energy use. Run performance tests separately from training and other intensive workloads.
+
+The [offline review protocol](metrics.md#independent-review-without-showing-predictions) explains how to prepare packets for two real specialists without exposing engine predictions. Keep the blind input and their decisions outside the checkout.
+
+### Checking the process network counters
+
+Run the following in parallel with the functional keyboard interaction on each simulator. Do not run the observer during timing tests. The observer checks the selected simulator's running app and keyboard processes and records counts only. The positive control uses two sockets within the observer on IPv4 loopback. No listener is exposed to another machine.
+
+```sh
+python3 -B scripts/observe_simulator_network.py --name "iPhone Air" --os 27.2 --windows 90 > "$RUN/phone-counters.json"
+python3 -B scripts/observe_simulator_network.py --name "iPad (A16)" --os 27.2 --windows 90 > "$RUN/tablet-counters.json"
+```
+
+Each window takes two snapshots. The observer requires both positive readings, rejects unexpected processes and fails if either target was never exercised or any counters show transferred bytes. Report the number of windows where each app was present. No counter row means no observed transfer for that process. This cannot certify short-lived connections, system services acting on a caller's behalf, or isolation of a full simulator. Keep clean-install, upgrade and network-denial claims separate. The [Mac Swift test host](metrics.md#focused-checks) applies an actual operating system denial with IPv4 and IPv6 checks.
+
+### Numbered-source verification
+
+Run the [full source alignment and case agreement checks](numbered-grammar.md) separately from automatic parsing. The app and host tests must carry both the index and credit. Neither belongs in the keyboard. Treat a missing, substituted or misaligned reference as unavailable. A request for an explicit verse number is separate from matching a writer's words. The latter needs an exact complete match before displaying the source's analysis as evidence for a particular occurrence.
