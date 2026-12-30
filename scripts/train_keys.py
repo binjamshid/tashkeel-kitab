@@ -15,9 +15,9 @@ from sentence_data import arrays, keyboard_index, keyboard_windows, reserved_row
 from train_sentence import SentenceModel, encode
 
 
-def batches(records, indices, device, rng=None):
+def batches(records, indices, device, rng=None, samples=500_000):
     if rng is not None:
-        indices = indices[rng.choice(len(indices), min(500000, len(indices)), replace=False)]
+        indices = indices[rng.choice(len(indices), min(samples, len(indices)), replace=False)]
     length = indices[:, 3] - indices[:, 1]
     lower, pairs = 0, []
     for width in (16, 32, 64, 128):
@@ -53,8 +53,9 @@ def evaluate(model, validation, index, device):
 
 def restore(model, raw, digest):
     """Load an authenticated predictor as an initialization without pickle."""
-    if (sha256(raw).hexdigest() != digest or raw[:8] != b"TKKEYS01"
-            or len(raw) != 621542 or not model.keyboard):
+    expected = {b"TKKEYS01": 621_542, b"TKKEYS02": 1_671_206}
+    if (not model.keyboard or sha256(raw).hexdigest() != digest or raw[:8] != model.magic
+            or len(raw) != expected.get(model.magic)):
         raise ValueError("Invalid keyboard initialization")
     values = np.frombuffer(raw, dtype="<f2", offset=8).astype(np.float32)
     if not np.isfinite(values).all():
@@ -79,22 +80,25 @@ def restore(model, raw, digest):
         raise ValueError("Initialization round trip failed")
 
 
-def train(data, validation, out, device, epochs, *, start_from=None, digest=None):
-    if epochs <= 0:
-        raise ValueError("Expected positive epochs")
+def train(data, validation, out, device, epochs, *, start_from=None, digest=None, wide=False,
+          samples=500_000, lineage=None):
+    if epochs <= 0 or samples <= 0:
+        raise ValueError("Expected positive epochs and a positive sample count")
     if bool(start_from) != bool(digest):
         raise ValueError("Supply both initialization and digest")
     seed = 716 if start_from else 715
     torch.manual_seed(seed)
     torch.set_num_threads(3)
     rng = np.random.default_rng(seed)
-    model = SentenceModel(keyboard=True)
+    model = SentenceModel(keyboard=True, wide=wide)
     if start_from:
         restore(model, start_from.read_bytes(), digest)
     model = model.to(device)
-    rate = .0016 if start_from else .004
+    rate = .0016 if start_from else (.003 if wide else .004)
     (out/"config.json").write_text(json.dumps(dict(seed=seed, epochs=epochs, device=device, initial_sha256=digest,
-                                                    torch=str(torch.__version__), learning_rate=rate), indent=2))
+                                                    torch=str(torch.__version__), learning_rate=rate,
+                                                    layout=model.magic.decode(), samples=samples,
+                                                    sources=lineage), indent=2))
     fit = keyboard_index(data)
     held = keyboard_index(validation)
     opt = torch.optim.AdamW(model.parameters(), lr=rate, weight_decay=.002)
@@ -103,7 +107,7 @@ def train(data, validation, out, device, epochs, *, start_from=None, digest=None
     for epoch in range(epochs):
         start = monotonic()
         model.train()
-        for i, (x, active) in enumerate(batches(data, fit, device, rng)):
+        for i, (x, active) in enumerate(batches(data, fit, device, rng, samples)):
             y = x[..., 3].long()
             # Sometimes preceding words already contain accepted marks.
             typed = (torch.rand(y.shape, device=device) < .08) | (
@@ -142,11 +146,30 @@ if __name__ == "__main__":
     parser.add_argument("--start-from", type=Path)
     parser.add_argument("--digest")
     parser.add_argument("--epochs", type=int, default=14)
+    parser.add_argument("--wide", action="store_true", help="Fit the 112-state TKKEYS02 prefix layout")
+    parser.add_argument("--samples", type=int, default=500_000, help="Maximum distinct windows per epoch")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
+    if args.samples < 1 or args.epochs < 1 or bool(args.start_from) != bool(args.digest):
+        parser.error("Expected positive training budgets and paired initialization")
+    names = ("context-train.txt", "fadel-clean.txt", "fadel-val.txt")
+
+    def sources():
+        return {name: sha256((args.data/name).read_bytes()).hexdigest() for name in names}
+
+    initial = sources()
     records, _ = arrays(args.data/"context-train.txt", train=True)
     with TemporaryDirectory(dir=args.output) as scratch:
         file = Path(scratch)/"held.txt"
         reserved_rows(args.data/"context-train.txt", args.data/"fadel-clean.txt", file, 100_000)
         hold = np.concatenate([arrays(path, train=False)[0] for path in (args.data/"fadel-val.txt", file)])
-    train(records, hold, args.output, args.device, args.epochs, start_from=args.start_from, digest=args.digest)
+    train(records, hold, args.output, args.device, args.epochs, start_from=args.start_from, digest=args.digest,
+          wide=args.wide, samples=args.samples, lineage=initial)
+    if sources() != initial:
+        raise ValueError("Training inputs changed during fitting")
+    observations = json.loads((args.output / "report.json").read_text())
+    best = min(observations, key=lambda row: row["incorrect_letters"]/row["letters"] + row["ending_errors"]/row["words"])
+    output = args.output / f"epoch-{best['epoch']}.bin"
+    if sha256(output.read_bytes()).hexdigest() != best["digest"]:
+        raise ValueError("Changed keyboard checkpoint")
+    (args.output / "selected.json").write_text(json.dumps(best, indent=2))

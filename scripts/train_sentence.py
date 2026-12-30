@@ -25,16 +25,20 @@ MAGIC = b"TKBIDI01"
 
 
 class SentenceModel(nn.Module):
-    def __init__(self, *, keyboard=False):
+    def __init__(self, *, keyboard=False, wide=False):
         super().__init__()
         self.symbol = nn.Embedding(145, 80, padding_idx=0)
         self.start = nn.Embedding(17, 16, padding_idx=0)
         self.end = nn.Embedding(17, 16, padding_idx=0)
         self.hint = nn.Embedding(15, 16, padding_idx=0)
         self.keyboard = keyboard
-        hidden = 64 if keyboard else HIDDEN
-        self.encoder = nn.LSTM(128, hidden, LAYERS, batch_first=True, bidirectional=True, dropout=.24)
-        self.dropout = nn.Dropout(.18)
+        if wide and not keyboard:
+            raise ValueError("Wider prefix mode only applies to the keyboard")
+        self.magic = (b"TKKEYS02" if wide else b"TKKEYS01") if keyboard else MAGIC
+        hidden = (112 if wide else 64) if keyboard else HIDDEN
+        self.encoder = nn.LSTM(128, hidden, LAYERS, batch_first=True, bidirectional=True,
+                               dropout=.18 if wide else .24)
+        self.dropout = nn.Dropout(.12 if wide else .18)
         self.output = nn.Linear(hidden * 2, 15)
 
     def forward(self, features, hints):
@@ -59,7 +63,7 @@ def weights(model):
 
 @torch.no_grad()
 def encode(model):
-    data = bytearray(b"TKKEYS01" if model.keyboard else MAGIC)
+    data = bytearray(model.magic)
     for tensor in weights(model):
         values = tensor.detach().cpu().numpy().astype("<f2")
         if not np.isfinite(values).all():

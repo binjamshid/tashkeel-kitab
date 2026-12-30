@@ -79,3 +79,18 @@ class SentenceInputs(unittest.TestCase):
         np.testing.assert_equal(rows, keyboard_windows(changed, ids[3:4], 16)[0])
         with self.assertRaisesRegex(ValueError, "truncated"):
             keyboard_windows(x, ids[3:4], 6)
+
+    def test_second_keyboard_format_never_becomes_an_editor(self):
+        from check_sentence import decode, forward
+        raw = bytearray(1_671_206)
+        raw[:8] = b"TKKEYS02"
+        raw[-21] = 0x40
+        model = decode(raw)
+        self.assertEqual(forward(model, "رأى من قبل عِلْم"), bytes([6, 7, 4]))
+        raw[:8] = b"TKKEYS01"
+        with self.assertRaisesRegex(ValueError, "artifact"):
+            decode(raw)
+        raw[:8] = b"TKKEYS02"
+        raw[9] = 0x7c
+        with self.assertRaisesRegex(ValueError, "weights"):
+            decode(raw)

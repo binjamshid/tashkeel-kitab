@@ -454,6 +454,11 @@ private struct Token {
     var verb: Verb?
     var independent: Bool { !article && !attachedPrep }
     var simpleWord: Bool { independent && suffix.isEmpty }
+    var beginsWithWasl: Bool {
+        guard !attachedPrep, !conjunction, source.bare.first == "ا" else { return false }
+        return article || relatives[key] != nil || ["الله", "اسم", "ابن", "ابنة", "امرأة", "امرؤ",
+                                                       "اثنان", "اثنين", "اثنتان", "اثنتين"].contains(key)
+    }
     var adjective: Bool { adjectives[stem] != nil || adjectives[key] != nil }
     var proper: Bool { properNames.contains(key) && !article }
     var definite: Bool { article || !suffix.isEmpty || proper || demonstratives[key] != nil || pronouns[key] != nil }
@@ -1562,8 +1567,7 @@ private struct Parser {
         let governed = clause.mood?.target == i ? clause.mood : coordinated
         let governor = governed?.particle ?? conditional
         let mood: Case = governed?.state ?? (conditional != nil ? .jussive : .nominative)
-        let connected = next?.article == true && next?.attachedPrep == false && next?.conjunction == false
-            && t.suffix.isEmpty
+        let connected = next?.beginsWithWasl == true && t.suffix.isEmpty
         let nextArgument = next.flatMap { word -> Token? in
             guard !word.attachedPrep && !word.conjunction && word.finiteCandidate == nil,
                 word.nominal || word.tanwin || word.manual != nil else { return nil }
@@ -1669,6 +1673,16 @@ private struct Parser {
                 decision.alternatives.append(candidate.reading)
                 decision.reason = "يحتمل الضبط البناء للمعلوم أو للمجهول، فيختلف دور الاسم التالي."
                 decision.reasonEN = "Both voices fit the written marks. The following noun's role depends on the chosen voice."
+            }
+        }
+        // Voice may still be ambiguous after لم or لن. Both complete
+        // readings carry the same governed mood and liaison treatment.
+        if verb.tense == .present, governor != nil, decision.state == mood.label.ar {
+            decision.linkedReading = true
+            if decision.uncertain && mood == .jussive && connected && t.manual == nil &&
+                decision.sign.contains("السكون") {
+                decision.reason += " الجزم باقٍ على الوجهين، والكسرة للوصل."
+                decision.reasonEN += " Both voices remain jussive. The kasra is for liaison."
             }
         }
         if i > 0 && tokens[i - 1].key == "من" && !results[i - 1].alternatives.isEmpty,

@@ -81,4 +81,27 @@ final class SentenceTests: XCTestCase {
             XCTAssertNil(ArabicProviders.keyboardPin)
         }
     }
+
+    func testWidePrefixHasIndependentLayoutAndIdenticalVisibility() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var data = Data("TKKEYS02".utf8) + Data(count: 1_671_198)
+        data[data.count - 21] = 0x40
+        func open(_ raw: Data, keyboard: Bool = true) throws -> ArabicSentence? {
+            try raw.write(to: file)
+            let pin = SHA256.hash(data: raw).map { String(format: "%02x", $0) }.joined()
+            return ArabicSentence(url: file, expectedDigest: pin, keyboard: keyboard)
+        }
+        XCTAssertNil(try open(data, keyboard: false))
+        let model = try XCTUnwrap(open(data))
+        let before = "غَيَّرَ"
+        let result = try XCTUnwrap(model.predict([before, "كُتُب", "في", "عِلْم"]))
+        XCTAssertEqual(result.count, 4)
+        XCTAssertTrue(result.dropLast().allSatisfy { $0 == nil })
+        XCTAssertEqual(result.last??.full, "عِلْمَ")
+        XCTAssertNil(try open(Data("TKKEYS01".utf8) + data.dropFirst(8)))
+        XCTAssertNil(try open(data.dropLast(2)))
+        data[9] = 0x7c
+        XCTAssertNil(try open(data))
+    }
 }

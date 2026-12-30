@@ -19,7 +19,8 @@ BYTE_COUNT = 4567526
 
 
 def decode(raw):
-    layouts = {b"TKBIDI01": (BYTE_COUNT, 192), b"TKKEYS01": (621542, 64), b"TKSYNT01": (2455228, 128)}
+    layouts = {b"TKBIDI01": (BYTE_COUNT, 192), b"TKKEYS01": (621542, 64),
+               b"TKKEYS02": (1671206, 112), b"TKSYNT01": (2455228, 128)}
     size, h = layouts.get(bytes(raw[:8]), (0, 0))
     if not size or len(raw) != size:
         raise ValueError("Invalid sentence artifact")
@@ -60,7 +61,7 @@ def forward(model, text):
             X[i, :128] = embeddings[0][codes[:16]].reshape(-1)
             X[i, 128:] = embeddings[1][codes[-1]]
     else:
-        if hidden == 64:
+        if hidden in (64, 112):
             words = words[-3:]
         features = np.array(encode([(word, code) for word, code, _ in words]), dtype=np.int32)
         n = len(features)
@@ -93,14 +94,14 @@ def forward(model, text):
         compatible = [c for c in range(15) if (not (hint & 8) or c & 8)
                       and (not (hint & 7) or (hint & 7) == (c & 7))]
         result.append(max(compatible, key=scores.__getitem__))
-    return bytes(result[-len(words[-1][0]):] if hidden == 64 else result)
+    return bytes(result[-len(words[-1][0]):] if hidden in (64, 112) else result)
 
 
 def compare(file, program, cases=CASES):
     raw = file.read_bytes()
     model = decode(raw)
     digest = sha256(raw).hexdigest()
-    mode = {b"TKBIDI01": "editor", b"TKKEYS01": "keys", b"TKSYNT01": "syntax"}[raw[:8]]
+    mode = {b"TKBIDI01": "editor", b"TKKEYS01": "keys", b"TKKEYS02": "keys", b"TKSYNT01": "syntax"}[raw[:8]]
     p = subprocess.run([program, file, digest, mode], input="\n".join(cases)+"\n", capture_output=True,
                        text=True, check=True)
     letters = 0

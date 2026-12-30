@@ -25,3 +25,19 @@ class NewsComparisons(unittest.TestCase):
             evaluate(items, ["قرأ"])
         with self.assertRaises(ValueError):
             evaluate(items, ["قرأ", "الكتب"])
+
+    def test_keyboard_replay_cannot_claim_a_different_context(self):
+        from measure_keys import score
+        cases = list(segments("عَلِمَ/عُلِمَ كَتَبَ/كُتُبٌ", Counter()))
+        wrong = "0\tعَلِمَ كُتُبٌ"
+        right = "accepted\tعَلِمَ كُتُبٌ"
+        with self.assertRaisesRegex(ValueError, "context"):
+            score(cases, [wrong], ignore_dagger=False, committed=True)
+        with self.assertRaisesRegex(ValueError, "context"):
+            score(cases, [right], ignore_dagger=False)
+        with self.assertRaisesRegex(ValueError, "base letters"):
+            score(cases, ["accepted\tعلم كتبوا"], ignore_dagger=False, committed=True)
+        measured = score(cases, [right], ignore_dagger=False, committed=True)
+        self.assertEqual(measured["words"], 2)
+        self.assertEqual(measured["ending_errors"], 0)
+        self.assertEqual(measured["word_errors"], 0)

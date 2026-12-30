@@ -64,7 +64,7 @@ def main():
         command = ["sh", str(QA / "compare_swift.sh")]
     else:
         controls(QA, "test_endings.py", 8)
-        controls(ROOT / "scripts", "test_sentence_data.py", 6)
+        controls(ROOT / "scripts", "test_sentence_data.py", 7)
         controls(ROOT / "scripts", "test_sequence.py", 12)
         controls(ROOT / "scripts", "test_quality_*.py", 29)
         controls(ROOT / "scripts", "test_calibrate_editor.py", 3)
@@ -72,10 +72,10 @@ def main():
         controls(ROOT / "scripts", "test_verse_context.py", 1)
         controls(ROOT / "scripts", "test_context_endings.py", 7)
         controls(ROOT / "scripts", "test_scorer.py", 9)
-        controls(ROOT / "scripts", "test_measure_news.py", 2)
+        controls(ROOT / "scripts", "test_measure_news.py", 3)
         controls(ROOT / "scripts", "test_padt.py", 6)
-        controls(ROOT / "scripts", "test_structure.py", 4)
-        controls(ROOT / "scripts", "test_private_staging.py", 4)
+        controls(ROOT / "scripts", "test_structure.py", 5)
+        controls(ROOT / "scripts", "test_private_staging.py", 5)
         controls(ROOT / "scripts", "test_neural_compare.py", 10)
         controls(ROOT / "scripts", "test_workshop.py", 14)
         controls(ROOT / "scripts", "export_workshop_test.py", 2)

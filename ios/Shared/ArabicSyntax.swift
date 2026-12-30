@@ -155,6 +155,7 @@ extension ArabicSyntax {
             if first == "َ" { return false }
         }
         if part == .imperfect {
+            guard "أنيت".unicodeScalars.contains(word[0][0]) else { return nil }
             if first == "ُ" && before == "َ" { return true }
             if first == "َ" || (first == "ُ" && before == "ِ") { return false }
         }
@@ -189,15 +190,26 @@ extension ArabicSyntax {
         let previous = i > 0 ? bare(words[i-1]) : ""
         let next = i+1 < words.count ? bare(words[i+1]) : ""
         let vowel = last.first(where: ArabicMarks.short)
-        let who = previous == "من" && words[i-1].first?.unicodeScalars.contains("َ") == true
-        let prep = !who && ["في", "من", "إلى", "عن", "على", "منذ", "حتى"].contains(previous)
-        let hasArticle = key.hasPrefix("ال")
+        let chained = previous.first == "و" || previous.first == "ف" && previous != "في"
+        let prepStem = chained ? String(previous.dropFirst()) : previous
+        let who = prepStem == "من" &&
+            words[i-1].dropFirst(chained ? 1 : 0).first?.unicodeScalars.contains("َ") == true
+        let explicitlyMin = prepStem == "من" &&
+            words[i-1].dropFirst(chained ? 1 : 0).first?.unicodeScalars.contains("ِ") == true
+        let verbalClause = imperfect && ((prepStem == "من" && !explicitlyMin) || prepStem == "حتى")
+        let prep = !who && !verbalClause && ["في", "من", "إلى", "عن", "على", "منذ", "حتى"].contains(prepStem)
+        func article(_ word: String) -> Bool {
+            ["ال", "وال", "فال", "بال", "كال", "لل", "وبال", "فبال", "ولل", "فلل"].contains {
+                word.hasPrefix($0) && word.count >= $0.count + 2
+            }
+        }
+        let hasArticle = article(key)
         let supported = key.hasSuffix("ا") && form[form.count-2].contains("ً")
         let plural = key.hasSuffix("ات") && !["أوقات", "أبيات", "أصوات", "أموات", "نبات", "ثبات"]
             .contains(hasArticle ? String(key.dropFirst(2)) : key)
         // Do not generalize a short-vowel rule to a letter sign or a suffix.
         if old.carrier.map({ $0 < form.count-1 }) == true && !supported { return old }
-        let articleless = hasArticle ? String(key.dropFirst(2)) : key
+        let articleless = key.hasPrefix("ال") ? String(key.dropFirst(2)) : key
         let lexicalNun = ["قانون", "شؤون", "زيتون", "ليمون", "مليون", "إنسان", "ميدان", "برهان",
                            "حصان", "صين", "فلسطين", "تشرين", "حسين", "دين", "عين", "حين", "لبنان",
                            "سودان", "إيران", "عمان", "يابان", "أردن", "إعلان", "بيان", "مكان", "سكان"].contains(articleless)
@@ -266,6 +278,10 @@ extension ArabicSyntax {
                 explain("فعل مضارع", "Imperfect verb", nil,
                         "ترجّح الرفع، إذ لا يظهر في السياق القريب ناصب ولا جازم.",
                         "Indicative is plausible in the absence of a nearby mood particle.")
+            } else if hint.state == .subjunctive && prepStem == "حتى" {
+                explain("فعل مضارع", "Imperfect verb", i-1,
+                        "تحتمل حتى الغاية هنا، ويكون النصب بأن مضمرة بعدها.",
+                        "Ḥattā may mark the limit of the action, with an implicit an licensing the subjunctive.")
             } else if (hint.state == .subjunctive && ["لن", "كي", "أن"].contains(previous))
                         || (hint.state == .jussive && ["لم", "لما"].contains(previous)) {
                 explain("فعل مضارع", "Imperfect verb", i-1,
@@ -280,13 +296,21 @@ extension ArabicSyntax {
             let verb = head.part == .imperfect || head.part == .perfect
             let headReading = realized(h)
             let voice = verb ? passive(headReading, part: head.part) : nil
+            // A generic subject suggestion does not decide voice. Require
+            // independent support from the actual preceding rendered word.
+            // A hint and raw input alone cannot supply this corroboration.
+            let displayed = preceding.count - (i-h)
+            let renderedPassive = voice == true && preceding.indices.contains(displayed)
+                && !preceding[displayed].protected && !preceding[displayed].limitedContext
+                && bare(preceding[displayed].source) == bare(words[h])
+                && ArabicMarks.merge(words[h], headReading, carrier: nil)?.full == headReading
             let nunated = headReading.last?.unicodeScalars.contains { ["ٌ","ٍ","ً"].contains($0) } == true
             if hint.link == .dependent && hint.state == .genitive && head.part.nominal && h == i-1
-                && !nunated && !previous.hasPrefix("ال") && !ArabicGrammar.hasBoundPronoun(words[h]) {
+                && !nunated && !article(previous) && !ArabicGrammar.hasBoundPronoun(words[h]) {
                 explain("مضاف إليه", "Genitive complement", h,
                         "يرجّح تعاقب الاسمين وجر الثاني أن الأول مضاف.", "Two adjacent nouns and a genitive second form suggest a construct.")
             } else if hint.link == .adjective && hint.part == .adjective && head.part.nominal
-                        && head.state == hint.state && hasArticle == bare(words[h]).hasPrefix("ال") {
+                        && head.state == hint.state && hasArticle == article(bare(words[h])) {
                 explain("نعت", "Adjective", h,
                         "توافق الوصف والموصوف في التعريف والإعراب.", "The proposed modifier agrees with its head in definiteness and case.")
             } else if hint.link == .coordinated, head.part.nominal, head.state == hint.state,
@@ -294,7 +318,8 @@ extension ArabicSyntax {
                       hints[i-1]?.part == .coordinating {
                 explain("معطوف", "Coordinated noun", h,
                         "ظهر حرف عطف واتفق الاسمان في الإعراب.", "An overt conjunction links two nouns with matching case.")
-            } else if verb && hint.link == .deputy && hint.state == .nominative && voice == true {
+            } else if verb && hint.state == .nominative && voice == true &&
+                       (hint.link == .deputy || (hint.link == .subject && renderedPassive)) {
                 explain("نائب فاعل", "Passive subject", h,
                         "يؤيّد بناء الفعل للمجهول ورفع الاسم نيابتَه عن الفاعل.",
                         "The passive vowel pattern and the nominative support a passive subject.")

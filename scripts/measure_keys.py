@@ -11,10 +11,12 @@ from eval_font import DAGGER, load_eval_segments, parse_segment
 from measure_news import ROOT, segments
 
 
-def score(rows, predictions, *, ignore_dagger):
+def score(rows, predictions, *, ignore_dagger, committed=False):
     counts = Counter()
     for row, output in zip(rows, predictions, strict=True):
-        _, text = output.split("\t", 1)
+        mode, text = output.split("\t", 1)
+        if mode != ("accepted" if committed else "0"):
+            raise ValueError("Wrong keyboard context in replay")
         for (base, options), (actual, marks) in zip(row, parse_segment(text)[1], strict=True):
             if base != actual:
                 raise ValueError("Changed base letters")
@@ -39,6 +41,8 @@ def main():
     parser.add_argument("--news", action="store_true")
     parser.add_argument("--probe", type=Path, required=True)
     parser.add_argument("--keys", type=Path)
+    parser.add_argument("--committed", action="store_true",
+                        help="Feed back the keyboard's own preceding outputs, never reference vowels")
     args = parser.parse_args()
     font = ROOT / "dist/TashkeelKitab.ttf"
     model = ROOT / "ios/Resources/ArabicScorer.bin"
@@ -49,12 +53,15 @@ def main():
         rows = [[(word, [labels]) for word, labels in row] for _, row in load_eval_segments(args.file)]
     identity = sha256(args.keys.read_bytes()).hexdigest() if args.keys else None
     extra = [args.keys, identity] if identity else []
+    if args.committed:
+        extra.append("--committed")
     raw = "".join(" ".join(w for w, _ in row)+"\n" for row in rows)
     start = time.monotonic()
     result = subprocess.run([args.probe, font, model, *extra], text=True, input=raw, stdout=subprocess.PIPE, check=True)
     elapsed = time.monotonic() - start
-    counts = score(rows, result.stdout.splitlines(), ignore_dagger=not args.news)
-    print(json.dumps(dict(surface="keyboard", context="two preceding unmarked words plus current",
+    counts = score(rows, result.stdout.splitlines(), ignore_dagger=not args.news, committed=args.committed)
+    context = "two preceding accepted predictions plus current" if args.committed else "two preceding unmarked words plus current"
+    print(json.dumps(dict(surface="keyboard", context=context, probe_sha256=sha256(args.probe.read_bytes()).hexdigest(),
                           words_per_second=counts["words"]/elapsed, coverage=coverage,
                           input_sha256=sha256(args.file.read_bytes()).hexdigest(),
                           font_sha256=sha256(font.read_bytes()).hexdigest(), model_sha256=sha256(model.read_bytes()).hexdigest(),

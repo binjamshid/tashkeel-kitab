@@ -81,6 +81,8 @@ def add_providers(ios, providers):
         path, digest = providers.get(key, (None, None))
         if path is None and digest is None:
             continue
+        if key == "keyboard" and path and path.is_file() and path.stat().st_size == 1_671_206:
+            size, magic = 1_671_206, b"TKKEYS02"
         if not path or not digest or not path.is_file() or not 0 < path.stat().st_size <= size:
             raise ValueError(f"Missing or invalid {key} resource or digest")
         data = path.read_bytes()

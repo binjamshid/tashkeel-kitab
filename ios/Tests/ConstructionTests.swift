@@ -52,6 +52,23 @@ final class ConstructionTests: XCTestCase {
             XCTAssertTrue(result.forms.raw.utf8.elementsEqual(text.utf8))
             XCTAssertEqual(preview, result.forms.full)
         }
+        for verb in ["يكتب", "يفهم", "ينشر", "يحفظ", "يجمع"] {
+            for following in ["الطالب", "الذي حضر", "اسم الطالب"] {
+                let result = try analysis("لم " + verb + " " + following)
+                let predicate = result.words[1]
+                XCTAssertEqual(predicate.decision.state, "مجزوم", result.forms.full)
+                XCTAssertEqual(predicate.governor, 0)
+                XCTAssertEqual(ArabicPause.guidance(predicate.full, decision: predicate.decision), .connected,
+                               result.forms.full)
+                XCTAssertFalse(predicate.conflict, result.forms.full)
+                XCTAssertTrue(predicate.full.hasSuffix(String(verb.last!)+"ِ"), result.forms.full)
+                XCTAssertTrue(predicate.alternatives.allSatisfy { $0.hasSuffix(String(verb.last!)+"ِ") })
+            }
+            let locked = try analysis("لم " + verb + "ْ الطالب").words[1]
+            XCTAssertTrue(locked.full.hasSuffix(String(verb.last!)+"ْ"))
+            let separate = try analysis("لم " + verb + "، الطالب").words[1]
+            XCTAssertTrue(separate.full.hasSuffix(String(verb.last!)+"ْ"))
+        }
         let stopped = try analysis("لم يكتبْ")
         XCTAssertNil(ArabicPause.guidance(stopped.words[1].full, decision: stopped.words[1].decision))
         XCTAssertEqual(stopped.words[1].decision.state, "مجزوم")

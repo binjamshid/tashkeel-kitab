@@ -22,6 +22,26 @@ CODES = {letter: i+1 for i, letter in enumerate(LETTERS)}
 MAX_WORDS = 32
 
 
+def relation_weights(labels, balance):
+    """Balance subject subtypes on the training partition only."""
+    weights = [1.] * len(RELATIONS)
+    if balance:
+        active = int(np.count_nonzero(labels == RELATIONS.index("nsubj")))
+        deputy = int(np.count_nonzero(labels == RELATIONS.index("nsubj:pass")))
+        if not active or not deputy:
+            raise ValueError("Expected both active and passive subjects")
+        weights[RELATIONS.index("nsubj:pass")] = min(16., max(1., active/deputy))
+    return weights
+
+
+def passive_counts(truth, prediction):
+    if truth.shape != prediction.shape:
+        raise ValueError("Misaligned voice predictions")
+    label = RELATIONS.index("nsubj:pass")
+    targets, guesses = truth == label, (truth >= 0) & (prediction == label)
+    return np.array([(targets & guesses).sum(), targets.sum(), guesses.sum()], dtype=np.int64)
+
+
 def vector(token):
     codes = [CODES[c] for c in token]
     h = 0

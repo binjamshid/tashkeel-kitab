@@ -142,4 +142,58 @@ final class SyntaxTests: XCTestCase {
             words: ["باب", "المدينةِ"], hints: [noun, predicted(.noun, .genitive, link: .dependent, head: 2)])
         XCTAssertNil(misdirected.governor)
     }
+
+    func testVoiceIsResolvedFromTheDisplayedPredicateNotWordOrder() throws {
+        let unknown = try XCTUnwrap(ArabicGrammar.analyze(["لوزم"], baseline: []).first)
+        let child = predicted(.noun, .nominative, link: .subject, head: 0)
+        for (verb, voiced, tense, passive) in [
+            ("أعلن", "أُعْلِنَ", ArabicSyntax.Part.perfect, true),
+            ("أعلن", "أَعْلَنَ", .perfect, false),
+            ("يعلن", "يُعْلَنُ", .imperfect, true),
+            ("يعلن", "يُعْلِنُ", .imperfect, false),
+            ("ونشر", "وَنُشِرَ", .perfect, true),
+            ("نشرت", "نُشِرَتِ", .perfect, true)
+        ] {
+            let hint = predicted(tense, .other)
+            let shown = ArabicAnalysis.Word(id: 0, source: verb, full: voiced, decision: unknown, governor: nil,
+                                             alternatives: [], protected: false, conflict: false, limitedContext: false)
+            let d = ArabicSyntax.refine(unknown, reading: "الْخَبَرُ", index: 1, words: [verb,"الخبر"],
+                                        hints: [hint,child], preceding: [shown])
+            XCTAssertEqual(d.role, passive ? "نائب فاعل" : "فاعل", voiced)
+            XCTAssertEqual(d.governor, 0)
+            XCTAssertTrue(d.uncertain)
+            let blocked = ArabicSyntax.refine(unknown, reading: "الْخَبَرُ", index: 1,
+                    words: [verb,"الخبر"], hints: [nil,child], preceding: [shown])
+            XCTAssertNil(blocked.governor)
+        }
+    }
+
+    func testPrepositionAndClausalBoundariesInRoleHints() throws {
+        let old = try XCTUnwrap(ArabicGrammar.analyze(["لوزم"], baseline: []).first)
+        let adp = predicted(.adposition, .other)
+        let dependent = predicted(.noun, .genitive)
+        let attached = ArabicSyntax.refine(old, reading: "الْمَدِينَةِ", index: 1, words: ["وفي","المدينة"],
+                                            hints: [adp,dependent])
+        XCTAssertEqual(attached.role, "اسم مجرور")
+        XCTAssertEqual(attached.governor, 0)
+        let homograph = ArabicSyntax.refine(old, reading: "الْمَدِينَةِ", index: 1, words: ["وَمَنْ","المدينة"],
+                                             hints: [adp,dependent])
+        XCTAssertNil(homograph.governor)
+        let verbal = predicted(.imperfect, .indicative)
+        let relative = ArabicSyntax.refine(old, reading: "يَعْمَلُ", index: 1, words: ["ومن", "يعمل"],
+                                           hints: [nil, verbal])
+        XCTAssertEqual(relative.state, "مرفوع")
+        let subordinated = ArabicSyntax.refine(old, reading: "يَرْجِعَ", index: 1, words: ["حتى", "يرجع"],
+                                               hints: [nil, predicted(.imperfect, .subjunctive)])
+        XCTAssertEqual(subordinated.state, "منصوب")
+        XCTAssertEqual(subordinated.governor, 0)
+        XCTAssertNotEqual(ArabicSyntax.refine(old, reading: "يَعْمَلُ", index: 1, words: ["مِنْ", "يعمل"],
+                                              hints: [adp, verbal]).pos, "فعل مضارع")
+        let noun = predicted(.noun, .genitive)
+        let adj = predicted(.adjective, .genitive, link: .adjective, head: 0)
+        let r = ArabicSyntax.refine(old, reading: "الْكَبِيرَةِ", index: 1, words: ["بالمدينة", "الكبيرة"],
+                                      hints: [noun, adj])
+        XCTAssertEqual(r.role, "نعت")
+        XCTAssertEqual(r.governor, 0)
+    }
 }

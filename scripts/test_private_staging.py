@@ -61,3 +61,16 @@ class LocalStaging(unittest.TestCase):
         self.assertIn('keyboardPin: String? = "' + digest + '"', (self.ios / "Shared/ArabicProviders.swift").read_text())
         verifier = (self.ios / "Tools/verify_offline.py").read_text()
         self.assertIn('"ArabicKeys.bin": "' + digest + '"', verifier.split("APP_ONLY = {")[0])
+
+    def test_wider_prefix_requires_its_own_magic_size_and_pin(self):
+        data = b"TKKEYS02" + bytes(1_671_198)
+        for wrong in (data[:621_542], b"TKKEYS01" + data[8:], data[:-2]):
+            self.file.write_bytes(wrong)
+            with self.assertRaises(ValueError):
+                add_providers(self.ios, {"keyboard": (self.file, sha256(wrong).hexdigest())})
+            self.assertFalse(list((self.ios / "Resources").iterdir()))
+        self.file.write_bytes(data)
+        digest = sha256(data).hexdigest()
+        add_providers(self.ios, {"keyboard": (self.file, digest)})
+        self.assertEqual((self.ios / "Resources/ArabicKeys.bin").read_bytes(), data)
+        self.assertIn(digest, (self.ios / "Shared/ArabicProviders.swift").read_text())

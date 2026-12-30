@@ -137,7 +137,8 @@ struct AnalysisPanel: View {
                     fact("analysis.governor", head.full)
                 }
                 fact("analysis.why", arabic ? d.reason : d.reasonEN)
-                if !word.protected, !d.uncertain, let note = ArabicPause.guidance(word.full, decision: d) {
+                if !word.protected, let note = ArabicPause.guidance(word.full, decision: d),
+                   !d.uncertain || (note == .connected && d.linkedReading) {
                     fact("analysis.pause", arabic ? note.ar : note.en)
                 }
             }

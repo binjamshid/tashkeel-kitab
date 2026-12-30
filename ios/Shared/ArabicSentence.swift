@@ -45,6 +45,7 @@ struct ArabicSentence: Sendable {
 
     static let byteCount = 4_567_526
     static let keyboardBytes = 621_542
+    static let wideKeyboardBytes = 1_671_206
     private let hidden: Int
     let keyboardOnly: Bool
     static let widths = [16, 32, 64, 128]
@@ -81,10 +82,21 @@ struct ArabicSentence: Sendable {
 
     init?(url: URL?, expectedDigest: String, keyboard: Bool = false) {
         keyboardOnly = keyboard
-        hidden = keyboard ? 64 : 192
+        // Only admit the two known prefix layouts. Each requires its own
+        // complete size, signature and bundle digest, checked before decoding.
+        let layout: (width: Int, bytes: Int, magic: String)
+        if keyboard {
+            guard let url, url.isFileURL, (url.host ?? "").isEmpty,
+                  let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return nil }
+            switch size {
+            case Self.keyboardBytes: layout = (64, Self.keyboardBytes, "TKKEYS01")
+            case Self.wideKeyboardBytes: layout = (112, Self.wideKeyboardBytes, "TKKEYS02")
+            default: return nil
+            }
+        } else { layout = (192, Self.byteCount, "TKBIDI01") }
+        hidden = layout.width
         guard let weights = Self.load(url: url, expectedDigest: expectedDigest,
-                                      byteCount: keyboard ? Self.keyboardBytes : Self.byteCount,
-                                      magic: keyboard ? "TKKEYS01" : "TKBIDI01") else { return nil }
+                                      byteCount: layout.bytes, magic: layout.magic) else { return nil }
         var offset = 0
         func take(_ n: Int) -> [Float] {
             defer { offset += n }

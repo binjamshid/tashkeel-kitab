@@ -41,3 +41,18 @@ class StructureTest(unittest.TestCase):
         samples = ["نص" + str(i) for i in range(5000)]
         held = [held_out(s) for s in samples if partition(s) == "reserved"]
         self.assertTrue(.1 <= sum(held)/len(held) <= .3)
+
+    def test_passive_fit_is_bounded_and_reports_false_positives(self):
+        import numpy as np
+        from structure_data import passive_counts, relation_weights
+        labels = np.array([1]*20+[2, -1, 0])
+        self.assertEqual(relation_weights(labels, False), [1.]*12)
+        weights = relation_weights(labels, True)
+        self.assertEqual(weights[1], 1)
+        self.assertEqual(weights[2], 16)
+        self.assertEqual(sum(weights)-weights[2], 11)
+        with self.assertRaisesRegex(ValueError, "active and passive"):
+            relation_weights(np.array([1, 1]), True)
+        truth = np.array([2, 1, 1, -1, 2, 0])
+        pred = np.array([2, 2, 1, 2, 1, 0])
+        self.assertEqual(passive_counts(truth, pred).tolist(), [1, 2, 2])

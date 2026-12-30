@@ -9,7 +9,7 @@ from time import monotonic
 import numpy as np
 import torch
 from torch import nn
-from structure_data import COUNTS, TRAIN_SHA, prepare
+from structure_data import COUNTS, TRAIN_SHA, passive_counts, prepare, relation_weights
 
 
 class Structure(nn.Module):
@@ -53,6 +53,8 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--device", choices=["cpu", "mps"], default="cpu")
     p.add_argument("--epochs", type=int, default=24)
+    p.add_argument("--balance-voices", action="store_true",
+                   help="Upweight passive subjects using training frequencies, capped at 16")
     args = p.parse_args()
     if args.epochs < 1:
         p.error("Choose at least one epoch")
@@ -64,7 +66,9 @@ def main():
     order = np.random.default_rng(128)
     model = Structure().to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=.003, weight_decay=.01)
-    report = dict(train=TRAIN_SHA, seed=128, counts=counts, torch=str(torch.__version__),
+    weights = relation_weights(train[..., 18], args.balance_voices)
+    relation_weight = torch.tensor(weights, dtype=torch.float32, device=args.device) if args.balance_voices else None
+    report = dict(train=TRAIN_SHA, seed=128, counts=counts, torch=str(torch.__version__), relation_weights=weights,
                   device=args.device, epochs=[])
     best = 0.
     for epoch in range(args.epochs):
@@ -77,7 +81,8 @@ def main():
             loss = 0
             for j, (logits, factor) in enumerate(zip(predictions, [1., .6, 1.4, .35], strict=True)):
                 truth = batch[..., 17+j].long()
-                ce = nn.functional.cross_entropy(logits.transpose(1, 2), truth, ignore_index=-1, reduction="none")
+                ce = nn.functional.cross_entropy(logits.transpose(1, 2), truth, ignore_index=-1,
+                                                 weight=relation_weight if j == 1 else None, reduction="none")
                 loss = loss + factor * ce.sum() / (truth >= 0).sum().clamp(min=1)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
@@ -86,17 +91,25 @@ def main():
             optimizer.step()
         model.eval()
         scores = np.zeros((4, 2), dtype=np.int64)
+        voice = np.zeros(3, dtype=np.int64)
         with torch.no_grad():
             for i in range(0, len(val), 128):
                 data = val[i:i+128]
                 for j, logits in enumerate(model(torch.from_numpy(data).to(args.device))):
                     pred = logits.argmax(-1).cpu().numpy()
                     truth = data[..., 17+j]
+                    if j == 1:
+                        voice += passive_counts(truth, pred)
                     mask = truth > 0 if j == 2 else truth >= 0
                     scores[j] += ((pred[mask] == truth[mask]).sum(), mask.sum())
         accuracy = scores[:, 0]/scores[:, 1]
         score = np.dot(accuracy, [1., .5, 1.5, .25])
-        record = dict(epoch=epoch+1, elapsed=monotonic()-start, totals=scores.tolist(), accuracy=accuracy.tolist())
+        hits, targets, predictions = map(int, voice)
+        if not targets:
+            raise ValueError("No passive subjects on the reserved training validation split")
+        record = dict(epoch=epoch+1, elapsed=monotonic()-start, totals=scores.tolist(), accuracy=accuracy.tolist(),
+                      passive=dict(correct=hits, total=targets, predicted=predictions,
+                                   f1=2*hits/(targets+predictions)))
         if score > best:
             best = score
             data = model.export()
