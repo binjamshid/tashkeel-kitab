@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "provenance": {
+    "classical": "Public-domain Arabic works. Short transcriptions only. Verse breaks, punctuation and the indicated spelling modernizations are editorial. No modern translation, commentary or facsimile is reproduced.",
+    "quran": "Verse IDs refer only to the separately licensed and pinned Tanzil Simple Plain 1.1 resource. Do not generate verse text from these notes.",
+    "notes": "Original bilingual explanations. Source wording checked against the listed digital witnesses. Independent scholarly review pending. No hadith grading."
+  },
+  "entries": [
+    {
+      "id": "35:28",
+      "source": {"ar":"القرآن الكريم · فاطر ٢٨","en":"Quran · Fāṭir 35:28"},
+      "edition": {"ar":"تنزيل · الرسم الإملائي البسيط ١٫١","en":"Tanzil Simple Plain 1.1"},
+      "reference": "https://tanzil.net/#35:28",
+      "rule": {"ar":"تقديم المفعول به وتأخير الفاعل","en":"Object before subject"},
+      "locus": [8,13],
+      "argument": {"ar":"العلماءُ هم الذين يخشون، فهم الفاعل المؤخر المرفوع بالضمة. ولفظ الجلالة مفعول به مقدّم منصوب بالفتحة. لا يعيّن الترتيب وحده الفاعل.","en":"The scholars are the ones who fear. The ḍamma marks the delayed subject العلماءُ. The fatḥa marks the earlier object اللهَ. Word order alone cannot identify the subject."},
+      "scope": "regular"
+    },
+    {
+      "id": "1:4",
+      "source": {"ar":"القرآن الكريم · الفاتحة ٤","en":"Quran · al-Fātiḥa 1:4"},
+      "edition": {"ar":"تنزيل · الرسم الإملائي البسيط ١٫١","en":"Tanzil Simple Plain 1.1"},
+      "reference": "https://tanzil.net/#1:4",
+      "analysisReference": "https://quran.ksu.edu.sa/tafseer/qortobi/sura1-aya4.html",
+      "rule": {"ar":"الإضافة واختلاف القراءة","en":"Genitive construction and reading variants"},
+      "locus": [0,3],
+      "argument": {"ar":"في نصّ تنزيل تُضاف «مالك» إلى «يوم»، ويُضاف «يوم» إلى «الدين». يجرّ كلّ مضافٍ إليه.","en":"In Tanzil, مالك governs يوم in the genitive. In turn يوم governs الدين in the genitive."},
+      "alternative": {"ar":"يذكر القرطبي في تفسير الفاتحة وجهَي «ملك» و«مالك». هنا يُفهرس نصّ تنزيل بالألف وحده، فلا يُستبدل أحد اللفظين بالآخر.","en":"Al-Qurṭubī discusses both ملك and مالك in his commentary on this verse. Only the Tanzil wording with alif is indexed here. The two spellings are never substituted."},
+      "scope": "regular"
+    },
+    {
+      "id": "21:3",
+      "source": {"ar":"القرآن الكريم · الأنبياء ٣","en":"Quran · al-Anbiyāʾ 21:3"},
+      "edition": {"ar":"تنزيل · الرسم الإملائي البسيط ١٫١","en":"Tanzil Simple Plain 1.1"},
+      "reference": "https://tanzil.net/#21:3",
+      "analysisReference": "https://quran.ksu.edu.sa/tafseer/qortobi/sura21-aya3.html",
+      "rule": {"ar":"واو الجماعة والاسم الظاهر بعدها","en":"Plural verb suffix followed by an overt noun"},
+      "locus": [2,6],
+      "argument": {"ar":"يذكر القرطبي في تفسير الآية وجه البدل. الواو في «أسرّوا» فاعل، و«الذين ظلموا» بدل يبيّن المقصود بالضمير.","en":"Al-Qurṭubī records an appositional analysis. The plural suffix is the subject of أسرّوا and الذين ظلموا clarifies the pronoun’s referent."},
+      "alternative": {"ar":"وينقل عن الأخفش توجيهًا على لغة «أكلوني البراغيث». على هذا الوجه تدلّ الواو على الجمع و«الذين» فاعل. لا يُعمَّم هذا الوجه على النثر.","en":"He also reports al-Akhfash’s dialectal analysis. The suffix signals plurality and الذين is the subject. This reading does not set a default for ordinary prose."},
+      "scope": "disputed"
+    },
+    {
+      "id": "bukhari.1",
+      "source": {"ar":"صحيح البخاري · بدء الوحي · ١","en":"Ṣaḥīḥ al-Bukhārī · Revelation 1"},
+      "edition": {"ar":"نص سنّة · أوّل المتن بعد إسناد عمر بن الخطاب","en":"Sunnah.com Arabic · opening of the report after the chain through ʿUmar"},
+      "reference": "https://sunnah.com/bukhari:1",
+      "text": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+      "rule": {"ar":"كفّ إنّ عن العمل","en":"When mā suspends the effect of inna"},
+      "locus": [0,3],
+      "argument": {"ar":"كفّت «ما» الحرف «إنّ» عن النصب، فالأعمالُ مبتدأ مرفوع، وبالنيات جار ومجرور في موضع الخبر. في الرواية ٥٤ «بالنية» بالإفراد من دون «إنما».","en":"With mā attached, inna does not assign the accusative. الأعمالُ remains a nominative subject and بالنيات supplies the predicate. Report 54 opens without إنما and uses the singular بالنية."},
+      "scope": "regular",
+      "fullyMarked": true
+    },
+    {
+      "id": "bukhari.54",
+      "source": {"ar":"صحيح البخاري · الإيمان · ٥٤","en":"Ṣaḥīḥ al-Bukhārī · Faith 54"},
+      "edition": {"ar":"نص سنّة · أوّل المتن بعد إسناد عمر بن الخطاب","en":"Sunnah.com Arabic · opening of the report after the chain through ʿUmar"},
+      "reference": "https://sunnah.com/bukhari:54",
+      "text": "الأَعْمَالُ بِالنِّيَّةِ، وَلِكُلِّ امْرِئٍ مَا نَوَى",
+      "rule": {"ar":"تقديم الخبر شبه الجملة","en":"Prepositional predicate before subject"},
+      "locus": [2,6],
+      "argument": {"ar":"في «ولكلّ امرئ ما نوى» تقدّم شبه الجملة على المبتدأ. على قراءة «ما» موصولةً يكون معناها الذي نواه. لا تُجمع «النية» قياسًا على رواية بدء الوحي.","en":"In the second clause the prepositional phrase precedes the subject. Reading ما as a relative gives ‘what he intended’. This report has singular النية, distinct from the opening report."},
+      "scope": "regular",
+      "fullyMarked": true
+    },
+    {
+      "id": "muslim.2256a",
+      "source": {"ar":"صحيح مسلم · الشعر · ٢٢٥٦ أ","en":"Ṣaḥīḥ Muslim · Poetry 2256a"},
+      "edition": {"ar":"نص سنّة · متن رواية أبي هريرة وفيه اقتباس من لبيد","en":"Sunnah.com Arabic · report through Abū Hurayra quoting Labīd"},
+      "reference": "https://sunnah.com/muslim:2256a",
+      "text": "أَشْعَرُ كَلِمَةٍ تَكَلَّمَتْ بِهَا الْعَرَبُ كَلِمَةُ لَبِيدٍ أَلاَ كُلُّ شَىْءٍ مَا خَلاَ اللَّهَ بَاطِلٌ",
+      "rule": {"ar":"إضافة أفعل التفضيل","en":"Superlative in a possessive construction"},
+      "locus": [0,2],
+      "argument": {"ar":"«أشعرُ» مبتدأ مضاف، و«كلمةٍ» مضاف إليه مجرور. «كلمةُ لبيد» خبر، ويبدأ كلام لبيد عند «ألا». لا يُنسب تمهيد الرواية إلى الشاعر.","en":"The superlative أشعرُ heads a noun phrase with genitive كلمةٍ. The predicate identifies Labīd’s words. His quoted verse starts at ألا, after the prose introduction."},
+      "scope": "regular"
+    },
+    {
+      "id": "labid.muslim",
+      "source": {"ar":"لبيد · صدر البيت في صحيح مسلم · الشعر · ٢٢٥٦ أ","en":"Labīd · first hemistich quoted in Muslim, Poetry 2256a"},
+      "edition": {"ar":"نص سنّة · آخر المتن · كُتبت «شيء» بالياء في هذا العرض","en":"Sunnah.com Arabic · end of report · editorial spelling شيء for شىء"},
+      "reference": "https://sunnah.com/muslim:2256a",
+      "text": "أَلَا كُلُّ شَيْءٍ مَا خَلَا اللَّهَ بَاطِلٌ",
+      "rule": {"ar":"الاستثناء بما خلا","en":"Exception with mā khalā"},
+      "locus": [3,6],
+      "argument": {"ar":"على الوجه المشهور تدخل «ما» المصدرية على الفعل «خلا»، ولفظ الجلالة مفعول به منصوب. «باطلٌ» خبر «كلّ» في الوصل. ينتهي الاقتباس هنا، ولا نُلحق به عجز البيت عند عزوه إلى مسلم.","en":"On the usual analysis, mā introduces a verbal clause. Khalā takes the accusative object اللهَ. In connected speech باطلٌ is the predicate of كلّ. The quotation in this report ends here."},
+      "scope": "regular"
+    },
+    {
+      "id": "labid.line",
+      "source": {"ar":"لبيد · البيت بشطريه · شرح شواهد المغني للسيوطي","en":"Labīd · both hemistichs in al-Suyūṭī’s Sharḥ Shawāhid al-Mughnī"},
+      "edition": {"ar":"الخزانة · شاهد «ألا كل شيء» · نقل إملائي","en":"Khzanah · citation beginning ألا كل شيء · editorial transcription"},
+      "reference": "https://khzanah.com/books/17724?pageIndex=250",
+      "text": "ألا كل شيء ما خلا الله باطل\nوكل نعيم لا محالة زائل",
+      "rule": {"ar":"خبر المبتدأ في آخر البيت","en":"Predicate at the rhyme"},
+      "locus": [7,12],
+      "argument": {"ar":"«زائل» خبر «كلّ» في العجز، فالرفع من الإسناد. الرويّ اللام. لا يحسم الوزن وحده الاختيار بين فتحة وضمة قصيرتين، ولا يصحّ استنتاج حركة الوصل من سكون الوقف.","en":"In the second half زائل predicates something of كلّ and takes nominative case. The rhyme consonant is lām. A short a and a short u occupy the same metrical time. Pausing without a vowel does not decide the connected reading."},
+      "scope": "regular"
+    },
+    {
+      "id": "sibawayh.poetry",
+      "analysisReference": "https://hz.turathalanbiaa.com/public/653.pdf#page=308",
+      "source": {"ar":"سيبويه · الكتاب · الجزء الأول · باب ما يحتمل الشعر","en":"Sībawayh · al-Kitāb I · What poetry permits"},
+      "edition": {"ar":"ويكي مصدر · شاهد «صددت» · نقل إملائي","en":"Arabic Wikisource · citation beginning صددت · editorial transcription"},
+      "reference": "https://ar.wikisource.org/wiki/الكتاب_(سيبويه)/الجزء_الأول",
+      "text": "صددت فأطولت الصدود وقلما\nوصال على طول الصدود يدوم",
+      "rule": {"ar":"وقوع الاسم بعد قلّما في الشعر","en":"A noun immediately after qallamā in verse"},
+      "locus": [3,6],
+      "argument": {"ar":"تلا «قلما» اسم قبل «يدوم». يورد سيبويه هذا الترتيب في باب ما يحتمل الشعر، ويقدّم الفعل في الكلام المعتاد. لا تُنقل هذه الرخصة إلى النثر.","en":"A noun intervenes between قلما and يدوم. Sībawayh cites the order under poetic licence and puts the verb first in ordinary speech. This line supplies no general prose rule."},
+      "alternative": {"ar":"على توجيه الابتداء «وصال» مبتدأ وجملة «يدوم» خبره. ونقل ابن هشام في مغني اللبيب، الجزء الأول، الشاهد ٥٠٩، عن المبرّد أن «ما» زائدة و«وصال» فاعل «قلّ».","en":"One analysis takes وصال as the topic with يدوم as its predicate. Ibn Hishām, Mughnī al-Labīb I, citation 509, also reports al-Mubarrad’s reading of ما as extra and وصال as the subject of قلّ."},
+      "scope": "poetic"
+    },
+    {
+      "id": "ajurrum.opening",
+      "source": {"ar":"ابن آجروم · الآجرومية · حدّ الكلام","en":"Ibn Ājurrūm · al-Ājurrūmiyya · definition of speech"},
+      "edition": {"ar":"ويكي مصدر · أول المتن · نقل إملائي","en":"Arabic Wikisource · opening definition · editorial transcription"},
+      "reference": "https://ar.wikisource.org/wiki/الآجرومية_في_النحو",
+      "text": "الكلام هو اللفظ المركب المفيد بالوضع",
+      "rule": {"ar":"ضمير الفصل أو المبتدأ الثاني","en":"Separating pronoun or second subject"},
+      "locus": [0,3],
+      "argument": {"ar":"بين المعرّفَين يجوز توجيه «هو» ضمير فصل لا محل له، و«اللفظ» خبر «الكلام». هذا تحليل لعبارة التعريف.","en":"Between two definite nouns, هو can separate subject and predicate without a case position. On that reading اللفظ is the predicate of الكلام. This analysis concerns the wording of the definition."},
+      "alternative": {"ar":"ويجوز جعل «هو» مبتدأ ثانيًا و«اللفظ» خبره، والجملة خبر المبتدأ الأول. لا تختلف حركة «اللفظ» بين الوجهين.","en":"Alternatively هو is a second subject and اللفظ its predicate. The entire inner clause predicates something of الكلام. Both readings give اللفظ the same ending."},
+      "scope": "regular"
+    },
+    {
+      "id": "khaldun.society",
+      "source": {"ar":"ابن خلدون · المقدمة · الباب الأول · المقدمة الأولى","en":"Ibn Khaldūn · Muqaddima · Chapter I, first preliminary discussion"},
+      "edition": {"ar":"ويكي مصدر · في ضرورة الاجتماع الإنساني · نقل إملائي","en":"Arabic Wikisource · necessity of human society · editorial transcription"},
+      "reference": "https://ar.wikisource.org/wiki/مقدمة_ابن_خلدون/الباب_الأول_من_الكتاب_الأول_في_العمران_البشري_على_الجملة",
+      "text": "ويعبر الحكماء عن هذا بقولهم الإنسان مدني بالطبع",
+      "rule": {"ar":"الجملة الاسمية في القول المنقول","en":"Nominal clause in reported speech"},
+      "locus": [5,8],
+      "argument": {"ar":"ينقل ابن خلدون قول الحكماء. في الكلام المنقول «الإنسان» مبتدأ و«مدنيّ» خبر مرفوع. لا يجرّ حرف الباء في «بقولهم» المبتدأ داخل القول.","en":"Ibn Khaldūn is reporting a saying of philosophers. Inside that saying الإنسان is the subject and مدنيّ is its nominative predicate. The earlier preposition in بقولهم does not govern the quoted subject."},
+      "scope": "regular"
+    },
+    {
+      "id": "maydani.2725",
+      "source": {"ar":"الميداني · مجمع الأمثال · ٢٧٢٥","en":"Al-Maydānī · Majmaʿ al-Amthāl · 2725"},
+      "edition": {"ar":"مكتبة المحدّث · رواية المثل من دون «في»","en":"Muhaddith Arabic library · variant without في"},
+      "reference": "https://muhaddith.org/en/b/mjamt/p/2742",
+      "text": "الصَّيْفَ ضَيَّعْتِ اللبن",
+      "rule": {"ar":"ثبات صيغة الخطاب في المثل","en":"Fixed address in a proverb"},
+      "locus": [1,2],
+      "argument": {"ar":"تُحكى تاء المخاطبة بالكسر في هذا المثل حتى عند مخاطبة رجل، كما يشرح الميداني. أمّا خارج المثل فتتبع التاء المخاطَب. ويروى أيضًا «في الصيف» بالجرّ.","en":"Al-Maydānī explains that the proverb retains feminine ti even when addressed to a man. Ordinary speech follows the addressee. A separate variant begins في الصيف with the genitive."},
+      "scope": "fixed"
+    }
+  ]
+}

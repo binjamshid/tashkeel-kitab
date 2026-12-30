@@ -1,0 +1,164 @@
+import Foundation
+import XCTest
+
+final class WitnessTests: XCTestCase {
+    private static let index = ArabicWitness.shared
+
+    private func resource(_ name: String, _ ext: String) throws -> Data {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: name, withExtension: ext))
+        return try Data(contentsOf: url)
+    }
+
+    private func rule(_ id: String) throws -> ArabicWitness.Passage {
+        try XCTUnwrap(Self.index.lookup("").rules.first { $0.id == id })
+    }
+
+    private func bare(_ text: String) -> String {
+        String(text.unicodeScalars.filter { !ArabicWitness.Word.isMark($0) })
+    }
+
+    func testSourceToRuleAndRuleToSource() throws {
+        let report = Self.index.lookup("")
+        XCTAssertTrue(report.hasNotes)
+        XCTAssertTrue(report.hasQuran)
+        XCTAssertEqual(report.rules.count, 12)
+        for passage in report.rules {
+            let note = try XCTUnwrap(passage.note)
+            XCTAssertFalse(note.argument.ar.isEmpty)
+            XCTAssertFalse(note.argument.en.isEmpty)
+            let found = Self.index.lookup(passage.text)
+            let match = try XCTUnwrap(found.matches.first { $0.passage.id == passage.id && $0.complete }, passage.id)
+            XCTAssertEqual(match.inputLocus, passage.locus)
+            XCTAssertEqual(match.sourceRange, match.inputRange)
+            XCTAssertTrue(match.conflicts.isEmpty, passage.id)
+            XCTAssertFalse(match.folded)
+            XCTAssertFalse(found.truncated)
+        }
+    }
+
+    func testFatirGuardUsesOriginalOffsetsAndSuppliedMarkOrder() throws {
+        let passage = try rule("35:28")
+        let text = "﴿" + bare(passage.text) + "﴾"
+        let result = Self.index.lookup(text)
+        let match = try XCTUnwrap(result.matches.first { $0.passage.id == "35:28" })
+        XCTAssertTrue(match.confirmed)
+        XCTAssertFalse(match.embedded)
+        XCTAssertEqual(result.protectedWords.count, 17)
+        XCTAssertEqual(ArabicWitness.protectedReadings(in: text), result.protectedWords)
+        XCTAssertEqual(result.protectedWords[(text as NSString).range(of: "العلماء").location], "الْعُلَمَاءُ")
+        XCTAssertEqual(result.protectedWords[(text as NSString).range(of: "الله").location], "اللَّهَ")
+        let typed = text.replacingOccurrences(of: "إنما", with: "إنَّمَا")
+        let wordStart = try XCTUnwrap(ArabicWitness.Word.scan(typed).first { $0.bare == "إنما" }).range.location
+        let completed = try XCTUnwrap(Self.index.lookup(typed).protectedWords[wordStart])
+        XCTAssertTrue(completed.utf8.elementsEqual("إِنَّمَا".utf8))
+    }
+
+    func testConflictInEitherRoleStopsTheWholePassage() throws {
+        let text = bare(try rule("35:28").text)
+        for (word, wrong) in [("الله", "اللهُ"), ("العلماء", "العلماءَ"), ("العلماء", "العلماءُُ")] {
+            let input = text.replacingOccurrences(of: word, with: wrong)
+            let result = Self.index.lookup(input)
+            let match = try XCTUnwrap(result.matches.first { $0.passage.id == "35:28" })
+            let difference = try XCTUnwrap(match.conflicts.first)
+            XCTAssertEqual(difference.typed, wrong)
+            XCTAssertEqual((input as NSString).substring(with: difference.range), wrong)
+            XCTAssertFalse(match.confirmed)
+            XCTAssertTrue(result.protectedWords.isEmpty)
+        }
+    }
+
+    func testFragmentsCompetingVersesAndOrthographyDoNotProtect() throws {
+        let fragment = "إنما يخشى الله من عباده العلماء"
+        let report = Self.index.lookup(fragment)
+        let hit = try XCTUnwrap(report.matches.first { $0.passage.id == "35:28" })
+        XCTAssertFalse(hit.complete)
+        XCTAssertEqual((fragment as NSString).substring(with: try XCTUnwrap(hit.inputLocus)),
+                       "يخشى الله من عباده العلماء")
+        XCTAssertTrue(report.protectedWords.isEmpty)
+        let repeated = Self.index.lookup("فبأي آلاء ربكما تكذبان")
+        let verses = repeated.matches.filter { $0.complete && $0.passage.isVerse }
+        XCTAssertEqual(verses.count, 31)
+        XCTAssertTrue(verses.allSatisfy { $0.competing })
+        XCTAssertTrue(repeated.protectedWords.isEmpty)
+        let original = bare(try rule("35:28").text)
+        for variant in [original.replacingOccurrences(of: "إنما", with: "انما"),
+                        original.replacingOccurrences(of: "يخشى", with: "يخشي"),
+                        original.replacingOccurrences(of: "إنما", with: "إنـما"),
+                        original.replacingOccurrences(of: "يخشى", with: "يخشى،"),
+                        original.replacingOccurrences(of: "يخشى", with: "يخشيه"),
+                        original.replacingOccurrences(of: "يخشى", with: "يخش\u{200D}ى")] {
+            let result = Self.index.lookup(variant)
+            XCTAssertFalse(result.matches.contains { $0.passage.id == "35:28" && $0.confirmed })
+            XCTAssertTrue(result.protectedWords.isEmpty)
+        }
+    }
+
+    func testSeparateRecensionsAndCommentary() throws {
+        for id in ["bukhari.1", "bukhari.54"] {
+            let text = bare(try rule(id).text)
+            let report = Self.index.lookup(text)
+            XCTAssertEqual(report.matches.filter { $0.confirmed }.map { $0.passage.id }, [id])
+            XCTAssertFalse(report.protectedWords.isEmpty)
+            let embedded = "🖋️ قال الشارح «" + text + "» وهذا تعليقه"
+            let context = Self.index.lookup(embedded)
+            let hit = try XCTUnwrap(context.matches.first { $0.passage.id == id })
+            XCTAssertTrue(hit.embedded)
+            XCTAssertEqual((embedded as NSString).substring(with: hit.inputRange), text)
+            XCTAssertTrue(context.protectedWords.isEmpty)
+        }
+        XCTAssertTrue(Self.index.lookup("حدثنا الحميدي عبد الله بن الزبير").matches.allSatisfy { !$0.passage.id.hasPrefix("bukhari") })
+        XCTAssertFalse(Self.index.lookup("إنما الأعمال بالنيات").matches.contains { $0.confirmed })
+        XCTAssertFalse(Self.index.lookup("إنما الأعمال بالنية").matches.contains { $0.confirmed })
+    }
+
+    func testNestedAndRepeatedCitationsKeepDistinctSpans() throws {
+        let report = try rule("muslim.2256a")
+        let text = "📖 " + report.text + "؛ " + report.text
+        let matches = Self.index.lookup(text).matches
+        let outer = matches.filter { $0.passage.id == report.id && $0.complete }
+        let inner = matches.filter { $0.passage.id == "labid.muslim" && $0.complete }
+        XCTAssertEqual(outer.count, 2)
+        XCTAssertEqual(inner.count, 2)
+        for (a, b) in zip(outer, inner) {
+            XCTAssertGreaterThan(b.inputRange.location, a.inputRange.location)
+            XCTAssertEqual(NSMaxRange(b.inputRange), NSMaxRange(a.inputRange))
+            XCTAssertEqual(bare((text as NSString).substring(with: try XCTUnwrap(b.inputLocus))), "ما خلا الله")
+        }
+        XCTAssertTrue(Self.index.lookup(text).protectedWords.isEmpty)
+    }
+
+    func testExceptionsNeverApplyToOrdinaryProse() throws {
+        XCTAssertEqual(try rule("sibawayh.poetry").note?.scope, .poetic)
+        XCTAssertNotNil(try rule("sibawayh.poetry").note?.alternative)
+        XCTAssertNotNil(try rule("ajurrum.opening").note?.alternative)
+        XCTAssertEqual(try rule("maydani.2725").note?.scope, .fixed)
+        for text in ["كتب الطالب الدرس", "ضيعتَ كتابك", "قلما يدوم وصال", "علم",
+                     try rule("sibawayh.poetry").text, try rule("maydani.2725").text] {
+            XCTAssertTrue(Self.index.lookup(text).protectedWords.isEmpty)
+        }
+        let wrong = Self.index.lookup("الصيف ضيعتَ اللبن")
+        XCTAssertTrue(wrong.matches.contains { $0.passage.id == "maydani.2725" && !$0.conflicts.isEmpty })
+    }
+
+    func testCorruptMissingAndOversizeFailClosed() throws {
+        let missing = ArabicWitness.Index(notes: nil, verses: nil).lookup("إنما الأعمال بالنيات")
+        XCTAssertFalse(missing.hasNotes)
+        XCTAssertFalse(missing.hasQuran)
+        XCTAssertTrue(missing.matches.isEmpty)
+        let pack = try resource("Witnesses", "json")
+        let verses = try resource("tanzil-plain", "txt")
+        let changed = String(decoding: pack, as: UTF8.self).replacingOccurrences(of: "bukhari.1", with: "bukhari.2")
+        let invalid = ArabicWitness.Index(notes: Data(changed.utf8), verses: Data(verses.dropFirst(20)))
+        let report = invalid.lookup("إنما الأعمال بالنيات")
+        XCTAssertFalse(report.hasNotes)
+        XCTAssertFalse(report.hasQuran)
+        XCTAssertTrue(report.rules.isEmpty)
+        let notesOnly = ArabicWitness.Index(notes: pack, verses: nil).lookup("")
+        XCTAssertTrue(notesOnly.hasNotes)
+        XCTAssertFalse(notesOnly.hasQuran)
+        XCTAssertFalse(notesOnly.rules.contains { $0.isVerse })
+        let long = Self.index.lookup(String(repeating: "ع", count: 4_097))
+        XCTAssertTrue(long.truncated)
+        XCTAssertTrue(long.protectedWords.isEmpty)
+    }
+}
