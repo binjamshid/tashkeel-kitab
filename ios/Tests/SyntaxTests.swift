@@ -83,4 +83,63 @@ final class SyntaxTests: XCTestCase {
             }
         }
     }
+
+    func testAnAttachedRoleNeedsTheLocalConstructionAndVoice() throws {
+        let unknown = try XCTUnwrap(ArabicGrammar.analyze(["لوزم"], baseline: []).first)
+        func resolve(_ words: [String], _ reading: String, _ hints: [ArabicSyntax.Hint?]) -> ArabicGrammar.Decision {
+            ArabicSyntax.refine(unknown, reading: reading, index: words.count - 1, words: words, hints: hints)
+        }
+        let perfect = predicted(.perfect, .other)
+        let patient = predicted(.noun, .nominative, link: .deputy, head: 0)
+        let decided = resolve(["أُعْلِنَ", "القرار"], "الْقَرَارُ", [perfect, patient])
+        XCTAssertEqual(decided.role, "نائب فاعل")
+        XCTAssertEqual(decided.governor, 0)
+        XCTAssertTrue(decided.uncertain)
+        let agent = predicted(.noun, .nominative, link: .subject, head: 0)
+        let blocked = resolve(["أُعْلِنَ", "القرار"], "الْقَرَارُ", [perfect, agent])
+        XCTAssertNotEqual(blocked.role, "فاعل")
+        XCTAssertNil(blocked.governor)
+        let inverse = resolve(["أَعْلَنَ", "الرئيس"], "الرَّئِيسُ", [perfect, patient])
+        XCTAssertNotEqual(inverse.role, "نائب فاعل")
+        let coordinate = predicted(.noun, .nominative, link: .coordinated, head: 0)
+        let grouped = resolve(["الرئيس", "ثم", "المدير"], "الْمُدِيرُ",
+                              [agent, predicted(.coordinating, .other), coordinate])
+        XCTAssertEqual(grouped.role, "معطوف")
+        XCTAssertEqual(grouped.governor, 0)
+        let plain = resolve(["الرئيس", "مع", "المدير"], "الْمُدِيرُ",
+                            [agent, predicted(.adposition, .other), coordinate])
+        XCTAssertNotEqual(plain.role, "معطوف")
+        let adp = predicted(.adposition, .other)
+        let dependent = predicted(.noun, .genitive)
+        let literal = resolve(["في", "الصين"], "الصِّينِ", [adp, dependent])
+        XCTAssertEqual(literal.role, "اسم مجرور")
+        XCTAssertEqual(literal.sign, "الكسرة الظاهرة")
+        XCTAssertEqual(literal.carrier, 4)
+        let who = resolve(["مَن", "المسافر"], "الْمُسَافِرِ", [adp, dependent])
+        XCTAssertNotEqual(who.role, "اسم مجرور")
+        let dual = resolve(["في", "الصفين"], "الصَّفَّيْنِ", [adp, dependent])
+        XCTAssertNotEqual(dual.sign, "الكسرة الظاهرة")
+        let suffix = resolve(["من", "صفه"], "صَفِّهِ", [adp, dependent])
+        XCTAssertNotEqual(suffix.carrier, 2)
+    }
+
+    func testAdjectiveAndConstructAreNotInterchangeable() throws {
+        let unknown = try XCTUnwrap(ArabicGrammar.analyze(["لوزم"], baseline: []).first)
+        let noun = predicted(.noun, .genitive)
+        let adjective = predicted(.adjective, .genitive, link: .adjective, head: 1)
+        let words = ["في", "المنطقة", "الصناعية"]
+        let phrase = ArabicSyntax.refine(unknown, reading: "الصِّنَاعِيَّةِ", index: 2,
+            words: words, hints: [predicted(.adposition, .other), noun, adjective])
+        XCTAssertEqual(phrase.role, "نعت")
+        XCTAssertEqual(phrase.governor, 1)
+        let wrong = ArabicSyntax.refine(unknown, reading: "الصِّنَاعِيَّةِ", index: 2, words: words,
+            hints: [predicted(.adposition, .other), noun, predicted(.noun, .genitive, link: .dependent, head: 1)])
+        XCTAssertNotEqual(wrong.role, "مضاف إليه")
+        let nunation = ArabicSyntax.refine(unknown, reading: "الْمَدِينَةِ", index: 1, words: ["بَابٌ", "المدينة"],
+            hints: [predicted(.noun, .nominative), predicted(.noun, .genitive, link: .dependent, head: 0)])
+        XCTAssertNotEqual(nunation.role, "مضاف إليه")
+        let misdirected = ArabicSyntax.refine(unknown, reading: "الْمَدِينَةِ", index: 1,
+            words: ["باب", "المدينةِ"], hints: [noun, predicted(.noun, .genitive, link: .dependent, head: 2)])
+        XCTAssertNil(misdirected.governor)
+    }
 }

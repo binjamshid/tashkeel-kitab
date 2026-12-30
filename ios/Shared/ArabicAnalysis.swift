@@ -330,7 +330,8 @@ extension TashkeelEngine {
                     }
                     let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : proposed ?? selected)
                     if let hints, allowSentence, locked == nil, override == nil, !allLabeled || bounded.count > 6 {
-                        decision = ArabicSyntax.refine(decision, reading: chosen, index: i, words: bounded, hints: hints)
+                        decision = ArabicSyntax.refine(decision, reading: chosen, index: i, words: bounded,
+                                                       hints: hints, preceding: words)
                     }
                     let candidate = ArabicMarks.merge(original, chosen, carrier: decision.displayEnding(in: original))
                     let literal = VocalizedForms(raw: original, full: original, internalOnly: original)

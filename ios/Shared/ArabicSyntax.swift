@@ -34,6 +34,10 @@ struct ArabicSyntax: Sendable {
         let state: State
         let head: Int?
         let partScore, linkScore, stateScore, headScore: Float
+        // Noun, adjective, name and numeral can compete while still
+        // agreeing that the token belongs to the nominal paradigm.
+        var nominalMass: Float = 0
+        var classScore: Float { part.nominal ? max(partScore, nominalMass) : partScore }
     }
 
     static let byteCount = 2_455_228
@@ -118,9 +122,13 @@ struct ArabicSyntax: Sendable {
                 let head = distance.0 <= 8 ? i - distance.0 : i + (distance.0-8)
                 guard let part = Part(rawValue: pos.0), let link = Link(rawValue: relation.0),
                       let state = State(rawValue: tag.0) else { return nil }
+                let peak = logits[base + pos.0] + bias[pos.0]
+                var nominal: Float = 0
+                for j in 1...4 { nominal += expf(logits[base+j] + bias[j] - peak) * pos.1 }
                 hints[i] = Hint(part: part, link: link, state: state,
                                 head: head != i && (start..<end).contains(head) ? head : nil,
-                                partScore: pos.1, linkScore: relation.1, stateScore: tag.1, headScore: distance.1)
+                                partScore: pos.1, linkScore: relation.1, stateScore: tag.1, headScore: distance.1,
+                                nominalMass: min(nominal, 1))
             }
             start = end
         }
@@ -129,13 +137,38 @@ struct ArabicSyntax: Sendable {
 }
 
 extension ArabicSyntax {
+    /// A relation label cannot decide voice. Require a recognizable
+    /// vowel pattern, and keep an unvocalized or weak stem unresolved.
+    private static func passive(_ token: String, part: Part) -> Bool? {
+        guard var word = ArabicMarks.units(token), word.count >= 3 else { return nil }
+        func mark(_ letter: [Unicode.Scalar]) -> Unicode.Scalar? { letter.first(where: ArabicMarks.short) }
+        if word.count >= 4, ["و", "ف"].contains(word[0][0]), mark(word[0]) == "َ",
+           word.count > 4 || mark(word[1]) == "ُ" {
+            word.removeFirst()
+        }
+        if part == .perfect, word.count > 3, word.last?.first == "ت",
+           mark(word[word.count-2]) == "َ" { word.removeLast() }
+        guard let first = mark(word[0]) else { return nil }
+        let before = mark(word[word.count-2])
+        if part == .perfect {
+            if first == "ُ" && before == "ِ" { return true }
+            if first == "َ" { return false }
+        }
+        if part == .imperfect {
+            if first == "ُ" && before == "َ" { return true }
+            if first == "َ" || (first == "ُ" && before == "ِ") { return false }
+        }
+        return nil
+    }
+
     /// Expose a tentative case even when the attachment remains unresolved.
     /// Never turn a predicted dependency into a governor without the local
     /// preposition, verb, or construct head needed for that interpretation.
     static func refine(_ old: ArabicGrammar.Decision, reading: String, index i: Int,
-                       words: [String], hints: [Hint?]) -> ArabicGrammar.Decision {
+                       words: [String], hints: [Hint?],
+                       preceding: [ArabicAnalysis.Word] = []) -> ArabicGrammar.Decision {
         guard words.indices.contains(i), hints.count == words.count, let hint = hints[i],
-              hint.partScore >= 0.70, hint.stateScore >= 0.64,
+              hint.classScore >= 0.70, hint.stateScore >= 0.64, !old.linkedReading,
               let raw = ArabicMarks.units(words[i]), let form = ArabicMarks.units(reading),
               form.count == raw.count, form.count >= 2,
               zip(raw, form).allSatisfy({ $0[0] == $1[0] }),
@@ -148,18 +181,29 @@ extension ArabicSyntax {
 
         func bare(_ text: String) -> String { String(text.unicodeScalars.filter { !EngineGlyph.isMark($0) }) }
         let key = bare(words[i])
+        func realized(_ j: Int) -> String {
+            let offset = preceding.count - (i-j)
+            if preceding.indices.contains(offset) { return preceding[offset].full }
+            return words[j]
+        }
         let previous = i > 0 ? bare(words[i-1]) : ""
         let next = i+1 < words.count ? bare(words[i+1]) : ""
         let vowel = last.first(where: ArabicMarks.short)
-        let prep = ["في", "من", "إلى", "عن", "على", "منذ", "حتى"].contains(previous)
+        let who = previous == "من" && words[i-1].first?.unicodeScalars.contains("َ") == true
+        let prep = !who && ["في", "من", "إلى", "عن", "على", "منذ", "حتى"].contains(previous)
         let hasArticle = key.hasPrefix("ال")
         let supported = key.hasSuffix("ا") && form[form.count-2].contains("ً")
         let plural = key.hasSuffix("ات") && !["أوقات", "أبيات", "أصوات", "أموات", "نبات", "ثبات"]
             .contains(hasArticle ? String(key.dropFirst(2)) : key)
         // Do not generalize a short-vowel rule to a letter sign or a suffix.
         if old.carrier.map({ $0 < form.count-1 }) == true && !supported { return old }
-        if key.hasSuffix("ون") || key.hasSuffix("ين") || key.hasSuffix("ان") || key.hasSuffix("وا")
-            || key.hasSuffix("ى") || (key.hasSuffix("ا") && !supported) { return old }
+        let articleless = hasArticle ? String(key.dropFirst(2)) : key
+        let lexicalNun = ["قانون", "شؤون", "زيتون", "ليمون", "مليون", "إنسان", "ميدان", "برهان",
+                           "حصان", "صين", "فلسطين", "تشرين", "حسين", "دين", "عين", "حين", "لبنان",
+                           "سودان", "إيران", "عمان", "يابان", "أردن", "إعلان", "بيان", "مكان", "سكان"].contains(articleless)
+        if !lexicalNun && (key.hasSuffix("ون") || key.hasSuffix("ين") || key.hasSuffix("ان")) { return old }
+        if key.hasSuffix("وا") || key.hasSuffix("ى") || (key.hasSuffix("ا") && !supported) { return old }
+        if !imperfect && !hasArticle && ArabicGrammar.hasBoundPronoun(words[i]) { return old }
         if imperfect {
             guard let initial = key.first, "أنيت".contains(initial), !hasArticle, !prep else { return old }
         } else if ["الذي", "التي", "الآن", "الذين", "اللاتي", "هذا", "هذه", "هو", "هي"].contains(key) {
@@ -182,7 +226,9 @@ extension ArabicSyntax {
         default: return old
         }
         let state = hint.state.label
-        if old.hasResolvedRole && !old.uncertain && old.reading == reading { return old }
+        let generic = old.role == "مبتدأ" || old.role == "خبر"
+        if old.hasResolvedRole && !old.uncertain && old.reading == reading &&
+            !(generic && words.count > 5 && hint.linkScore >= 0.85 && hint.headScore >= 0.75) { return old }
         if old.state != state.0 && !old.uncertain && words.count <= 5 { return old }
         if old.hasResolvedRole && old.state != state.0 && raw.last?.contains(where: ArabicMarks.short) == true {
             return old
@@ -230,20 +276,32 @@ extension ArabicSyntax {
             explain("اسم مجرور", "Object of a preposition", i-1,
                     "سبق الاسم حرف جر، ووافقت الكسرة هذا التركيب.", "The preceding preposition and the kasra agree.")
         } else if let h = hint.head, h >= 0, h < i, let head = hints[h],
-                  hint.linkScore >= 0.62, hint.headScore >= 0.55, head.partScore >= 0.65 {
+                  hint.linkScore >= 0.62, hint.headScore >= 0.55, head.classScore >= 0.65 {
             let verb = head.part == .imperfect || head.part == .perfect
+            let headReading = realized(h)
+            let voice = verb ? passive(headReading, part: head.part) : nil
+            let nunated = headReading.last?.unicodeScalars.contains { ["ٌ","ٍ","ً"].contains($0) } == true
             if hint.link == .dependent && hint.state == .genitive && head.part.nominal && h == i-1
-                && !previous.hasPrefix("ال") && !previous.hasSuffix("ه") && !previous.hasSuffix("ها") {
+                && !nunated && !previous.hasPrefix("ال") && !ArabicGrammar.hasBoundPronoun(words[h]) {
                 explain("مضاف إليه", "Genitive complement", h,
                         "يرجّح تعاقب الاسمين وجر الثاني أن الأول مضاف.", "Two adjacent nouns and a genitive second form suggest a construct.")
             } else if hint.link == .adjective && hint.part == .adjective && head.part.nominal
                         && head.state == hint.state && hasArticle == bare(words[h]).hasPrefix("ال") {
                 explain("نعت", "Adjective", h,
                         "توافق الوصف والموصوف في التعريف والإعراب.", "The proposed modifier agrees with its head in definiteness and case.")
+            } else if hint.link == .coordinated, head.part.nominal, head.state == hint.state,
+                      h < i-1, ["و", "ف", "ثم", "بل", "أو", "أم"].contains(previous),
+                      hints[i-1]?.part == .coordinating {
+                explain("معطوف", "Coordinated noun", h,
+                        "ظهر حرف عطف واتفق الاسمان في الإعراب.", "An overt conjunction links two nouns with matching case.")
+            } else if verb && hint.link == .deputy && hint.state == .nominative && voice == true {
+                explain("نائب فاعل", "Passive subject", h,
+                        "يؤيّد بناء الفعل للمجهول ورفع الاسم نيابتَه عن الفاعل.",
+                        "The passive vowel pattern and the nominative support a passive subject.")
             } else if verb && hint.link == .object && hint.state == .accusative {
                 explain("مفعول به", "Direct object", h,
                         "يرجّح نصب الاسم وتعلّقه بالفعل وقوع الحدث عليه.", "The accusative and the preceding verb suggest a direct object.")
-            } else if verb && hint.link == .subject && hint.state == .nominative {
+            } else if verb && hint.link == .subject && hint.state == .nominative && voice != true {
                 explain("فاعل", "Subject", h,
                         "يرجّح رفع الاسم وتعلّقه بالفعل أنه الفاعل.", "The nominative and the preceding verb suggest a subject.")
             }

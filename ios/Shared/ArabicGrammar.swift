@@ -2197,6 +2197,10 @@ private struct Parser {
 
 
 extension ArabicGrammar {
+    static func hasBoundPronoun(_ text: String) -> Bool {
+        !Token(text, baseline: text).suffix.isEmpty
+    }
+
     /// Reuse the host's morphology for nouns licensed by a larger construction.
     /// Neither the last glyph nor a suffix such as ين decides role or case.
     static func exclamatorySubject(_ raw: String, prior: Decision) -> Decision? {
