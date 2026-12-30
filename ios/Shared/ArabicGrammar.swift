@@ -3039,3 +3039,29 @@ extension ArabicGrammar {
         return [verb,subject,complement]
     }
 }
+
+extension ArabicGrammar {
+    /// Keep the lexical scope of the complete-clause rules local. A noun that
+    /// is also a verb elsewhere must not change the classification of a fragment.
+    private static let clauseNouns = forms("""
+        نَاس فَقِير نَهْر لَيْل مَدِينَة مَسَافَة طَائِر حَجَر تِلْمِيذ فَرِيق وَفْد صَوْت كُرَة لَاعِب جُنْدِيّ عَدُوّ مَرِيض طَبِيب
+        شَاعِر قَصِيدَة مَطَر بَرْد مَاء دَوَاء رِيح نَار زَهْر نَبَات ظَلَام نُور
+        تَعَب حَارِس سَائِق بَاحِث مَرْكَب شَاطِئ نِيل قَمَر سُور شَمْس غُرُوب
+        سِكَّة شَارِع ثَوْب غُصْن جَيْش قَائِد بَلَد سَفِينَة لِسَان فَهْم نَجَاح
+        """)
+    static func clauseNoun(_ raw: String, prior: Decision, state: ArabicCase,
+                           role: (String, String), head: Int?, reason: (String, String),
+                           prefixed: Bool = false) -> Decision? {
+        let t = Token(raw, baseline: prior.reading)
+        guard t.source.valid, t.end < 64, t.nominal, t.definite, !t.conjunction, !t.tanwin,
+              t.attachedPrep == prefixed, t.caseEvidence.admits(state),
+              let form = nominalForms[t.stem] ?? clauseNouns[t.stem] else { return nil }
+        var d = t.noun(Assignment(role, state, head, reason), construct: false, lexicalForm: form)
+        guard d.state == state.label.ar, d.reason != spellingWarning.ar,
+              let reading = ArabicMarks.merge(raw, d.reading, carrier: d.carrier) else { return nil }
+        d.reading = reading.full
+        d.linkedReading = true
+        d.cuts = (prefixed ? [1] : []) + (t.suffix.isEmpty ? [] : [t.end + 1])
+        return d
+    }
+}

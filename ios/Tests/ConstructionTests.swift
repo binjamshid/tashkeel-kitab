@@ -581,4 +581,398 @@ final class ConstructionTests: XCTestCase {
         XCTAssertEqual(ordinary.words[1].decision.role,"فاعل")
         XCTAssertTrue(ordinary.words[1].full.hasSuffix("لُ"))
     }
+
+    func testCognateAccusativePairsTheVerbAndItsSource() throws {
+        for (source, action, stem, verbalNoun, root) in [
+            ("اجتهد الطالب اجتهادا", "اِجْتَهَدَ", "الطَّالِبُ", "اِجْتِهَادًا", "جهد"),
+            ("انكسر الزجاج انكسارا", "اِنْكَسَرَ", "الزُّجَاجُ", "اِنْكِسَارًا", "كسر"),
+            ("انتصر الفريق انتصارا", "اِنْتَصَرَ", "الْفَرِيقُ", "اِنْتِصَارًا", "نصر"),
+            ("فرح الطفل فرحا", "فَرِحَ", "الطِّفْلُ", "فَرَحًا", "فرح"),
+            ("سار المسافر سيرا", "سَارَ", "الْمُسَافِرُ", "سَيْرًا", "سير"),
+            ("ارتفع الصوت ارتفاعا", "اِرْتَفَعَ", "الصَّوْتُ", "اِرْتِفَاعًا", "رفع")
+        ] {
+            let a = try analysis(source)
+            XCTAssertEqual(a.forms.full, [action, stem, verbalNoun].joined(separator: " "), source)
+            XCTAssertEqual(a.words.map(\.decision.role), ["فعل ماض", "فاعل", "مفعول مطلق"], source)
+            let m = a.words[2]
+            XCTAssertEqual(m.governor, a.words[0].id, source)
+            XCTAssertEqual(m.decision.state, "منصوب", source)
+            XCTAssertEqual(m.decision.root, root, source)
+            XCTAssertEqual(m.decision.root, a.words[0].decision.root, source)
+            XCTAssertTrue(m.decision.reason.contains("توكيد"), source)
+            XCTAssertTrue(m.decision.reasonEN.contains("emphas"), source)
+            XCTAssertEqual(m.decision.carrier, m.source.count-2, source)
+            XCTAssertTrue(a.forms.endings.utf8.suffix("ًا".utf8.count).elementsEqual("ًا".utf8), source)
+            XCTAssertFalse(a.forms.internalOnly.contains("ً"), source)
+            XCTAssertFalse(a.words.contains(where: \.conflict), source)
+        }
+    }
+
+    func testObjectAndCognateCanCoexistWithAModifier() throws {
+        for (source, verb, object, noun, modifier) in [
+            ("أكرم الرجل الضيف إكراما عظيما", "أَكْرَمَ", "الضَّيْفَ", "إِكْرَامًا", "عَظِيمًا"),
+            ("استقبل المدير الوفد استقبالا حارا", "اِسْتَقْبَلَ", "الْوَفْدَ", "اِسْتِقْبَالًا", "حَارًّا"),
+            ("شرح المعلم الدرس شرحا واضحا", "شَرَحَ", "الدَّرْسَ", "شَرْحًا", "وَاضِحًا"),
+            ("قرأ الطالب الكتاب قراءة متأنية", "قَرَأَ", "الْكِتَابَ", "قِرَاءَةً", "مُتَأَنِّيَةً"),
+            ("رتب الطالب الكتب ترتيبا حسنا", "رَتَّبَ", "الْكُتُبَ", "تَرْتِيبًا", "حَسَنًا"),
+        ] {
+            let words = try analysis(source).words
+            XCTAssertEqual(words.map(\.decision.role), ["فعل ماض", "فاعل", "مفعول به", "مفعول مطلق", "نعت"], source)
+            XCTAssertEqual(words[0].full, verb, source)
+            XCTAssertEqual(words[2].full, object, source)
+            XCTAssertEqual(words[3].full, noun, source)
+            XCTAssertEqual(words[4].full, modifier, source)
+            XCTAssertEqual(words[2].governor, words[0].id)
+            XCTAssertEqual(words[3].governor, words[0].id)
+            XCTAssertEqual(words[4].governor, words[3].id)
+            XCTAssertTrue(words[3].decision.reason.contains("النوع"), source)
+            XCTAssertEqual(words[3].decision.carrier, words[3].source.count-(noun.hasSuffix("ةً") ? 1 : 2))
+            XCTAssertFalse(words.contains(where: \.conflict), source)
+        }
+    }
+
+    func testCountedOccurrenceAndSupportAlifKeepTheTrueCarrier() throws {
+        let dual = try analysis("ضربتُ الكرة ضربتين")
+        XCTAssertEqual(dual.words.last?.full, "ضَرْبَتَيْنِ")
+        let m = try XCTUnwrap(dual.words.last)
+        XCTAssertEqual(m.decision.role, "مفعول مطلق")
+        XCTAssertEqual(m.decision.sign, "الياء")
+        XCTAssertEqual(m.decision.carrier, 4)
+        XCTAssertTrue(m.decision.reason.contains("العدد"))
+        XCTAssertEqual(m.governor, dual.words.first?.id)
+        XCTAssertEqual(dual.words[1].full, "الْكُرَةَ")
+        let other = try analysis("ضربتَ ضربا")
+        XCTAssertEqual(other.forms.full, "ضَرَبْتَ ضَرْبًا")
+        XCTAssertEqual(other.words.last?.decision.role, "مفعول مطلق")
+        let written = "اجتهد الطالب اجتهاداً"
+        let placed = try analysis(written)
+        XCTAssertEqual(placed.words.last?.decision.role, "مفعول مطلق")
+        XCTAssertEqual(placed.words.last?.decision.carrier, 5)
+        XCTAssertEqual(placed.forms.full.unicodeScalars.filter { $0 == "ً" }.count, 1)
+        XCTAssertTrue(placed.forms.full.utf8.suffix("داً".utf8.count).elementsEqual("داً".utf8))
+    }
+
+    func testMotiveIsAReadingWithConditionsAndNotManner() throws {
+        for (source, verb, noun) in [
+            ("وقف التلميذ احتراما للمعلم", "وَقَفَ", "اِحْتِرَامًا"),
+            ("اجتهد الطالب طلبا للعلم", "اِجْتَهَدَ", "طَلَبًا"),
+            ("وقف الطالب إجلالا لأستاذه", "وَقَفَ", "إِجْلَالًا"),
+            ("سكت الطفل خوفا", "سَكَتَ", "خَوْفًا")
+        ] {
+            let a = try analysis(source)
+            let motive = a.words[2]
+            XCTAssertEqual(motive.full, noun, source)
+            XCTAssertEqual(motive.decision.role, "مفعول لأجله", source)
+            XCTAssertEqual(motive.decision.state, "منصوب", source)
+            XCTAssertTrue(motive.decision.uncertain, source)
+            XCTAssertTrue(motive.decision.reason.contains("الفاعل"), source)
+            XCTAssertTrue(motive.decision.reason.contains("الزمن"), source)
+            XCTAssertEqual(motive.governor, a.words[0].id, source)
+            XCTAssertEqual(a.words[0].full, verb, source)
+            if a.words.count == 4 {
+                XCTAssertEqual(a.words[3].decision.state, "مجرور", source)
+                XCTAssertNil(a.words[3].governor, source)
+                XCTAssertTrue(a.words[3].decision.cuts.contains(1), source)
+                XCTAssertTrue(a.words[3].decision.reason.contains("اللام"), source)
+            }
+        }
+        let manner = try analysis("جاء الطالب مجتهدا")
+        XCTAssertEqual(manner.words.last?.decision.role, "حال")
+        let object = try analysis("رأيت قراءة الطالب")
+        XCTAssertEqual(object.words[1].decision.role, "مفعول به")
+        for input in ["طلب الطالب العلم طلبا", "أحب الولد اللعب", "جاء الرجل بالكتاب", "قرأت طلبا للطالب"] {
+            XCTAssertFalse(try analysis(input).words.contains { $0.decision.role == "مفعول لأجله" }, input)
+        }
+    }
+
+    func testCognateFrameRejectsFalseMatchesAndManualConflicts() throws {
+        for text in ["اجتهِدْ الطالب اجتهادا", "أُكْرِمَ الرجل الضيف إكراما",
+                     "انكسر الزجاجُ انكسارٌ", "اجتهد الطالبُ. اجتهادا",
+                     "شرح المعلم الدرس شرحُا", "فرح الطفل فرحًا شديدة",
+                     "قرأ الطالب الكتاب قراءةٌ متأنية", "الطالب اجتهادا", "كتابة الطالب كتابة",
+                     "سار المسافر سيرا إلى", "أكرم الرجل الضيف 123 إكراما عظيما",
+                     "طلبتُ كتابة الكتاب", "جاء الطالب مسرعا", "أكرم الرجل الضيف إجلالا"] {
+            let a = try analysis(text)
+            XCTAssertTrue(a.forms.raw.utf8.elementsEqual(text.utf8))
+            XCTAssertFalse(a.words.contains { $0.decision.role == "مفعول مطلق" }, text)
+        }
+    }
+
+    func testAnUnlikelyActorCanBeOverruledByAnExplicitReading() throws {
+        let a = try analysis("شرح الدرس المعلم شرحا")
+        XCTAssertEqual(a.forms.full, "شَرَحَ الدَّرْسَ الْمُعَلِّمُ شَرْحًا")
+        XCTAssertEqual(a.words[1].decision.role, "مفعول به")
+        XCTAssertEqual(a.words[2].decision.role, "فاعل")
+        XCTAssertTrue(a.words[1].decision.uncertain)
+        let poetic = try analysis("شرح الدرسُ المعلمَ شرحا")
+        XCTAssertEqual(poetic.words[1].decision.role, "فاعل")
+        XCTAssertEqual(poetic.words[2].decision.role, "مفعول به")
+        XCTAssertEqual(poetic.words[3].decision.role, "مفعول مطلق")
+        let one = try analysis("أكرم الضيف الرجل إكراما")
+        let object = try XCTUnwrap(one.words[1].alternatives.first { $0 == "الضَّيْفَ" })
+        let two = try analysis(one.forms.raw, choices: [one.words[1].id: object])
+        XCTAssertEqual(two.forms.full, "أَكْرَمَ الضَّيْفَ الرَّجُلُ إِكْرَامًا")
+        XCTAssertEqual(two.words[1].decision.role, "مفعول به")
+        XCTAssertEqual(two.words[2].decision.role, "فاعل")
+        XCTAssertEqual(two.words.last?.decision.root, "كرم")
+    }
+
+    func testFeminineVerbAndSubjectTaRemainDistinctWithTheMasdar() throws {
+        for (source, past, noun) in [
+            ("اجتهدت الطالبة اجتهادا", "اِجْتَهَدَتِ", "الطَّالِبَةُ"),
+            ("فرحت البنت فرحا", "فَرِحَتِ", "الْبِنْتُ"),
+            ("قرأت المعلمة القصة قراءة", "قَرَأَتِ", "الْمُعَلِّمَةُ"),
+            ("اجتهدت هند اجتهادا", "اِجْتَهَدَتْ", "هِنْدٌ")
+        ] {
+            let report = try analysis(source)
+            XCTAssertEqual(report.words[0].full, past, source)
+            XCTAssertEqual(report.words[1].full, noun, source)
+            XCTAssertEqual(report.words[1].decision.role, "فاعل", source)
+            XCTAssertEqual(report.words.last?.decision.role, "مفعول مطلق", source)
+            XCTAssertTrue(report.words[0].decision.reason.contains("التأنيث"), source)
+        }
+        let attached = try analysis("قرأتُ القصة قراءة")
+        XCTAssertEqual(attached.forms.full, "قَرَأْتُ الْقِصَّةَ قِرَاءَةً")
+        XCTAssertEqual(attached.words[1].decision.role, "مفعول به")
+        XCTAssertEqual(attached.words[0].decision.carrier, 2)
+        let opposite = try analysis("قرأتِ القصةَ قراءة")
+        XCTAssertEqual(opposite.words[0].full, "قَرَأْتِ")
+        XCTAssertEqual(opposite.words[1].decision.role, "مفعول به")
+    }
+
+    func testLawlaBeforeANounMakesTheReplyLamDistinctFromAPreposition() throws {
+        for (source, topic, reply, actor) in [
+            ("لولا العلم لهلك الناس", "الْعِلْمُ", "لَهَلَكَ", "النَّاسُ"),
+            ("لولا المطر لجف الزرع", "الْمَطَرُ", "لَجَفَّ", "الزَّرْعُ"),
+            ("لولا النور لظهر الظلام", "النُّورُ", "لَظَهَرَ", "الظَّلَامُ"),
+            ("لولا الطبيب لمات المريض", "الطَّبِيبُ", "لَمَاتَ", "الْمَرِيضُ")
+        ] {
+            let a = try analysis(source)
+            XCTAssertEqual(a.forms.full, ["لَوْلَا", topic, reply, actor].joined(separator: " "), source)
+            XCTAssertEqual(a.words[0].decision.role, "حرف امتناع لوجود", source)
+            XCTAssertEqual(a.words[1].decision.role, "مبتدأ", source)
+            XCTAssertTrue(a.words[1].decision.reason.contains("محذوف"), source)
+            XCTAssertEqual(a.words[2].decision.state, "مبني", source)
+            XCTAssertEqual(a.words[2].decision.cuts, [1], source)
+            XCTAssertTrue(a.words[2].decision.reason.contains("جواب لولا"), source)
+            XCTAssertEqual(a.words[3].decision.role, "فاعل", source)
+            XCTAssertEqual(a.words[3].governor, a.words[2].id)
+            XCTAssertFalse(a.words.contains(where: \.conflict), source)
+        }
+        for text in ["لولا المطر لِجف الزرع", "لولا العلمِ لهلك الناس", "لولا الطبيب. لمات المريض",
+                     "لولا الزرع للمزارع", "لولا المطر لجف الزرع فوق"] {
+            let a = try analysis(text)
+            XCTAssertFalse(a.words.contains { $0.decision.role == "حرف امتناع لوجود" }, text)
+            XCTAssertTrue(a.forms.raw.utf8.elementsEqual(text.utf8))
+        }
+    }
+
+    func testLawlaOfferingUrgingAndReproachAreNotConditions() throws {
+        for source in ["لولا تستغفرون", "لولا تجتهد", "لولا تساعدون الفقير"] {
+            let a = try analysis(source)
+            XCTAssertEqual(a.words[0].full, "لَوْلَا", source)
+            XCTAssertEqual(a.words[0].decision.role, "حرف تحضيض أو عرض", source)
+            XCTAssertTrue(a.words[0].decision.uncertain, source)
+            XCTAssertEqual(a.words[1].decision.state, "مرفوع", source)
+            XCTAssertEqual(a.words[1].decision.sign, source.contains("ون") ? "ثبوت النون" : "الضمة الظاهرة", source)
+            XCTAssertNil(a.words[1].governor, source)
+        }
+        let past = try analysis("لولا اجتهدتَ")
+        XCTAssertEqual(past.forms.full, "لَوْلَا اِجْتَهَدْتَ")
+        XCTAssertEqual(past.words[0].decision.role, "حرف توبيخ", past.forms.raw)
+        XCTAssertTrue(past.words[0].decision.uncertain)
+        XCTAssertFalse(try analysis("لولا تجتهدْ").words[0].decision.role.contains("تحضيض"))
+    }
+
+    func testRequestAnswerAndCausalFaChangeTheMoodTogether() throws {
+        for (source, start, end, mood, sign) in [
+            ("اجتهد تنجح", "اِجْتَهِدْ", "تَنْجَحْ", "مجزوم", "السكون"),
+            ("اجتهد فتنجح", "اِجْتَهِدْ", "فَتَنْجَحَ", "منصوب", "الفتحة الظاهرة"),
+            ("اجتهدي تنجحي", "اِجْتَهِدِي", "تَنْجَحِي", "مجزوم", "حذف النون"),
+            ("اجتهدا فتنجحا", "اِجْتَهِدَا", "فَتَنْجَحَا", "منصوب", "حذف النون"),
+            ("اجتهدوا تنجحوا", "اِجْتَهِدُوا", "تَنْجَحُوا", "مجزوم", "حذف النون"),
+            ("اتق الله تفلح", "اِتَّقِ", "تُفْلِحْ", "مجزوم", "السكون"),
+            ("اصبر تظفر", "اِصْبِرْ", "تَظْفَرْ", "مجزوم", "السكون"),
+            ("اقرأ الكتاب فتفهم", "اِقْرَأِ", "فَتَفْهَمَ", "منصوب", "الفتحة الظاهرة")
+        ] {
+            let a = try analysis(source)
+            let last = try XCTUnwrap(a.words.last)
+            XCTAssertEqual(a.words.first?.full, start, source)
+            XCTAssertEqual(last.full, end, source)
+            XCTAssertEqual(last.decision.state, mood, source)
+            XCTAssertEqual(last.decision.sign, sign, source)
+            XCTAssertTrue(last.decision.reason.contains(mood == "مجزوم" ? "جواب الطلب" : "فاء السببية"), source)
+            XCTAssertEqual(last.decision.cuts.contains(1), mood == "منصوب", source)
+            XCTAssertNil(last.governor, source)
+            if a.words.count == 3 { XCTAssertEqual(a.words[1].decision.role, "مفعول به", source) }
+        }
+        let bare = try analysis("اجتهد تنجح")
+        let statement = try XCTUnwrap(bare.words[1].alternatives.first { $0 == "تَنْجَحُ" })
+        let other = try analysis(bare.forms.raw, choices: [bare.words[1].id: statement])
+        XCTAssertEqual(other.words[1].decision.state, "مرفوع")
+        XCTAssertTrue(other.words[1].decision.reason.contains("الاستئناف"))
+        let kept = try analysis("اجتهدوا فتنجحون")
+        XCTAssertEqual(kept.words[1].decision.state, "مرفوع")
+        XCTAssertEqual(kept.words[1].decision.sign, "ثبوت النون")
+        let spelling = try analysis("اجتهد فتنجحُ")
+        XCTAssertEqual(spelling.words[1].decision.state, "مرفوع")
+        for text in ["اجتهد. تنجح", "اجتهد، فتنجح", "اِجْتَهَدَ تنجح", "اجتهدا تنجحوا", "اكتبْ تنام", "اجتهد تنجحَ", "اجتهد الطالب تنجح"] {
+            let a = try analysis(text)
+            XCTAssertFalse(a.words.contains { $0.decision.reason.contains("جواب الطلب") || $0.decision.reason.contains("فاء السببية") }, text)
+        }
+    }
+
+    func testHollowAnswerKeepsTheWrittenStemAndAvoidsImpossibleAlternatives() throws {
+        for (source, verb, state) in [
+            ("اجتهد تفز", "تَفُزْ", "مجزوم"),
+            ("اجتهد فتفوز", "فَتَفُوزَ", "منصوب"),
+            ("اجتهد تفوز", "تَفُوزُ", "مرفوع"),
+            ("اجتهدوا تفوزوا", "تَفُوزُوا", "مجزوم"),
+            ("اقرأ تستفد", "تَسْتَفِدْ", "مجزوم"),
+            ("اقرأ فتستفيد", "فَتَسْتَفِيدَ", "منصوب")
+        ] {
+            let d = try XCTUnwrap(analysis(source).words.last)
+            XCTAssertEqual(d.full, verb, source)
+            XCTAssertEqual(d.decision.state, state, source)
+            if verb.hasSuffix("زْ") || verb.hasSuffix("دْ") {
+                XCTAssertEqual(d.decision.sign, "السكون", source)
+                XCTAssertTrue(d.alternatives.isEmpty, source)
+                XCTAssertTrue(d.decision.reason.contains("الأجوف"), source)
+            }
+        }
+        for text in ["اجتهد فتفز", "اقرأ فتستفد", "اجتهد تفزُ", "اقرأ تستفيدْ"] {
+            let a = try analysis(text)
+            XCTAssertFalse(a.words.contains { $0.decision.reason.contains("فاء السببية")
+                || $0.decision.reason.contains("جواب الطلب") }, text)
+            XCTAssertEqual(a.forms.raw, text)
+        }
+    }
+
+    func testAccompanimentRequiresADifferentRoleFromCoordination() throws {
+        for (source, governed) in [
+            ("سرت والنهر", "وَالنَّهْرَ"),
+            ("سرتُ والنيل", "وَالنِّيلَ"),
+            ("مشيت والشاطئ", "وَالشَّاطِئَ"),
+            ("سار المسافر والسور", "وَالسُّورَ")
+        ] {
+            let a = try analysis(source)
+            let partner = try XCTUnwrap(a.words.last)
+            XCTAssertEqual(partner.full, governed, source)
+            XCTAssertEqual(partner.decision.role, "مفعول معه", source)
+            XCTAssertEqual(partner.decision.state, "منصوب", source)
+            XCTAssertEqual(partner.governor, a.words[0].id)
+            XCTAssertTrue(partner.decision.reason.contains("المعيّة"), source)
+            XCTAssertEqual(partner.decision.cuts.first, 1)
+            XCTAssertFalse(partner.conflict)
+        }
+        let both = try analysis("سار الرجل والضيف")
+        XCTAssertEqual(both.words[2].decision.role, "معطوف")
+        XCTAssertEqual(both.words[2].full, "وَالضَّيْفُ")
+        XCTAssertEqual(both.words[2].governor, both.words[1].id)
+        let companion = try XCTUnwrap(both.words[2].alternatives.first { $0 == "وَالضَّيْفَ" })
+        let changed = try analysis(both.forms.raw, choices: [both.words[2].id: companion])
+        XCTAssertEqual(changed.words[2].decision.role, "مفعول معه")
+        XCTAssertEqual(changed.words[2].governor, changed.words[0].id)
+        let emphasis = try analysis("سرت أنا وزيد")
+        XCTAssertEqual(emphasis.forms.full, "سِرْتُ أَنَا وَزَيْدٌ")
+        XCTAssertEqual(emphasis.words[1].decision.role, "توكيد لفظي")
+        XCTAssertEqual(emphasis.words[2].decision.role, "معطوف")
+        for source in ["سار الرجل والنهرُ", "سرتُ والنهرِ", "سرتُ. والنهر", "كتب الطالب والكتاب", "سرتُ وزارني أخي"] {
+            let words = try analysis(source).words
+            XCTAssertNotEqual(words.last?.decision.role, "مفعول معه", source)
+        }
+    }
+
+    func testCircumstantialWawIntroducesAClauseWithItsOwnPredicate() throws {
+        for (source, lead, predicate) in [
+            ("جاء الرجل وقلبه مطمئن", "وَقَلْبُهُ", "مُطْمَئِنٌّ"),
+            ("عاد المسافر ووجهه مشرق", "وَوَجْهُهُ", "مُشْرِقٌ"),
+            ("حضر الطالب وهو فرح", "وَهُوَ", "فَرِحٌ"),
+            ("جاءت الطالبة وهي مسرورة", "وَهِيَ", "مَسْرُورَةٌ")
+        ] {
+            let a = try analysis(source)
+            XCTAssertEqual(a.words[2].full, lead, source)
+            XCTAssertEqual(a.words[3].full, predicate, source)
+            XCTAssertEqual(a.words[2].decision.role, "مبتدأ", source)
+            XCTAssertEqual(a.words[3].decision.role, "خبر", source)
+            XCTAssertEqual(a.words[3].governor, a.words[2].id, source)
+            XCTAssertEqual(a.words[2].decision.cuts.first, 1)
+            XCTAssertTrue(a.words[2].decision.reason.contains("في محل نصب حال"), source)
+            XCTAssertTrue(a.words[2].decision.uncertain, source)
+            XCTAssertTrue(a.words[2].decision.reason.contains("الاستئناف"), source)
+        }
+        for s in ["جاء الرجل وهي مسرورة", "جاء الرجل ووجهُه مشرقًا", "جاء الرجل. وقلبه مطمئن", "جاء الرجل وقلبه"] {
+            XCTAssertFalse(try analysis(s).words.contains { $0.decision.reason.contains("في محل نصب حال") }, s)
+        }
+    }
+
+    func testACommandCannotInventTheSeatOfHamza() throws {
+        for (raw, command, reply) in [
+            ("اقرئي تفهمي", "اِقْرَئِي", "تَفْهَمِي"),
+            ("اقرآ تفهما", "اِقْرَآ", "تَفْهَمَا"),
+            ("اقرؤوا فتفهموا", "اِقْرَؤُوا", "فَتَفْهَمُوا")
+        ] {
+            let a = try analysis(raw)
+            XCTAssertEqual(a.forms.full, command + " " + reply, raw)
+            XCTAssertEqual(a.words[0].decision.sign, "حذف النون")
+            XCTAssertEqual(a.words[1].decision.sign, "حذف النون")
+            XCTAssertTrue(a.forms.raw.utf8.elementsEqual(raw.utf8))
+        }
+        for (raw, action) in [("لولا تقرآن", "تَقْرَآنِ"), ("لولا تقرؤون", "تَقْرَؤُونَ"), ("لولا تقرئين", "تَقْرَئِينَ")] {
+            let a = try analysis(raw)
+            XCTAssertEqual(a.words[1].full, action)
+            XCTAssertEqual(a.words[1].decision.sign, "ثبوت النون")
+        }
+        for raw in ["اقرأي تفهمي", "اقرأا تفهما", "اقرأوا فتفهموا", "لولا تقرأان"] {
+            let a = try analysis(raw)
+            XCTAssertFalse(a.words.contains { $0.decision.reason.contains("جواب الطلب") ||
+                $0.decision.reason.contains("فاء السببية") || $0.decision.role.contains("تحضيض") }, raw)
+            XCTAssertTrue(a.forms.raw.utf8.elementsEqual(raw.utf8))
+        }
+    }
+
+    func testWeakMovementBeforeFeminineTaDoesNotRequireAWrittenAlif() throws {
+        let a = try analysis("مشت البنت والشاطئ")
+        XCTAssertEqual(a.forms.full, "مَشَتِ الْبِنْتُ وَالشَّاطِئَ")
+        XCTAssertEqual(a.words[0].decision.sign, "الفتح المقدر")
+        XCTAssertNil(a.words[0].decision.carrier)
+        XCTAssertTrue(a.words[0].decision.reason.contains("الألف"))
+        XCTAssertEqual(a.words[2].decision.role, "مفعول معه")
+        let malformed = try analysis("مشىت البنت والشاطئ")
+        XCTAssertFalse(malformed.words.contains { $0.decision.role == "مفعول معه" })
+        XCTAssertEqual(malformed.forms.raw, "مشىت البنت والشاطئ")
+    }
+
+    func testClauseIllustrationsAreLocalAndNeverPromoteNewWritingIntoACitation() throws {
+        for (source, index, ids) in [
+            ("اجتهد الطالب اجتهادا", 2, ["4:164"]),
+            ("فرح الطفل فرحا شديدا", 2, ["48:1"]),
+            ("ضربتُ الكرة ضربتين", 2, ["69:14"]),
+            ("وقف المعلم احتراما للضيف", 2, ["17:31"]),
+            ("لولا الطبيب لمات المريض", 0, ["2:251", "22:40"]),
+            ("لولا تجتهد", 0, ["27:46"]),
+            ("اجتهد تنجح", 1, ["14:31"]),
+            ("اقرأ فتفهم", 1, ["20:81", "63:10"]),
+            ("سرت والنهر", 1, ["10:71"]),
+            ("جاء الرجل وهو فرح", 2, ["4:43"])
+        ] {
+            let a = try analysis(source)
+            let word = a.words[index]
+            XCTAssertEqual(word.illustrations.map(\.id), ids, source)
+            XCTAssertFalse(word.protected, source)
+            XCTAssertNil(a.commentary(for: word), source)
+            XCTAssertNil(a.protectedVerse, source)
+            for passage in word.illustrations {
+                XCTAssertNotNil(passage.locus, source)
+                XCTAssertNotNil(passage.note?.analysisSource, source)
+                XCTAssertNotNil(passage.note?.analysisReference, source)
+                XCTAssertFalse(passage.text.isEmpty)
+            }
+        }
+        let statement = try analysis("اجتهد تنجحُ")
+        XCTAssertTrue(statement.words[1].illustrations.isEmpty)
+        let plain = try analysis("سار الرجل والضيفُ")
+        XCTAssertFalse(plain.words[2].illustrations.contains { $0.id == "10:71" })
+    }
+
 }

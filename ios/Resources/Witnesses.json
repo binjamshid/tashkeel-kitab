@@ -1886,6 +1886,400 @@
         "en": "In the predicate of inna, the lām with fatḥa adds emphasis. It does not govern the mood of the imperfect, which remains indicative."
       },
       "scope": "regular"
+    },
+    {
+      "id": "4:164",
+      "source": {
+        "ar": "القرآن الكريم · النساء ١٦٤",
+        "en": "Quran · al-Nisāʾ 4:164"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#4:164",
+      "analysisReference": "https://shamela.ws/book/22916/1231",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "المفعول به والمفعول المطلق",
+        "en": "Direct object and cognate accusative"
+      },
+      "locus": [
+        10,
+        14
+      ],
+      "argument": {
+        "ar": "لفظ الجلالة فاعل. و«موسى» مفعول به، وعلامة نصبه فتحة مقدّرة على الألف. أمّا «تكليمًا» فمصدر منصوب بفعله لتوكيد الحدث.",
+        "en": "The divine name is the subject. Mūsā is the direct object with an estimated fatha on the final alif. The final verbal noun reinforces the action."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "48:1",
+      "source": {
+        "ar": "القرآن الكريم · الفتح ١",
+        "en": "Quran · al-Fatḥ 48:1"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#48:1",
+      "analysisReference": "https://shamela.ws/book/86/2237",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "المفعول المطلق المبيّن للنوع",
+        "en": "A qualified cognate accusative"
+      },
+      "locus": [
+        1,
+        5
+      ],
+      "argument": {
+        "ar": "جاء المصدر «فتحًا» من لفظ الفعل. وُصف بـ«مبينًا»، فبيّن نوع الفتح وتبعه النعت في النصب.",
+        "en": "The verbal noun repeats the action of the verb. Its adjective describes the kind of opening and follows it in the accusative."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "69:14",
+      "source": {
+        "ar": "القرآن الكريم · الحاقة ١٤",
+        "en": "Quran · al-Ḥāqqah 69:14"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#69:14",
+      "analysisReference": "https://shamela.ws/book/86/2502",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "اسم المرّة وبيان العدد",
+        "en": "A single occurrence"
+      },
+      "locus": [
+        3,
+        6
+      ],
+      "argument": {
+        "ar": "ألف الاثنين في الفعل المبني للمجهول نائب فاعل. و«دكّة» مفعول مطلق، و«واحدة» نعت له يؤكد وقوع الفعل مرّة واحدة.",
+        "en": "The dual suffix stands for the passive subject. The accusative verbal noun denotes one occurrence. The following adjective confirms the count."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "17:31",
+      "source": {
+        "ar": "القرآن الكريم · الإسراء ٣١",
+        "en": "Quran · al-Isrāʾ 17:31"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#17:31",
+      "analysisReference": "https://shamela.ws/book/86/1247",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "المفعول لأجله وإضافة المصدر",
+        "en": "The motive in a construct"
+      },
+      "locus": [
+        3,
+        5
+      ],
+      "argument": {
+        "ar": "نُصبت «خشية» لبيان العلّة، وهي مضافة فلا تُنوّن. و«إملاق» مضاف إليه مجرور.",
+        "en": "The first noun explains the motive. It heads a construct and takes no nunation. Its complement is genitive."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "19:4",
+      "source": {
+        "ar": "القرآن الكريم · مريم ٤",
+        "en": "Quran · Maryam 19:4"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#19:4",
+      "analysisReference": "https://shamela.ws/book/9617/2209",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "تمييز محوّل عن الفاعل",
+        "en": "Specification derived from a subject"
+      },
+      "locus": [
+        6,
+        9
+      ],
+      "argument": {
+        "ar": "نُسب الاشتعال إلى الرأس، وبيّن «شيبًا» جهة هذه النسبة. يُفهم التحويل من إسناد الفعل في الأصل إلى شيب الرأس.",
+        "en": "The action is predicated of the head. The accusative specifies the respect in which this is true. In the underlying relation the grey hair is the subject."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:251",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ٢٥١",
+        "en": "Quran · al-Baqarah 2:251"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:251",
+      "analysisReference": "https://shamela.ws/book/9617/252",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "المبتدأ بعد لولا وعمل المصدر",
+        "en": "The topic after lawlā and a governing verbal noun"
+      },
+      "locus": [
+        13,
+        21
+      ],
+      "argument": {
+        "ar": "«دفع» مبتدأ خبره محذوف، وتقديره الوجود. أُضيف المصدر إلى فاعله، ونصب «الناس» مفعولًا به. واللام في «لفسدت» للجواب.",
+        "en": "The topic after lawlā has an implied predicate of existence. The verbal noun takes its agent in a construct and governs a direct object. The lām introduces the reply."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "22:40",
+      "source": {
+        "ar": "القرآن الكريم · الحج ٤٠",
+        "en": "Quran · al-Ḥajj 22:40"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#22:40",
+      "analysisReference": "https://shamela.ws/book/9617/2588",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "جواب لولا المبني للمجهول",
+        "en": "A passive reply to lawlā"
+      },
+      "locus": [
+        11,
+        19
+      ],
+      "argument": {
+        "ar": "«لولا» امتناعية، و«دفع» مبتدأ حُذف خبره. وجملة «لهُدّمت» جواب الشرط. لا تجرّ اللام هنا اسمًا.",
+        "en": "The topic following counterfactual lawlā has an omitted predicate. The lām introduces a passive reply and does not assign genitive case."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "27:46",
+      "source": {
+        "ar": "القرآن الكريم · النمل ٤٦",
+        "en": "Quran · al-Naml 27:46"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#27:46",
+      "analysisReference": "https://shamela.ws/book/9617/3153",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "لولا التحضيضية",
+        "en": "Lawlā urging action"
+      },
+      "locus": [
+        8,
+        11
+      ],
+      "argument": {
+        "ar": "دخلت «لولا» على المضارع للحثّ على الاستغفار. لا عمل لها في إعرابه، فبقيت نون الرفع.",
+        "en": "Lawlā urges action here. It leaves the imperfect indicative, with its final nūn retained."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "63:10",
+      "source": {
+        "ar": "القرآن الكريم · المنافقون ١٠",
+        "en": "Quran · al-Munāfiqūn 63:10"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#63:10",
+      "analysisReference": "https://shamela.ws/book/9617/5099",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "فاء السببية والعطف على المحل",
+        "en": "Causal fāʾ and coordination by syntactic position"
+      },
+      "locus": [
+        17,
+        19
+      ],
+      "argument": {
+        "ar": "الفاء سببيّة بعد الطلب. وُجّه جزم «أكن» بالعطف على محلّ الجواب عند تقدير شرط. اختلف إعراب الفعلين مع اتّصال المعنى.",
+        "en": "The causal fāʾ follows a request. On this analysis the next verb takes the jussive appropriate to the implied conditional reply, despite the different overt ending of the first verb."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "14:31",
+      "source": {
+        "ar": "القرآن الكريم · إبراهيم ٣١",
+        "en": "Quran · Ibrāhīm 14:31"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#14:31",
+      "analysisReference": "https://shamela.ws/book/86/1143",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "الجزم في جواب الطلب",
+        "en": "Jussive in the response to a request"
+      },
+      "locus": [
+        0,
+        6
+      ],
+      "argument": {
+        "ar": "في هذا الوجه وقع «يقيموا» جوابًا للطلب على تقدير شرط. علامة الجزم حذف النون، وواو الجماعة فاعل.",
+        "en": "This analysis supplies a condition behind the requested result. The absent nūn marks the jussive and the plural wāw is the subject."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "20:81",
+      "source": {
+        "ar": "القرآن الكريم · طه ٨١",
+        "en": "Quran · Ṭā Hā 20:81"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#20:81",
+      "analysisReference": "https://shamela.ws/book/86/1392",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "فاء السببية في جواب النهي",
+        "en": "Causal fāʾ after a prohibition"
+      },
+      "locus": [
+        5,
+        11
+      ],
+      "argument": {
+        "ar": "جُزم «تطغوا» بالناهية وحُذفت النون. ونُصب «يحلّ» بأن مضمرة بعد فاء السببية في جواب النهي.",
+        "en": "The prohibition gives the first verb a jussive marked by loss of nūn. An implicit ʾan after the causal fāʾ makes the second verb subjunctive."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "10:71",
+      "source": {
+        "ar": "القرآن الكريم · يونس ٧١",
+        "en": "Quran · Yūnus 10:71"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#10:71",
+      "analysisReference": "https://shamela.ws/book/22916/2470",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "واو المعيّة واحتمال العطف",
+        "en": "Accompaniment or coordination"
+      },
+      "locus": [
+        20,
+        23
+      ],
+      "argument": {
+        "ar": "على وجهٍ نُصبت «شركاءكم» على المعيّة. فالمصاحبة لا تقتضي أن يعمل الفعل في الاسمين بالمعنى نفسه.",
+        "en": "One analysis reads the second noun as accompaniment. The verb need not govern both nouns in the same sense."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "ومن أوجه العطف تقدير مضاف قبل «شركاءكم» أو تقدير فعل مناسب لجمع الشركاء. تبقى صورة النصب مع اختلاف العامل.",
+        "en": "Other readings supply an omitted construct head or a separate governing verb. The accusative surface can remain the same."
+      }
+    },
+    {
+      "id": "4:43",
+      "source": {
+        "ar": "القرآن الكريم · النساء ٤٣",
+        "en": "Quran · al-Nisāʾ 4:43"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#4:43",
+      "analysisReference": "https://shamela.ws/book/2163/785",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "واو الحال والجملة الاسمية",
+        "en": "Circumstantial wāw before a nominal clause"
+      },
+      "locus": [
+        7,
+        9
+      ],
+      "argument": {
+        "ar": "الواو للحال. «أنتم» مبتدأ و«سكارى» خبر. الجملة في محل نصب حال، ولا يلزم أن ينصب كلّ لفظ فيها.",
+        "en": "Wāw introduces a circumstantial clause with its own topic and predicate. The clause has an accusative function without imposing accusative case on each word."
+      },
+      "scope": "regular"
     }
   ]
 }

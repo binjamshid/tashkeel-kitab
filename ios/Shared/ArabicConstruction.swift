@@ -16,6 +16,7 @@ enum ArabicConstruction {
                         delimiter: String) -> [ArabicGrammar.Decision]? {
         guard words.count >= 2, words.count == prior.count else { return nil }
         let initial = String(words[0].unicodeScalars.filter { !EngineGlyph.isMark($0) })
+        if let clause = ArabicClause.analyze(words, prior: prior, initial: initial) { return clause }
         if initial == "إذا" { return ArabicGrammar.conditionalWithOvertSubject(words, prior: prior) }
         if initial == "إن" { return ArabicGrammar.predicateWithLam(words, prior: prior) }
         if initial == "كفى" || initial == "وكفى" { return ArabicGrammar.sufficientWithBa(words, prior: prior) }

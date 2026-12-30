@@ -28,7 +28,11 @@ A word can have several meanings. Compare **رَفَعَ الحارسُ العَ
 
 قد يتغيّر معنى الكلمة بتغيّر حركاتها. قارن بين **رَفَعَ الحارسُ العَلَمَ** و**طَلَبَ الطالبُ العِلْمَ**. افتح الإعراب والمراجعة لرؤية المعنى والقراءات المحتملة. في **كِتَابَهُ** تظهر فتحة الباء وعلامة الضمير كلٌّ في موضعه. إرشاد الوقف لا يغيّر النص المنسوخ، والشاهد على القاعدة لا يعني أن كلامك مقتبس منه.
 
-**Sources and examples** checks local text and browses 70 annotated passages. For a protected match, the relevant word shows its passage note before the automatic analysis. The note applies only to the annotated span. See the [linguistic replay](docs/qa/offline/linguistic-replay.md) for alternative interpretations and a [local review page](docs/qa/offline/review.html) for independent annotation. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
+Try **اجتهد الطالب اجتهادا** and **اجتهد تنجح**. In the first, the verbal noun reinforces a past action. In the second, the verb answers a request. A causal فاء changes the ending in **اجتهد فتنجحَ**. Select a different available ending to review the whole reading. The short-clause rules cover specific forms and meanings. Check the explanation before accepting it.
+
+جرّب **اجتهد الطالب اجتهادا** ثم **اجتهد تنجح**. في الأولى مصدر يؤكّد فعلًا ماضيًا. في الثانية قد يكون المضارع جوابًا للطلب فيُجزَم. ومع فاء السببيّة يُنصَب في **اجتهد فتنجحَ**. اختر حركة أخرى من البدائل لتراجع أثرها في التحليل. لهذه القواعد صيغ محدّدة، فراجع التعليل قبل القبول.
+
+**Sources and examples** checks local text and browses 83 annotated passages. For a protected match, the relevant word shows its passage note before the automatic analysis. The note applies only to the annotated span. See the [linguistic replay](docs/qa/offline/linguistic-replay.md) for alternative interpretations and a [local review page](docs/qa/offline/review.html) for independent annotation. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
 
 For a numbered verse, choose **Verify by surah and verse → Word-by-word grammar**. Each occurrence has its own entry. The [MASAQ reference](docs/qa/offline/numbered-grammar.md) covers 77,797 of 77,800 positions. Three spelling differences are marked as unavailable. A complete, isolated match also shows this sourced reading in the word card, separately from the automatic analysis. Fragments never inherit an attribution. The index and its credit stay in the app.
 
@@ -70,7 +74,7 @@ See the [implementation record](docs/plans/offline-execution.md), [test protocol
 
 اختر «الأواخر» لاقتراح حركة الإعراب، أو «كامل» لتشكيل الكلمة، أو «داخلي» لاستثناء الحركة الإعرابية المقترحة. فعّل «تشكيل الحروف الخالية من الحركات فقط» للإبقاء على كل حرف مشكول كما كتبته. افتح «الإعراب والمراجعة» ثم اختر الكلمة في موضعها لتفحّص الوجه المقترح وعلامته وتعليله. يمكنك اعتماد قراءة أخرى أو الرجوع عن الاختيار دون المساس بالأصل. قد يكون السياق محدودًا في النصوص الطويلة.
 
-ابحث في «الشواهد ومصادرها» بالنص أو القاعدة. تضمّ النسخة ٧٠ موضعًا مشروحًا. النص القرآني من [مشروع تنزيل](https://tanzil.net/). الشروح المتاحة محدودة وتحتاج إلى مراجعة مستقلة. راجع موضع الشاهد ومصدره قبل الاستشهاد به.
+ابحث في «الشواهد ومصادرها» بالنص أو القاعدة. تضمّ النسخة ٨٣ موضعًا مشروحًا. النص القرآني من [مشروع تنزيل](https://tanzil.net/). الشروح المتاحة محدودة وتحتاج إلى مراجعة مستقلة. راجع موضع الشاهد ومصدره قبل الاستشهاد به.
 
 للقراءة من المرجع، اختر **التحقق برقم السورة والآية** ثم **إعراب ألفاظ الآية**. يشمل [فهرس مساق](docs/qa/offline/numbered-grammar.md) ٧٧٬٧٩٧ موضعًا من ٧٧٬٨٠٠. في ثلاثة مواضع حُجب التحليل لاختلاف الرسم. وإذا طابقت آيةً كاملة مستقلة، وجدت إعراب المرجع في بطاقة كل موضع إلى جانب التحليل الآلي المنفصل عنه.
 

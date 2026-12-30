@@ -160,7 +160,7 @@ Compare the validation criterion of the new export with that of its predecessor 
 
 ### When the same letters support different grammatical relationships
 
-The 70 annotated passages have separate word ranges and bibliographic locators. A related example on a word card does not attribute the user’s sentence to a source. A two-word warning can match an indexed example exactly and still be too short to establish attribution. The numbered source file remains unchanged. The pack integrity command checks all 70 loci and nine deliberate corruptions or omissions. These are editorial annotations awaiting independent assessment.
+The 83 annotated passages have separate word ranges and bibliographic locators. A related example on a word card does not attribute the user’s sentence to a source. A two-word warning can match an indexed example exactly and still be too short to establish attribution. The numbered source file remains unchanged. The pack integrity command checks all 70 loci and nine deliberate corruptions or omissions. These are editorial annotations awaiting independent assessment.
 
 | Contrast | How to check it | Grammatical reference |
 |---|---|---|
@@ -181,3 +181,17 @@ The 70 annotated passages have separate word ranges and bibliographic locators. 
 | ينتمي, لن يخشى, ينتظرون and لم ينتظروا | Separate an estimated vowel from retained or dropped nūn. Never add or remove a base letter to satisfy a mood. | [Ibn Hishām on weak verbs](https://shamela.ws/book/6969/69), [al-Jadwal on 2:120](https://shamela.ws/book/22916/240) and [the five verbs](https://ensb.dz/wp-content/uploads/2024/11/bertouli_Final.pdf#page=88) |
 
 The short-construction tests require matching verbal valency, compatible explicit marks and the supported word order. A two-word resumption requires a compatible object pronoun. The conditional test covers the nominal plus perfect pattern. In longer or unfamiliar clauses the local syntax model offers tentative readings. Its relation estimates alone cannot establish a grammatical governor.
+
+### Verbal nouns, clause links and intended results
+
+The new cases are synthetic development probes. Compare each complete clause with its own punctuation, spelling and mark controls. The named references are separate illustrations for a reader. They supply no part of the predicted text. The two analyses of a participant after wāw, for example, can survive the same spelling and differ in case. A user may also have intended personification. Always preserve a compatible supplied vowel when it reverses the likely agent.
+
+| Contrast | Check | Source |
+|---|---|---|
+| شرح الدرسَ المعلّمُ شرحًا واضحًا | The action has a patient, a verbal noun specifying its manner and a modifier. Reversing the two cases changes the participants. Compare a bare reinforcing source, a modification and a count. | [4:164](https://shamela.ws/book/22916/1231), [48:1](https://shamela.ws/book/86/2237), [69:14](https://shamela.ws/book/86/2502) |
+| وقف التلميذ احترامًا للمعلم | The proposed motive needs a shared actor and time. An attached lām governs its own noun. Distinguish the motive from a specification or a state. | [Motive conditions](https://books.rafed.net/view/1857/page/574), [17:31](https://shamela.ws/book/86/1247), [19:4](https://shamela.ws/book/9617/2209) |
+| لولا المطر لجف الزرع and لولا تجتهد | The nominal condition can have an omitted predicate. The reply lām precedes a verb. Before an imperfect, context can distinguish an invitation and urging. | [2:251](https://shamela.ws/book/9617/252), [22:40](https://shamela.ws/book/9617/2588), [27:46](https://shamela.ws/book/9617/3153) |
+| اجتهد تنجحْ and اجتهد فتنجحَ | An intended result can imply a condition. Distinguish the subjunctive with causal fāʾ and an independent indicative statement. Check loss of nūn, the spelling in تفز and تفوز, and the hamza of اقرؤوا. | [14:31](https://shamela.ws/book/86/1143), [20:81](https://shamela.ws/book/86/1392), [63:10](https://shamela.ws/book/9617/5099) |
+| سرت والنهرَ and سار الرجل والضيفُ | The first word after wāw can be an accompaniment, a shared participant or a topic with its own predicate. Check the difference between the position of a clause and the case of a noun within it. | [10:71 and its competing analyses](https://shamela.ws/book/22916/2470), [4:43](https://shamela.ws/book/2163/785) |
+
+Apply these rules only to complete short spans with known forms. Both the governed noun and its governor must fit. A different voice, an incompatible mark, a missing letter, an unsupported continuation or a mismatched suffix invalidates the proposed combination. The general reader may still propose an uncertain reading. Classical, modern and educational coverage requires independent measurement.

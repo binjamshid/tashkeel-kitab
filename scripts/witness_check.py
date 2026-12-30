@@ -23,6 +23,19 @@ FORMULAS = {
 }
 
 LOCI = {
+    "4:164": "وكلم الله موسى تكليما",
+    "48:1": "فتحنا لك فتحا مبينا",
+    "69:14": "فدكتا دكة واحدة",
+    "17:31": "خشية إملاق",
+    "19:4": "واشتعل الرأس شيبا",
+    "2:251": "ولولا دفع الله الناس بعضهم ببعض لفسدت الأرض",
+    "22:40": "ولولا دفع الله الناس بعضهم ببعض لهدمت صوامع",
+    "27:46": "لولا تستغفرون الله",
+    "63:10": "فأصدق وأكن",
+    "14:31": "قل لعبادي الذين آمنوا يقيموا الصلاة",
+    "20:81": "ولا تطغوا فيه فيحل عليكم غضبي",
+    "10:71": "فأجمعوا أمركم وشركاءكم",
+    "4:43": "وأنتم سكارى",
     "65:7": "لينفق ذو سعة",
     "16:44": "لتبين للناس",
     "8:33": "وما كان الله ليعذبهم",
@@ -107,6 +120,19 @@ TRANSCRIPTS = {
 }
 
 ANALYSIS_SOURCES = {
+    "4:164": "https://shamela.ws/book/22916/1231",
+    "48:1": "https://shamela.ws/book/86/2237",
+    "69:14": "https://shamela.ws/book/86/2502",
+    "17:31": "https://shamela.ws/book/86/1247",
+    "19:4": "https://shamela.ws/book/9617/2209",
+    "2:251": "https://shamela.ws/book/9617/252",
+    "22:40": "https://shamela.ws/book/9617/2588",
+    "27:46": "https://shamela.ws/book/9617/3153",
+    "63:10": "https://shamela.ws/book/9617/5099",
+    "14:31": "https://shamela.ws/book/86/1143",
+    "20:81": "https://shamela.ws/book/86/1392",
+    "10:71": "https://shamela.ws/book/22916/2470",
+    "4:43": "https://shamela.ws/book/2163/785",
     "65:7": "https://shamela.ws/book/86/2460",
     "16:44": "https://shamela.ws/book/2163/2670",
     "8:33": "https://shamela.ws/book/2163/1671",
@@ -220,7 +246,7 @@ def validate(pack, quran):
         require(MARKS.sub("", " ".join(words[start:end])) == LOCI[key], f"{key} locus")
     require(entries["3:7"]["scope"] == "disputed" and entries["3:7"].get("alternative"),
             "3:7 competing analyses")
-    for key in ("1:2", "1:5", "36:39", "ibn.athir.ba", "ibn.athir.resumption", "4:70", "4:162", "hisham.proximity"):
+    for key in ("1:2", "1:5", "36:39", "ibn.athir.ba", "ibn.athir.resumption", "4:70", "4:162", "hisham.proximity", "10:71"):
         require(entries[key]["scope"] == "disputed" and entries[key].get("alternative"),
                 f"{key} competing analyses")
     require(entries["sibawayh.poetry"]["scope"] == "poetic", "poetic licence")

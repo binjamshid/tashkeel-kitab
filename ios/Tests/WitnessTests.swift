@@ -21,7 +21,7 @@ final class WitnessTests: XCTestCase {
         let report = Self.index.lookup("")
         XCTAssertTrue(report.hasNotes)
         XCTAssertTrue(report.hasQuran)
-        XCTAssertEqual(report.rules.count, 70)
+        XCTAssertEqual(report.rules.count, 83)
         for passage in report.rules {
             let note = try XCTUnwrap(passage.note)
             XCTAssertFalse(note.argument.ar.isEmpty)
