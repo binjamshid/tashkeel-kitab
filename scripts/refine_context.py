@@ -20,6 +20,7 @@ from fontTools.ttLib import TTFont
 from port_font import KITAB_SHA, ROOT, SOURCE_SHA, load_case_model
 from sequence_grammar import SEQUENCE_SHA, index_sequence, lexical_readings, vocabulary
 from sklearn.cluster import KMeans
+from threadpoolctl import threadpool_limits
 from train_context import KEEP, examples, protect_verses, verse_rows
 
 # Some large corpora normalize these tokens to a single reading regardless
@@ -108,13 +109,17 @@ def contexts(data, words, endings, governors):
     frequent[0] = False
     if frequent.sum() < 80:
         raise ValueError("Need at least 80 spellings with 12 or more training examples")
-    fine = KMeans(n_clusters=80, random_state=123, n_init=3, max_iter=60)
-    fine.fit(features[frequent], sample_weight=counts[frequent] ** 0.48)
-    labels = np.zeros(n, dtype=np.int32)
-    labels[frequent] = fine.predict(features[frequent]) + 1
-    weights = np.bincount(labels[frequent], weights=counts[frequent], minlength=81)[1:]
-    broader = KMeans(n_clusters=32, random_state=123, n_init=4, max_iter=60)
-    broader.fit(fine.cluster_centers_, sample_weight=weights**0.5)
+    # A fixed seed does not fix the reduction order used for parallel
+    # centroids. Even one class change can alter every downstream lookup.
+    # Limit numerical reductions here, leaving corpus shaping parallel.
+    with threadpool_limits(limits=1):
+        fine = KMeans(n_clusters=80, random_state=123, n_init=3, max_iter=60)
+        fine.fit(features[frequent], sample_weight=counts[frequent] ** 0.48)
+        labels = np.zeros(n, dtype=np.int32)
+        labels[frequent] = fine.predict(features[frequent]) + 1
+        weights = np.bincount(labels[frequent], weights=counts[frequent], minlength=81)[1:]
+        broader = KMeans(n_clusters=32, random_state=123, n_init=4, max_iter=60)
+        broader.fit(fine.cluster_centers_, sample_weight=weights**0.5)
     coarse = [0, *(int(k) + 1 for k in broader.labels_)]
     for i, word in enumerate(words):
         if len(word) < 2:

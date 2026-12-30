@@ -82,3 +82,10 @@ python -B scripts/stage_apple_workshop.py --directory "$STAGE" \
 ```
 
 Only the small, separately trained prefix model is eligible for the keyboard. It receives no following words and can return a suggestion only at the active occurrence. The app-only assets remain outside the extension. The [replay guide](linguistic-replay.md) describes the separate data, rights and qualification boundaries.
+
+
+### Repeating a sequence fit
+
+The number of corpus workers controls HarfBuzz extraction only. The two seeded K-means steps run inside a scoped single-thread numerical context supplied by threadpoolctl, a dependency of scikit-learn. Processing identical encoded observations twice with twelve OpenMP workers produced different word-class assignments. Even a small difference affects downstream references. The focused regression forces a multithreaded host before fitting and confirms the caller's settings are restored afterward.
+
+On 30 December, two fits under host thread limits of three and eight both learned 10,550 initial transitions, 11,548 readings and 453 collocations. The sense overlay added 680 readings and retained 1,430 numbered safeguards. Both resulting JSON files matched the first proof byte for byte with SHA-256 `954d8ff66ba4d14862978b90a46afc5b715d0f37ed0be8ae54ec72d33bee8721`. The different parallel result with 1,431 guards is excluded. A new platform or toolchain must repeat the check before reusing a prior artifact approval.

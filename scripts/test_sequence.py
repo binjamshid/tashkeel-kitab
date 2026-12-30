@@ -171,5 +171,35 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(list(news_segments(["هُوَ كَتَبَ/كُتُبُ ، قَلَم/حِبْر التِّلْمِيذ"])), ["هو كتب", "التلميذ"])
 
 
+class ReproducibleClasses(unittest.TestCase):
+    def test_parallel_host_does_not_change_seeded_classes(self):
+        from unittest.mock import patch
+        from threadpoolctl import threadpool_info, threadpool_limits
+        from refine_context import KMeans, contexts
+        rng = np.random.default_rng(51)
+        alphabet = "ابتثجحخدذرزسشصضطظعغفقكلمنهو"
+        words = [""] + ["م" + a + b for a in alphabet for b in alphabet]
+        forms = np.tile(np.arange(len(words), dtype=np.uint32), 18)
+        rng.shuffle(forms)
+        gold = rng.integers(0, 8, len(forms), dtype=np.uint32)
+        data = (forms, gold, gold)
+        endings = np.arange(8)
+        observed = []
+        original = KMeans.fit
+        def fitting(instance, *args, **kwargs):
+            observed.append([pool["num_threads"] for pool in threadpool_info()
+                             if pool["user_api"] in ("blas", "openmp")])
+            return original(instance, *args, **kwargs)
+        with patch.object(KMeans, "fit", fitting), threadpool_limits(limits=3):
+            before = threadpool_info()
+            first = contexts(data, words, endings, {})
+            second = contexts(data, words, endings, {})
+            self.assertEqual(threadpool_info(), before)
+        self.assertEqual(len(observed), 4)
+        self.assertTrue(all(n == 1 for pools in observed for n in pools), observed)
+        np.testing.assert_array_equal(first[0], second[0])
+        self.assertEqual(first[1], second[1])
+
+
 if __name__ == "__main__":
     unittest.main()
