@@ -11,9 +11,9 @@ from eval_font import DAGGER, load_eval_segments, parse_segment
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def measure(corpus, *, editor=None, model=None):
+def measure(corpus, *, editor=None, model=None, font=None):
     ios = ROOT / "ios"
-    font = ROOT / "dist/TashkeelKitab.ttf"
+    font = font or ROOT / "dist/TashkeelKitab.ttf"
     model = model or ios / "Resources/ArabicScorer.bin"
     rows = load_eval_segments(corpus)
     if not rows:
@@ -54,7 +54,7 @@ def measure(corpus, *, editor=None, model=None):
             if "ِ" in got[-1]:
                 true_kasra += "ِ" in expected[-1]
                 extra_kasra += "ِ" not in expected[-1]
-    return dict(diagnostic_sha256=sha256(corpus.read_bytes()).hexdigest(),
+    return dict(font_sha256=sha256(font.read_bytes()).hexdigest(), diagnostic_sha256=sha256(corpus.read_bytes()).hexdigest(),
                 model_sha256=sha256(model.read_bytes()).hexdigest(), segments=len(rows), words=words,
                 letters=letters, incorrect_letters=errors, incorrect_words=bad_words, correct_endings=final,
                 correct_final_kasra=true_kasra, false_final_kasra=extra_kasra,
@@ -66,5 +66,6 @@ if __name__ == "__main__":
     parser.add_argument("diagnostic", type=Path)
     parser.add_argument("--model", type=Path)
     parser.add_argument("--editor", type=Path, help="Reuse an already compiled local measure_corpus tool")
+    parser.add_argument("--font", type=Path)
     args = parser.parse_args()
-    print(json.dumps(measure(args.diagnostic, model=args.model, editor=args.editor), indent=2))
+    print(json.dumps(measure(args.diagnostic, model=args.model, editor=args.editor, font=args.font), indent=2))

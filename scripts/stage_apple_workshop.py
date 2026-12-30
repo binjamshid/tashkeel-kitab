@@ -12,7 +12,38 @@ from tempfile import TemporaryDirectory
 from export_workshop import ROOT, generate
 
 
-def stage(directory, model, approved):
+def add_editor_font(ios, path):
+    # An isolated research build may include the verified proof as an
+    # app-only prior. Neither the extension nor the pinned TTF changes.
+    digest = "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7"
+    if path.stat().st_size != 16601512:
+        raise ValueError("Unexpected editor face size")
+    data = path.read_bytes()
+    if sha256(data).hexdigest() != digest:
+        raise ValueError("Unqualified editor face")
+    name = "KitabBayan-Regular.ttf"
+    (ios / "Resources" / name).write_bytes(data)
+    project = ios / "Tashkeel.xcodeproj/project.pbxproj"
+    text = project.read_text()
+    # Clone the app resource membership only. Reject project drift.
+    entry = "99961E3D46059A4FC136511E"
+    membership = "B0E5ABAB7B7D5E7FE3E80C7B"
+    output = []
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith((entry, membership)) and "WorkshopRules.br" in line:
+            output.append(line.replace(entry, "CF91AA94CB5118C97CD923AC")
+                          .replace(membership, "B74F78DF32A99B69C984AD8D")
+                          .replace("WorkshopRules.br", name))
+        output.append(line)
+    result = "".join(output)
+    if result.count("CF91AA94CB5118C97CD923AC") != 3 or result.count("B74F78DF32A99B69C984AD8D") != 2:
+        raise ValueError("Unexpected Xcode resource membership")
+    project.write_text(result)
+    verifier = ios / "Tools/verify_offline.py"
+    verifier.write_text(verifier.read_text().replace("APP_ONLY = {", 'APP_ONLY = {\n    "' + name + '": "' + digest + '",'))
+
+
+def stage(directory, model, approved, editor_font=None):
     if directory.exists() or directory.is_symlink() or not directory.parent.is_dir():
         raise ValueError("Choose a new build directory in an existing local folder")
     if directory.resolve().is_relative_to(ROOT):
@@ -39,6 +70,8 @@ def stage(directory, model, approved):
         if source.count(original) != 1:
             raise ValueError("Unrecognized original workshop pin")
         verifier.write_text(source.replace(original, approved), encoding="utf-8")
+        if editor_font is not None:
+            add_editor_font(ios, editor_font)
         temp.rename(directory)
 
 
@@ -47,5 +80,6 @@ if __name__ == "__main__":
     p.add_argument("--case-model", type=Path, required=True)
     p.add_argument("--approved", required=True, help="SHA-256 of the reviewed compressed pack")
     p.add_argument("--directory", required=True, type=Path)
+    p.add_argument("--editor-font", type=Path, help="optional qualified Kitab Bayan proof")
     args = p.parse_args()
-    stage(args.directory, args.case_model, args.approved)
+    stage(args.directory, args.case_model, args.approved, args.editor_font)

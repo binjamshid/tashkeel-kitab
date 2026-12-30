@@ -66,3 +66,11 @@ The final public simulator run on iPhone Air passed all 31 selected engine, rule
 The larger mixed-source experiment initially exceeded the 8 MiB resource budget. Retaining complete rows by support capped it at 8,388,605 bytes. It reduced WikiNews ending errors to 1,544 versus 1,626 for the original hybrid, but reduced correct endings on Fadel to 88,648 from 89,435. Keep it out of the default bundle. The WikiNews diagnostic permits whole alternative readings (753 multi-reference tokens), separates 17 unaligned tokens and segments at 1,547 boundary tokens. Differences from other published evaluation protocols are expected.
 
 Paired sequence-font shaping p95 ratios were 1.306, 1.335 and 1.073. Two of the three missed the proposed limit. Do not claim a performance pass. See [all open qualification requirements](../qa/offline/qualification.md).
+
+### Optional contextual editor
+
+In the local research build only, the additional Kitab Bayan face can supply the editor's initial reading. This face is pinned independently and stays out of the extension. The original pin and offline fallback remain unchanged. The package verifier checks both the model and the correct app-only resources. The same-size replacement and truncated-face negative controls failed as required.
+
+Comparing the stronger face with the compact Fadel scorer yielded 94,169 correct written endings of 107,291, 5,443 excess and 20,065 correct final kasras, DER 6.14% and WER 17.47%. WikiNews had 1,380 ending errors, 533 excess and 2,746 correct final kasras. The separately tested 8 MiB mixed-source alternative yielded 93,882 correct Fadel endings and 1,333 WikiNews ending errors. Retain the compact model for this candidate given the better Fadel ending result and smaller resource. It is still below the editor quality floor. Loss of correct kasras and internal-vowel regressions on news require further work. The grammatical role and explanation gates cannot be inferred from these spelling measurements.
+
+The public build keeps the original Kitab resources as its default. Qualified local staging adds the enhanced workshop pack and the independently pinned editor face. Do not treat those private builds as approval to republish source materials or release an application. Use the blinded review process in the test protocol before making accuracy claims.

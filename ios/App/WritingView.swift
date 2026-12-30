@@ -401,7 +401,12 @@ private actor PassageVocalizer {
     func review(_ text: String, choices: [Int: String]) -> PassageReview.Result? {
         guard !Task.isCancelled else { return nil }
         if !didLoadFont {
-            engine = TashkeelEngine(fontURL: Bundle.main.url(forResource: "TashkeelKitab", withExtension: "ttf"))
+            let bundle = Bundle.main
+            if let contextual = bundle.url(forResource: "KitabBayan-Regular", withExtension: "ttf") {
+                engine = TashkeelEngine.contextual(url: contextual)
+            } else {
+                engine = TashkeelEngine(fontURL: bundle.url(forResource: "TashkeelKitab", withExtension: "ttf"))
+            }
             scorer = ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin"))
             didLoadFont = true
         }

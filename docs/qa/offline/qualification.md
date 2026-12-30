@@ -1,6 +1,6 @@
 # Offline qualification status
 
-Development evidence for 30 December 2026. See the [execution notes](../../plans/offline-execution.md), [protocol](README.md) and [reproduction commands](reproduce-fonts.md). The simulator-only scope covers iPhone Air and iPad (A16) on iOS 27.2. The devices were tested in sequence. No publication is authorized by this document.
+Development evidence for 30 December 2026. See the [execution notes](../../plans/offline-execution.md), [protocol](README.md) and [reproduction commands](reproduce-fonts.md). The simulator-only scope covers iPhone Air and iPad (A16) on iOS 27.2. The simulators were tested in sequence. No publication is authorized by this document.
 
 This is an engineering checklist, separate from the [empty release receipt template](gates.tsv). A test result closes only its named check. No row below constitutes an independently signed release receipt. The changed interaction target is simulators and emulators only. Do not state hardware or unobserved behavior as verified.
 

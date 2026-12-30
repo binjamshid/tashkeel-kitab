@@ -54,17 +54,26 @@ struct TashkeelEngine: @unchecked Sendable {
     private let glyphs: [EngineGlyph?]
 
     init?(fontURL: URL?) {
+        self.init(fontURL: fontURL, contextual: false)
+    }
+
+    static func contextual(url: URL?) -> Self? {
+        Self(fontURL: url, contextual: true)
+    }
+
+    private init?(fontURL: URL?, contextual: Bool) {
+        let digest = contextual ? "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7" : Self.fontSHA256
         guard let fontURL, fontURL.isFileURL,
               let data = try? Data(contentsOf: fontURL, options: .mappedIfSafe),
-              data.count == 10_651_032,
-              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == Self.fontSHA256,
+              data.count == (contextual ? 16_601_512 : 10_651_032),
+              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest,
               let provider = CGDataProvider(data: data as CFData),
               let graphicsFont = CGFont(provider) else { return nil }
 
         let font = CTFontCreateWithGraphicsFont(graphicsFont, 24, nil, nil)
         let glyphCount = CTFontGetGlyphCount(font)
-        guard CTFontCopyPostScriptName(font) as String == "TashkeelKitab-Regular",
-              glyphCount == 2_210 else { return nil }
+        guard CTFontCopyPostScriptName(font) as String == (contextual ? "KitabBayan-Regular" : "TashkeelKitab-Regular"),
+              glyphCount == (contextual ? 16_515 : 2_210) else { return nil }
 
         let glyphs: [EngineGlyph?] = (0..<glyphCount).map { index in
             guard index != 0,

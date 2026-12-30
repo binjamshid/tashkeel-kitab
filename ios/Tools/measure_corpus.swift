@@ -5,7 +5,9 @@ import Foundation
 struct CorpusProbe {
     static func main() throws {
         let args = CommandLine.arguments
-        guard args.count == 3, let engine = TashkeelEngine(fontURL: URL(fileURLWithPath: args[1])),
+        guard args.count == 3 else { throw Failure.invalidSetup }
+        let url = URL(fileURLWithPath: args[1])
+        guard let engine = TashkeelEngine(fontURL: url) ?? TashkeelEngine.contextual(url: url),
               let model = ArabicScorer(url: URL(fileURLWithPath: args[2])),
               isatty(STDOUT_FILENO) == 0 else { throw Failure.invalidSetup }
         var rows = 0

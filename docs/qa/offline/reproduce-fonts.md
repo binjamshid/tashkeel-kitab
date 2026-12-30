@@ -34,3 +34,10 @@ python -B scripts/stage_apple_workshop.py --directory "$PRIVATE_STAGE" \
 The isolated directory contains the Apple targets, required resources and verifier. Build its simulator targets, run the same tests and confirm the installed app and extension with its copy of verify_offline.py. This is separate from store signing or a release. Do not publish the private model, test corpora or build inputs.
 
 Use [measure_news.py](../../../scripts/measure_news.py) with the WikiNews multi-reference file, the compiled Kitab proof and a locally compiled [measure_corpus.swift](../../../ios/Tools/measure_corpus.swift) next to Witnesses.json, tanzil-plain.txt and ArabicScorer-policy.json. It records the input digest, token exclusions and the comparison for each path. Each token must agree with a whole reference. Word-level alternatives cannot be spliced into a synthetic answer. Cases with different underlying letters are separated and counted. This diagnostic has a different annotation convention from Fadel. Never average the two to mask a regression.
+
+
+### Enhanced editor candidate
+
+The optional `--editor-font` argument of stage_apple_workshop.py accepts only the locally qualified KitabBayan-Regular.ttf proof. Its independent digest, byte count, glyph count and PostScript name are checked alongside the original engine's independent pin. An absent optional resource selects the original provider. If a present proof fails validation, use the literal view and report the broken package. Do not replace that resource with a user-selected or unverified face. End-user font conversion never installs a new predictor.
+
+Run `scripts/measure_editor.py` with `--font` and `scripts/measure_news.py` with `--editor-font` to compare the same compiled proof in the editor. Keep the news script's `--font` option for the standalone face under comparison. The interpreter paths and candidate IDs must be logged separately. The proof is a build-specific local asset. A new build requires requalification, never an automatic change to expected digests.

@@ -58,6 +58,7 @@ def main():
     cli.add_argument("--font", type=Path, required=True)
     cli.add_argument("--editor", type=Path, required=True)
     cli.add_argument("--model", type=Path, default=ROOT / "ios/Resources/ArabicScorer.bin")
+    cli.add_argument("--editor-font", type=Path, default=ROOT / "dist/TashkeelKitab.ttf")
     args = cli.parse_args()
     coverage = Counter()
     items = list(segments(args.file.read_text(encoding="utf-8-sig"), coverage))
@@ -71,7 +72,8 @@ def main():
         report[name] = evaluate(items, (shape_to_diacritized(font, order, s) for s in plain))
         report[name + "_sha256"] = sha256(file.read_bytes()).hexdigest()
     report["model_sha256"] = sha256(args.model.read_bytes()).hexdigest()
-    p = subprocess.run([args.editor, original, args.model],
+    report["editor_font_sha256"] = sha256(args.editor_font.read_bytes()).hexdigest()
+    p = subprocess.run([args.editor, args.editor_font, args.model],
                        input="".join(s + "\n" for s in plain), text=True, stdout=subprocess.PIPE, check=True)
     report["editor"] = evaluate(items, (s.split("\t", 1)[1] for s in p.stdout.splitlines()))
     print(json.dumps(report, indent=2))

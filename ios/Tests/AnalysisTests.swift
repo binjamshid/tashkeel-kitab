@@ -90,6 +90,20 @@ final class AnalysisTests: XCTestCase {
         XCTAssertNotEqual(first.id, last.id)
     }
 
+    func testOptionalEditorFaceUsesItsOwnPin() throws {
+        XCTAssertNil(TashkeelEngine.contextual(url: EngineTests.fontURL))
+        let url = Bundle.main.url(forResource: "KitabBayan-Regular", withExtension: "ttf")
+        if let url {
+            let candidate = try XCTUnwrap(TashkeelEngine.contextual(url: url))
+            XCTAssertNil(TashkeelEngine(fontURL: url))
+            let forms = try XCTUnwrap(candidate.forms(for: "جاء الطالب"))
+            XCTAssertTrue(forms.full.hasSuffix("بُ"))
+            XCTAssertTrue(try XCTUnwrap(candidate.forms(for: "قرأت كتابه")).full.hasSuffix("بَهُ"))
+        } else {
+            XCTAssertNotNil(try engine().forms(for: "جاء الطالب"))
+        }
+    }
+
     func testBadChoicesCannotChangeSource() throws {
         let engine = try engine()
         for wrong in ["بديل", "كتاب  ", "كتاب\u{200f}", "كِتَابُُ"] {
