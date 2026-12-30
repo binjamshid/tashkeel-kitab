@@ -53,11 +53,11 @@ def training_lines(path):
                 yield from line.split(" | ")
 
 
-def init_worker():
+def init_worker(source=SOURCE_FONT):
     global reference, glyphs
-    reference = hb.Font(hb.Face(SOURCE_FONT.read_bytes()))
-    with TTFont(SOURCE_FONT) as source:
-        glyphs = source.getGlyphOrder()
+    reference = hb.Font(hb.Face(source.read_bytes()))
+    with TTFont(source) as font:
+        glyphs = font.getGlyphOrder()
 
 
 def predict(line):
@@ -71,8 +71,8 @@ def predict(line):
     return [(word, marks, predicted) for (word, marks), (_, predicted) in zip(gold, predictions, strict=True)]
 
 
-def examples(paths, jobs):
-    with ProcessPoolExecutor(jobs, initializer=init_worker) as pool:
+def examples(paths, jobs, *, reference_font=SOURCE_FONT):
+    with ProcessPoolExecutor(jobs, initializer=init_worker, initargs=(reference_font,)) as pool:
         for path in paths:
             lines = iter(training_lines(path))
             while batch := list(islice(lines, 5000)):
@@ -247,14 +247,29 @@ def context(tokens, i):
     return (tokens[i], " ".join(tokens[max(0, i - WINDOW) : i]), " ".join(tokens[i + 1 : i + WINDOW + 1]))
 
 
-def protect_verses(verses, words, changes):
+def protect_verses(verses, words, changes, *, sequence=None):
     """Reserve conflicting readings ahead of the new passes, never ahead of manual vowels."""
-    index = {(word, left, right): diff for word, left, right, diff in changes}
+    index = defaultdict(list)
+    for word, left, right, diff in changes:
+        index[word, left, right].extend(diff)
     protected = {}
     for verse in verses:
         tokens = [w for w, _ in verse]
         tags = [classify(w, words) for w in tokens]
-        for i, ((word, gold), ending) in enumerate(zip(verse, infer_endings(tags), strict=True)):
+        if sequence:
+            from sequence_grammar import (
+                resolve_conditionals,
+                sequence_candidates,
+                sequence_endings,
+            )
+
+            resolve_conditionals(tags)
+            endings = sequence_endings(tags)
+            proposed = list(sequence_candidates(tokens, sequence))
+        else:
+            endings = infer_endings(tags)
+            proposed = [[] for _ in verse]
+        for i, ((word, gold), ending) in enumerate(zip(verse, endings, strict=True)):
             if len(word) < 2:
                 continue
             candidates = [(word, "", "")]
@@ -266,7 +281,10 @@ def protect_verses(verses, words, changes):
                 candidates.extend(
                     [(word, "", tokens[i + 1]), (word, "", ":" + context_tag(tags[i + 1].kind))]
                 )
+            if sequence and i >= 2:
+                candidates.append((word, " ".join(tokens[i - 2 : i]), ""))
             changed = {p for key in candidates for p, d in index.get(key, ()) if d != gold[p]}
+            changed.update(p for p, d in proposed[i] if d != gold[p])
             if ending and ending != gold[-1]:
                 changed.add(len(word) - 1)
             if not changed:

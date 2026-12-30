@@ -1,0 +1,96 @@
+"""Focused checks for supplementary training and context boundaries."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+from build_font import DIAC_CLASSES
+from case_grammar import GRAMMAR_SHA, SOURCE_SHA, classify
+from port_font import load_case_model
+from refine_context import encode, learn_readings, learn_roles, pronoun_readings
+from sequence_grammar import (
+    SEQUENCE_SHA,
+    resolve_conditionals,
+    sequence_endings,
+    vocabulary,
+)
+
+
+class TrainingTests(unittest.TestCase):
+    def test_no_gold(self):
+        # Predictions cannot stand in for an unvocalized training reference.
+        with self.assertRaisesRegex(ValueError, "vocalized"):
+            encode([[("من", ("", ""), ("ِ", "ْ"))]])
+
+    def test_partial_model(self):
+        prior = {"source": SOURCE_SHA, "grammar": GRAMMAR_SHA, "changes": [1], "guards": [1], "governors": {}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "model.json"
+            path.write_text(json.dumps(prior))
+            self.assertEqual(load_case_model(path), prior)
+            for seq in (None, {}, {"grammar": "old"}, {"grammar": SEQUENCE_SHA}):
+                with self.subTest(sequence=seq), self.assertRaises(ValueError):
+                    path.write_text(json.dumps(dict(prior, sequence=seq)))
+                    load_case_model(path)
+
+    def test_context_does_not_cross_segments(self):
+        prep = ("في", ("ِ", ""), ("ِ", ""))
+        noun = ("قلم", ("َ", "َ", "ٍ"), ("َ", "َ", "ٌ"))
+
+        def predict(rows):
+            data, words, readings = encode(rows)
+            labels = np.arange(len(words))
+            eligible = np.array([w == "قلم" for w in words])
+            endings = np.array([DIAC_CLASSES.index(r[-1]) if r else 0 for r in readings])
+            roles = learn_roles(data, labels, endings, eligible)
+            readings = list(learn_readings(data, words, readings, labels, eligible))
+            return roles, readings
+
+        self.assertEqual(predict([[prep], [noun]] * 15), ([], []))
+        roles, readings = predict([[prep, noun]] * 15)
+        self.assertIn(([1], 2, [], "ٍ"), roles)
+        self.assertIn(("قلم", "في", "", [(2, "ٍ")]), readings)
+
+    def test_case_harmony_requires_suffix_evidence(self):
+        rows = []
+        for word in ("كتابه", "وجه", "الفقه", "إله"):
+            for vowel in ("ُ", "ِ"):
+                marks = ("",) * (len(word) - 2) + (vowel, vowel)
+                rows.extend([[(word, marks, marks)]] * 6)
+        self.assertEqual(pronoun_readings(*encode(rows)), {"كتابه": "ُ"})
+
+
+class AgreementTests(unittest.TestCase):
+    def test_conditional_requires_an_answer(self):
+        lex = vocabulary({})
+        for text, expected in [
+            ("من طلب العلم", ("particle", "ِ", "ِ")),
+            ("من طلب العلم نجح", ("conditional", "َ", "َ")),
+            ("من كتب الفقه", ("particle", "ِ", "ِ")),
+            ("من كتب المقال نجح", ("conditional", "َ", "َ")),
+        ]:
+            with self.subTest(text=text):
+                tags = [classify(w, lex) for w in text.split()]
+                resolve_conditionals(tags)
+                self.assertEqual((tags[0].kind, *list(sequence_endings(tags))[1:3]), expected)
+
+
+class CorpusTests(unittest.TestCase):
+    def test_unvocalized_overlap_and_duplicates(self):
+        from filter_prose import clean_lines
+
+        held = ["أَضَاءَتِ الشَّمْسُ عَلَى قِمَّةِ الجَبَلِ"]
+        keep = "خَرَجَ الأَطْفَالُ إِلَى حَدِيقَةِ الحَيِّ"
+        rows = ["ثم اضاءت الشمس علي قمه الجبل صباحا", keep, "خرج الأطفال الى حديقة الحي", "كتب الطالب"]
+        self.assertEqual(list(clean_lines(rows, held)), [keep])
+
+    def test_news_excludes_only_aligned_words(self):
+        from filter_prose import news_segments
+
+        self.assertEqual(list(news_segments(["هُوَ كَتَبَ/كُتُبُ ، قَلَم/حِبْر التِّلْمِيذ"])), ["هو كتب", "التلميذ"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,8 +11,10 @@ from tempfile import TemporaryDirectory
 from build_font import ARABIC_LETTERS, DIACRITICS, add_empty_glyph, shift_gsub_lookups
 from case_grammar import GRAMMAR_SHA, SOURCE_SHA
 from case_lookups import add_contextual_case
+from fontTools.otlLib.builder import buildLookup
 from fontTools.ttLib import TTFont, TTLibError
 from fontTools.ttLib.tables import otTables as ot
+from fontTools.ttLib.tables.otBase import USE_HARFBUZZ_REPACKER
 
 ROOT = Path(__file__).resolve().parents[1]
 NO_REQUIRED_FEATURE = 0xFFFF
@@ -199,6 +201,21 @@ def load_case_model(path):
         raise ValueError("Invalid or outdated case model. Regenerate it with train_context.py")
     if sha256((ROOT / "dist/TashkeelKitab.ttf").read_bytes()).hexdigest() != SOURCE_SHA:
         raise ValueError("The trained model requires the original Tashkeel Kitab v2 font")
+    if "sequence" in model:
+        from sequence_grammar import SEQUENCE_SHA
+
+        sequence = model["sequence"]
+        if not isinstance(sequence, dict) or sequence.get("grammar") != SEQUENCE_SHA:
+            raise ValueError("Sequence grammar changed. Regenerate with refine_context.py")
+        if (not isinstance(sequence.get("labels"), dict) or not sequence["labels"]
+                or not isinstance(sequence.get("pronouns"), dict)
+                or not all(isinstance(sequence.get(key), list)
+                           for key in ("coarse", "roles", "readings", "phrases"))
+                or not sequence["coarse"] or sequence["coarse"][0] != 0
+                or not any(sequence[key] for key in ("roles", "readings", "phrases"))
+                or any(not isinstance(label, int) or not 0 < label < len(sequence["coarse"])
+                       for label in sequence["labels"].values())):
+            raise ValueError("Incomplete sequence model. Regenerate with refine_context.py")
     return model
 
 
@@ -227,6 +244,20 @@ def port_font(base_path, family, output_dir, case_model=None):
         gsub.LookupList.Lookup = lookups + gsub.LookupList.Lookup
         gsub.LookupList.LookupCount = len(gsub.LookupList.Lookup)
         add_arabic_ccmp(gsub, predictions)
+        if model and model.get("sequence"):
+            # Keep the lookup headers within the 16-bit LookupList range.
+            # Both native and trained subtables need 32-bit offsets here.
+            # The HarfBuzz repacker can overflow on this many shared tables.
+            target.cfg[USE_HARFBUZZ_REPACKER] = False
+            for i, lookup in enumerate(gsub.LookupList.Lookup):
+                if lookup.LookupType != 7:
+                    gsub.LookupList.Lookup[i] = buildLookup(
+                        lookup.SubTable,
+                        flags=lookup.LookupFlag,
+                        markFilterSet=getattr(lookup, "MarkFilteringSet", None),
+                        table="GSUB",
+                        extension=True,
+                    )
         output_name = rename_font(target, family)
         if "DSIG" in target:
             del target["DSIG"]
@@ -257,7 +288,7 @@ def main():
     parser.add_argument("--base-font", type=Path, required=True, help="local font licensed for modification")
     parser.add_argument("--family", required=True, help="family name for the generated font")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "data/font-port/output")
-    parser.add_argument("--case-model", type=Path, help="contextual grammar trained by train_context.py")
+    parser.add_argument("--case-model", type=Path, help="model from train_context.py or refine_context.py")
     args = parser.parse_args()
     try:
         port_font(args.base_font, args.family, args.output_dir, args.case_model)

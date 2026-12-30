@@ -167,6 +167,42 @@ The verifier compares glyph IDs, advances and offsets in the TTF and WOFF2 with 
 
 Corpus credits include [Fadel et al.](https://arxiv.org/abs/1905.01965), [Mohamed and Mubarak, EMNLP 2025](https://aclanthology.org/2025.emnlp-main.846/) and the [Tanzil Project](https://tanzil.net/).
 
+### Longer context for local fonts · سياق أوسع للخطوط المحلية
+
+The optional second pass learns when a neighboring word or a sequence of grammatical classes improves a reading. For example, **مِنْ طَلَبِ الْعِلْمِ** and **مَنْ طَلَبَ الْعِلْمَ نَجَحَ** start with the same letters. An additional predicate can change the reading of all three words. The grammar also handles case before attached pronouns and the audible final fatḥa in **رَأَيْتُ الْقَاضِيَ**. The resulting font runs offline. Longer lookups increase file size and shaping time. Punctuation and font changes can break the context.
+
+تستعين الطبقة الإضافية بما يسبق الكلمة وما يليها، وتراعي حركة الحرف قبل هاء الضمير كما في **كِتَابُهُ** و**فِي كِتَابِهِ**. وقد تتغيّر القراءة مع اكتمال الجملة. يتطلّب اختيار المعنى الصحيح مراجعة الكاتب، خصوصًا إذا انقطع السياق بعلامة ترقيم أو بتغيير الخط.
+
+Start with the first model above. Use the Kitab **prior** for training because its glyph names allow direct measurement of the predicted marks. The extra dependencies are for training and its tests. The port and its verifier still use FontTools and uharfbuzz alone.
+
+```sh
+.venv/bin/python scripts/port_font.py --base-font base/Kitab-Regular.woff2 \
+  --family 'Kitab Context Proof' --case-model data/case-model.json --output-dir data/proof
+
+# Optional supplementary prose. Supply UTF-8 text, one sentence per line.
+# Include every held-out source in the exclusions, with WikiNews under --news.
+.venv/bin/python scripts/filter_prose.py --train data/supplement-*.txt \
+  --exclude data/fadel-val.txt data/fadel-test.txt data/held-out.txt \
+  --news data/news14.txt data/news24.txt --output data/filtered.txt
+
+uv pip install --python .venv/bin/python numpy==2.6.0 scikit-learn==1.10.0
+.venv/bin/python scripts/test_sequence.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+  .venv/bin/python scripts/refine_context.py --prior data/case-model.json \
+  --reference-font data/proof/KitabContextProof-Regular.ttf \
+  --train data/fadel-train.txt data/wiki-train.jsonl data/filtered.txt \
+  --verses data/tanzil-plain.txt --output data/sequence.json --jobs 4
+.venv/bin/python scripts/port_font.py --base-font data/font-port/trado.ttf \
+  --case-model data/sequence.json --family 'Tashkeel Naskh Bayan'
+.venv/bin/python scripts/check_font_port.py --base-font data/font-port/trado.ttf \
+  --ttf data/font-port/output/TashkeelNaskhBayan-Regular.ttf \
+  --family 'Tashkeel Naskh Bayan' --sequence --verses data/tanzil-plain.txt
+```
+
+Repeat the last two commands for Bold. Without supplementary prose, skip the filter and omit `data/filtered.txt`. The filter removes short and duplicate lines and excludes training lines sharing five consecutive normalized words with a held-out passage. It preserves the retained Arabic marks verbatim. The additional classical texts used locally came from the [Rababa split of Tashkeela](https://github.com/interscript/rababa-tashkeela-full/tree/7447d84878280d68df0bee392a59ea5c0fa0b9a3). Check the applicable corpus and font terms for your use. Keep private inputs and generated models local.
+
+The numbered verse reference is used to build safeguards, so its check measures preservation. Use held-out prose to measure accuracy. Changing the grammar requires regenerating the model. These paths leave the keyboard, site font and pinned Kitab files unchanged.
+
 ## License
 
 Code and site: MIT. Font outlines (`TashkeelKitab.ttf` / `.woff2`, `Kitab-Regular.woff2`, IBM Plex UI fonts): SIL Open Font License 1.1. A project of [iEasyBooks](https://ieasybooks.com) — sister font to [Poetry Kitab](https://poetry-kitab.ieasybooks.com/).
