@@ -7,6 +7,7 @@ enum VowelMode: String, CaseIterable, Sendable {
     case full
     case internalOnly
     case literal
+    case endings
 }
 
 struct VocalizedForms: Equatable, Sendable {
@@ -14,11 +15,23 @@ struct VocalizedForms: Equatable, Sendable {
     let full: String
     let internalOnly: String
 
+    let endings: String
+    let alternatives: [String]
+
+    init(raw: String, full: String, internalOnly: String, endings: String? = nil, alternatives: [String] = []) {
+        self.raw = raw
+        self.full = full
+        self.internalOnly = internalOnly
+        self.endings = endings ?? raw
+        self.alternatives = alternatives
+    }
+
     func text(for mode: VowelMode) -> String {
         switch mode {
         case .full: return full
         case .internalOnly: return internalOnly
         case .literal: return raw
+        case .endings: return endings
         }
     }
 
@@ -26,6 +39,8 @@ struct VocalizedForms: Equatable, Sendable {
         lhs.raw.utf8.elementsEqual(rhs.raw.utf8)
             && lhs.full.utf8.elementsEqual(rhs.full.utf8)
             && lhs.internalOnly.utf8.elementsEqual(rhs.internalOnly.utf8)
+            && lhs.endings.utf8.elementsEqual(rhs.endings.utf8)
+            && lhs.alternatives.elementsEqual(rhs.alternatives, by: { $0.utf8.elementsEqual($1.utf8) })
     }
 }
 

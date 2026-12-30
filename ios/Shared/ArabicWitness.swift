@@ -264,8 +264,11 @@ enum ArabicWitness {
                 Report(matches: matches, rules: rules, hasNotes: hasNotes, hasQuran: hasQuran,
                        truncated: truncated, protectedWords: truncated ? [:] : readings)
             }
-            guard text.utf16.count <= 4_096 else { return report(truncated: true) }
+            // Match before sentence windowing so a citation cannot disappear at
+            // an editor seam. Bound individual tokens and total matching work.
+            guard text.utf16.prefix(262_145).count <= 262_144 else { return report(truncated: true) }
             let words = Word.scan(text)
+            guard !words.contains(where: { $0.range.length > 4_096 }) else { return report(truncated: true) }
             guard !words.isEmpty else { return report() }
             let original = text as NSString
             // An Arabic run adjoining another script, a digit or an unsupported
@@ -288,9 +291,10 @@ enum ArabicWitness {
             let join = gaps.map { $0.isEmpty || $0 == "،" || $0 == "," }
             var candidates: [Alignment] = []
             var frequency: [Range<Int>: Int] = [:]
-            var budget = 40_000
+            var budget = min(500_000, max(40_000, words.count * 50))
             var truncated = false
             scan: for i in words.indices {
+                if Task.isCancelled { return report(truncated: true) }
                 guard words.count == 1 || (i < join.count && join[i]) else { continue }
                 guard let starts = anchors[Self.key(words, i)] else { continue }
                 for anchor in starts {

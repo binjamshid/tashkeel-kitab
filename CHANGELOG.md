@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add local Arabic analysis, explicit mark constraints, carrier-aware endings, review choices, extended passage handling and keyboard alternatives.
+- Bundle a compact statistical scorer, the numbered Tanzil reference and a searchable set of grammatical notes. Independent Arabic review remains outstanding.
+- Add iOS and desktop workshops for user-selected fonts, with compatibility checks, non-destructive export and a Unicode alternative.
+- Extend the contextual font rules, introduce neural comparison tools and enforce separate pinned and enhanced regression checks.
+
 - Learn multiword readings for local font ports and distinguish conditional clauses, definite nouns ending in yāʾ and attached pronouns. Add overlap filtering and checks for manually entered marks.
 - Add contextual case endings to local font ports. Train on vocalized prose, compile word roles and corrections into OpenType, and check both formats against explicit Arabic readings and the complete numbered verse reference.
 - Report final-vowel accuracy and count excess and correct final kasras in the Kitab evaluator.

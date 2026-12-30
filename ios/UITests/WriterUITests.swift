@@ -73,3 +73,41 @@ final class WriterUITests: XCTestCase {
         assertReachableLink(app, id: "tashkeel.setup.help", label: "المساعدة")
     }
 }
+
+extension WriterUITests {
+    private func checkOfflineTools(_ lang: String) {
+        let app = launch(lang)
+        let arabic = lang == "ar"
+        let editor = app.textViews["tashkeel.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText("جاء الطالب")
+        app.buttons["tashkeel.dismiss"].tap()
+        let marked = app.staticTexts["tashkeel.preview"]
+        let completed = NSPredicate(format: "label ENDSWITH %@", "بُ")
+        let ready = XCTNSPredicateExpectation(predicate: completed, object: marked)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 40), .completed)
+        XCTAssertEqual(editor.value as? String, "جاء الطالب")
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            for _ in 0..<6 where !button.isHittable { app.swipeUp() }
+            XCTAssertTrue(button.isHittable, id)
+            button.tap()
+        }
+        tap("tashkeel.copy")
+        XCTAssertEqual(app.buttons["tashkeel.copy"].label, arabic ? "تم النسخ" : "Copied")
+        tap("tashkeel.witnesses")
+        let rules = app.buttons[arabic ? "حسب القاعدة" : "By rule"]
+        XCTAssertTrue(rules.waitForExistence(timeout: 10))
+        rules.tap()
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 40))
+        capture("Local sources \(lang)")
+        app.buttons[arabic ? "تم" : "Done"].tap()
+        tap("tashkeel.workshop")
+        XCTAssertTrue(app.navigationBars[arabic ? "ورشة الخطوط" : "Font workshop"].waitForExistence(timeout: 10))
+        capture("Font workshop \(lang)")
+    }
+
+    func testOfflineToolsEnglish() { checkOfflineTools("en") }
+    func testOfflineToolsArabic() { checkOfflineTools("ar") }
+}

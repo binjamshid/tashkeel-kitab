@@ -4,6 +4,10 @@
 
 The development identifier is `binjamshid.TashkeelKitab`, with the extension under `.Keyboard`. The extension declares Arabic with [PrimaryLanguage](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/AppExtensionKeys.html). On the iOS 27.2 simulators a `com` prefix added a spurious language during activation, and an `ar` prefix caused a pre-existing Arabic language to disappear on removal. With the current identifier, the iPhone retained its original preferred languages through setup, typing and removal. Neither product writes language preferences.
 
+## Offline bundles
+
+The original TTF stays pinned as the fallback. The keyboard and app each contain a private copy of ArabicScorer.bin. Only the app contains the witness pack, numbered verse text and portable WorkshopRules.br. Regenerate rules with the pinned environment using `uv run scripts/export_workshop.py` and check determinism with `--check`. Verify the installed products with `uv run --no-project ios/Tools/verify_offline.py PATH_TO_SIMULATOR_APP`. Keep the iOS 17 minimum and Full Access disabled. Run AnalysisTests, ArabicGrammarTests, ArabicScorerTests, WitnessTests and FontWorkshopTests alongside affected input and layout selectors.
+
 ## Build and check
 
 Use Xcode with an installed iOS simulator. Run the commands below from the repository root. Choose a destination that exists on your Mac. Do not use a shared simulator while someone else is testing it.

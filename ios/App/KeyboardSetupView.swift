@@ -64,9 +64,19 @@ struct KeyboardSetupView: View {
                 Text("setup.privacy.text")
             }
 
+            Section("analysis.help") {
+                Text("analysis.help.body")
+                Text("analysis.help.source")
+                Link("Tanzil.net", destination: URL(string: "https://tanzil.net/")!)
+                    .accessibilityHint(Text("links.opensInBrowser"))
+            }
+
             Section("setup.credits.heading") {
                 Text("setup.credits.font")
                 Text("setup.credits.outlines")
+                NavigationLink("analysis.modelNotice") {
+                    LicenseNoticeView(title: "analysis.modelNotice", resource: "ArabicScorer-LICENSE")
+                }
                 NavigationLink("setup.license.code") {
                     LicenseNoticeView(title: "setup.license.code", resource: "LICENSE")
                 }

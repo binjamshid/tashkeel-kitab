@@ -23,11 +23,11 @@ struct ArabicGrammar {
         var uncertain: Bool
     }
 
-    static func analyze(_ words: [String], baseline: [String]) -> [Decision] {
+    static func analyze(_ words: [String], baseline: [String], pending: Bool = false) -> [Decision] {
         let tokens = words.enumerated().map { i, word in
             Token(word, baseline: baseline.indices.contains(i) ? baseline[i] : "")
         }
-        var parser = Parser(tokens: tokens)
+        var parser = Parser(tokens: tokens, pending: pending)
         return parser.run()
     }
 }
@@ -909,6 +909,7 @@ private struct Clause {
 
 private struct Parser {
     let tokens: [Token]
+    let pending: Bool
     var results = [Decision]()
     var assignments = [Int: Assignment]()
     var clause = Clause()
@@ -1175,7 +1176,20 @@ private struct Parser {
         if construct { clause.possessor = i }
         assignments[i] = a
         lastNoun = i
-        return t.noun(a, construct: construct)
+        let reading = t.noun(a, construct: construct)
+        // While a productive construct head is still being entered, committing
+        // nunation would preclude a later complement. Offer both readings now.
+        if pending && next == nil && t.manual == nil && t.canPossess &&
+            ["كتاب", "قلم", "دفتر", "صاحب", "أستاذ", "معلم", "اسم", "باب", "بيت", "مدير",
+             "رئيس", "طالب", "ابن", "بنت", "غرفة", "مكتب", "بعض", "كل", "موضوع", "عنوان"].contains(t.key) {
+            var open = t.noun(a, construct: true)
+            if open.reading != reading.reading {
+                open.uncertain = true
+                open.alternatives = [reading.reading] + reading.alternatives
+                return open
+            }
+        }
+        return reading
     }
 
     mutating func assign(_ i: Int, _ t: Token, construct: Bool, next: Token?) -> Assignment {

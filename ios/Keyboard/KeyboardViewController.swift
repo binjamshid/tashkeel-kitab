@@ -71,7 +71,7 @@ final class KeyboardViewController: UIInputViewController {
     private lazy var session = KeyboardInputSession(
         proxy: UIKitDocument(self),
         predictionAvailable: { [weak self] in self?.loader.engine != nil },
-        predict: { [weak self] text in self?.loader.engine?.forms(for: text) }
+        predict: { [weak self] text in self?.loader.engine?.keyboardForms(for: text, scorer: self?.loader.scorer) }
     )
 
     override func viewDidLoad() {
@@ -224,8 +224,8 @@ final class KeyboardViewController: UIInputViewController {
             guard state.hasPendingWord, state.revision == revision else { return }
             operation = .returnKey
         case .selectMode(let mode): operation = .selectMode(mode)
-        case let .acceptCandidate(mode, revision):
-            operation = .chooseCandidate(mode: mode, revision: revision)
+        case let .acceptCandidate(mode, revision, variant):
+            operation = .chooseCandidate(mode: mode, revision: revision, variant: variant)
         case let .moveCursor(offset, revision):
             operation = .scrub(offset: offset, finishingPendingRevision: revision)
         case .dismissKeyboard:
@@ -262,7 +262,7 @@ final class KeyboardViewController: UIInputViewController {
         surface.update(
             snapshot: KeyboardSurfaceSnapshot(
                 mode: state.mode, revision: state.revision, hasPendingWord: state.hasPendingWord,
-                candidates: state.candidates.map { KeyboardSurfaceCandidate(mode: $0.mode, text: $0.text) }
+                candidates: state.candidates
             ),
             traits: KeyboardSurfaceTraits(
                 needsInputModeSwitchKey: needsGlobe, keyboardType: proxy.keyboardType ?? .default,

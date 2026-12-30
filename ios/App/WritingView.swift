@@ -10,6 +10,13 @@ struct WritingView: View {
     @StateObject private var source = PassageSource()
     @State private var vocalizer = PassageVocalizer()
     @State private var review: PassageReview?
+    @State private var choices: [Int: String] = [:]
+    @State private var history: [[Int: String]] = []
+    @State private var choiceRevision = 0
+    @State private var choiceSource: UInt64?
+    @State private var completionOnly = false
+    @State private var showWitnesses = false
+    @State private var showWorkshop = false
     @State private var mode: VowelMode = .full
     @State private var modeRevision = 0
     @State private var copied: PreviewIdentity?
@@ -23,6 +30,38 @@ struct WritingView: View {
             VStack(alignment: .leading, spacing: 24) {
                 editorSection
                 previewSection(preview)
+                if let review, review.sourceRevision == snapshot.revision,
+                   review.choiceRevision == choiceRevision, case let .forms(analysis) = review.result {
+                    AnalysisPanel(analysis: analysis, choices: choices, canUndo: !history.isEmpty,
+                                  choose: { index, value in
+                        guard self.review?.sourceRevision == source.snapshot.revision,
+                              review.choiceRevision == choiceRevision else { return }
+                        history.append(choices)
+                        if history.count > 30 { history.removeFirst() }
+                        choices[index] = value
+                        choiceSource = snapshot.revision
+                        invalidateChoices()
+                    }, undo: {
+                        guard source.snapshot.revision == review.sourceRevision,
+                              let last = history.popLast() else { return }
+                        choices = last
+                        invalidateChoices()
+                    })
+                }
+                Button {
+                    showWitnesses = true
+                } label: {
+                    Label("analysis.witnesses", systemImage: "books.vertical")
+                        .frame(minHeight: 44)
+                }.accessibilityIdentifier("tashkeel.witnesses")
+                .sheet(isPresented: $showWitnesses) { WitnessExplorer(text: snapshot.text) }
+                Button {
+                    showWorkshop = true
+                } label: {
+                    Label("analysis.workshop", systemImage: "textformat")
+                        .frame(minHeight: 44)
+                }.accessibilityIdentifier("tashkeel.workshop")
+                .sheet(isPresented: $showWorkshop) { FontWorkshopView(text: workshopText(preview, original: snapshot.text)) }
                 VStack(alignment: .leading, spacing: 0) {
                     Label("writing.privacy", systemImage: "lock")
                         .foregroundStyle(.secondary)
@@ -71,9 +110,16 @@ struct WritingView: View {
                 }
             }
         }
-        .task(id: PreviewWork(sourceRevision: snapshot.revision, isInForeground: isInForeground)) {
+        .task(id: PreviewWork(sourceRevision: snapshot.revision, choiceRevision: choiceRevision, isInForeground: isInForeground)) {
             guard !Task.isCancelled else { return }
             if isInForeground {
+                if choiceSource != snapshot.revision {
+                    choices = [:]
+                    history = []
+                    choiceSource = snapshot.revision
+                    review = nil
+                    copied = nil
+                }
                 await reviewPassage(snapshot)
             } else {
                 review = nil
@@ -84,6 +130,18 @@ struct WritingView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             Task { await vocalizer.releaseFont() }
         }
+    }
+
+    private func invalidateChoices() {
+        choiceRevision += 1
+        modeRevision += 1
+        copied = nil
+        review = nil
+    }
+
+    private func workshopText(_ preview: PreviewState, original: String) -> String {
+        if case let .ready(_, text) = preview { return text }
+        return original
     }
 
     private var editorSection: some View {
@@ -123,6 +181,14 @@ struct WritingView: View {
                 .accessibilityHint(Text("writing.mode.hint"))
                 .accessibilityIdentifier("tashkeel.mode")
 
+            if mode == .full {
+                Toggle("analysis.fillOnly", isOn: Binding(get: { completionOnly }, set: {
+                    completionOnly = $0
+                    modeRevision += 1
+                    copied = nil
+                }))
+                .accessibilityIdentifier("tashkeel.fill")
+            }
             previewContent(preview)
                 .frame(maxWidth: .infinity, minHeight: 58, alignment: .topLeading)
                 .padding(12)
@@ -153,10 +219,13 @@ struct WritingView: View {
 
     @ViewBuilder
     private var modeControl: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if dynamicTypeSize >= .xxLarge {
             modePicker.pickerStyle(.menu)
         } else {
-            modePicker.pickerStyle(.segmented)
+            ViewThatFits(in: .horizontal) {
+                modePicker.pickerStyle(.segmented).fixedSize()
+                modePicker.pickerStyle(.menu)
+            }
         }
     }
 
@@ -226,12 +295,13 @@ struct WritingView: View {
         let identity = PreviewIdentity(sourceRevision: snapshot.revision, modeRevision: modeRevision)
         if mode == .literal { return .ready(identity, snapshot.text) }
 
-        guard let review, review.sourceRevision == snapshot.revision else {
+        guard let review, review.sourceRevision == snapshot.revision, review.choiceRevision == choiceRevision else {
             return .message("writing.preview.loading")
         }
         switch review.result {
-        case let .forms(forms):
-            return .ready(identity, forms.text(for: mode))
+        case let .forms(analysis):
+            let text = completionOnly && mode == .full ? analysis.completion : analysis.forms.text(for: mode)
+            return .ready(identity, text)
         case .fontUnavailable:
             return .message("writing.preview.fontUnavailable")
         case .invalidPrediction:
@@ -248,9 +318,10 @@ struct WritingView: View {
             return
         }
         guard !Task.isCancelled, source.snapshot.revision == snapshot.revision else { return }
-        let result = await vocalizer.review(snapshot.text)
-        guard let result, !Task.isCancelled, source.snapshot.revision == snapshot.revision else { return }
-        review = PassageReview(sourceRevision: snapshot.revision, result: result)
+        let revision = choiceRevision
+        let result = await vocalizer.review(snapshot.text, choices: choices)
+        guard let result, !Task.isCancelled, source.snapshot.revision == snapshot.revision, revision == choiceRevision else { return }
+        review = PassageReview(sourceRevision: snapshot.revision, choiceRevision: revision, result: result)
     }
 
     private func copyPreview(identifiedBy identity: PreviewIdentity) {
@@ -270,6 +341,7 @@ private extension VowelMode {
         case .full: "writing.mode.full"
         case .internalOnly: "writing.mode.internal"
         case .literal: "writing.mode.original"
+        case .endings: "writing.mode.endings"
         }
     }
 }
@@ -281,13 +353,14 @@ private extension PassageSnapshot {
 
     var input: Input {
         if hasMarkedText { return .marked }
-        if text.utf16.prefix(4_097).count > 4_096 { return .tooLong }
+        if text.utf16.prefix(262_145).count > 262_144 { return .tooLong }
         return text.allSatisfy(\.isWhitespace) ? .empty : .ready
     }
 }
 
 private struct PreviewWork: Equatable {
     let sourceRevision: UInt64
+    let choiceRevision: Int
     let isInForeground: Bool
 }
 
@@ -308,12 +381,13 @@ private enum PreviewState {
 
 private struct PassageReview {
     enum Result: Sendable {
-        case forms(VocalizedForms)
+        case forms(ArabicAnalysis)
         case fontUnavailable
         case invalidPrediction
     }
 
     let sourceRevision: UInt64
+    let choiceRevision: Int
     let result: Result
 }
 
@@ -322,21 +396,25 @@ private actor PassageVocalizer {
     private var engine: TashkeelEngine?
     private var didLoadFont = false
 
-    func review(_ text: String) -> PassageReview.Result? {
+    private var scorer: ArabicScorer?
+
+    func review(_ text: String, choices: [Int: String]) -> PassageReview.Result? {
         guard !Task.isCancelled else { return nil }
         if !didLoadFont {
             engine = TashkeelEngine(fontURL: Bundle.main.url(forResource: "TashkeelKitab", withExtension: "ttf"))
+            scorer = ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin"))
             didLoadFont = true
         }
         guard !Task.isCancelled else { return nil }
         guard let engine else { return .fontUnavailable }
-        guard let forms = engine.forms(for: text), forms.raw.utf8.elementsEqual(text.utf8) else {
+        guard let forms = engine.analyze(text, choices: choices, scorer: scorer), forms.forms.raw.utf8.elementsEqual(text.utf8) else {
             return .invalidPrediction
         }
         return .forms(forms)
     }
 
     func releaseFont() {
+        scorer = nil
         engine = nil
         didLoadFont = false
     }

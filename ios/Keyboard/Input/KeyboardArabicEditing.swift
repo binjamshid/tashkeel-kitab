@@ -110,8 +110,9 @@ enum KeyboardArabicEditing {
                 break
             }
             let word = String(String.UnicodeScalarView(scalars[start..<end]))
-            guard let letters = letters(in: word) else { break }
-            words.append(String(String.UnicodeScalarView(letters.map(\.base))))
+            guard let letters = letters(in: word),
+                  letters.allSatisfy({ validInferredMarks($0.marks) }) else { break }
+            words.append(word)
             end = start
         }
         return Array(words.reversed())
@@ -155,8 +156,10 @@ enum KeyboardArabicEditing {
             && (selectionEnd == joined.endIndex || joined.indices.contains(selectionEnd))
     }
 
+    // Validate before removing context. A compatible missing mark may follow an
+    // explicit mark, but its carrier, scalar order and all separators are fixed.
     static func validSelectionForm(_ form: String, source: String) -> Bool {
-        guard keyboardTextFits(form, utf16Limit: KeyboardDocumentSnapshot.selectionLimit * 4) else {
+        guard keyboardTextFits(form, utf16Limit: source.utf16.count * 4) else {
             return false
         }
         var output = form.makeIterator()
@@ -166,14 +169,33 @@ enum KeyboardArabicEditing {
             let replacement = String(next)
             if keyboardTextEquals(original, replacement) { continue }
             guard let originalLetter = letters(in: original)?.first,
-                  originalLetter.marks.isEmpty,
                   let replacementLetters = letters(in: replacement),
                   replacementLetters.count == 1,
                   let predictedLetter = replacementLetters.first,
                   originalLetter.base == predictedLetter.base,
+                  predictedLetter.marks.starts(with: originalLetter.marks),
                   validInferredMarks(predictedLetter.marks) else { return false }
         }
         return output.next() == nil
+    }
+
+    // The engine returns alternatives for the last word only. Replace it by
+    // location, retaining the chosen full form of earlier selected occurrences.
+    static func replacingLastWord(in full: String, source: String, with alternative: String) -> String? {
+        guard keyboardTextFits(alternative, utf16Limit: source.utf16.count * 4),
+              letters(in: alternative) != nil else { return nil }
+        let scalars = full.unicodeScalars
+        var end = scalars.endIndex
+        while end > scalars.startIndex, isWordBoundary(scalars[scalars.index(before: end)]) {
+            end = scalars.index(before: end)
+        }
+        var start = end
+        while start > scalars.startIndex, !isWordBoundary(scalars[scalars.index(before: start)]) {
+            start = scalars.index(before: start)
+        }
+        guard start != end else { return nil }
+        let result = String(scalars[..<start]) + alternative + String(scalars[end...])
+        return validSelectionForm(result, source: source) ? result : nil
     }
 }
 
@@ -185,6 +207,8 @@ struct KeyboardPendingWord {
         let base: Unicode.Scalar
         // nil is untouched. An empty explicit array is a deliberately bare base.
         var explicitMarks: [Unicode.Scalar]?
+        // Removing one of a pair must not let completion add it straight back.
+        var removedMarks: Set<Unicode.Scalar> = []
 
         var rawText: String {
             KeyboardArabicEditing.Letter(base: base, marks: explicitMarks ?? []).text
@@ -193,7 +217,7 @@ struct KeyboardPendingWord {
 
     private enum Edit {
         case letter
-        case marks(previous: [Unicode.Scalar]?)
+        case marks(previous: Letter)
     }
 
     private var letters: [Letter] = []
@@ -216,7 +240,12 @@ struct KeyboardPendingWord {
         let previous = letters[index].explicitMarks
         let replacement = KeyboardArabicEditing.applying(mark, to: previous ?? [])
         guard replacement.count <= 3 else { return false }
-        history.append(.marks(previous: previous))
+        history.append(.marks(previous: letters[index]))
+        if previous?.contains(mark) == true {
+            letters[index].removedMarks.insert(mark)
+        } else {
+            letters[index].removedMarks.remove(mark)
+        }
         letters[index].explicitMarks = replacement
         return true
     }
@@ -227,7 +256,7 @@ struct KeyboardPendingWord {
         case .letter:
             letters.removeLast()
         case let .marks(previous):
-            letters[letters.count - 1].explicitMarks = previous
+            letters[letters.count - 1] = previous
         }
     }
 
@@ -235,12 +264,11 @@ struct KeyboardPendingWord {
         guard prediction.count == letters.count else { return nil }
         var output = ""
         for (raw, inferred) in zip(letters, prediction) {
-            guard raw.base == inferred.base else { return nil }
-            if raw.explicitMarks != nil {
-                output += raw.rawText
-            } else {
-                guard KeyboardArabicEditing.validInferredMarks(inferred.marks) else { return nil }
-                output += inferred.text
+            guard raw.base == inferred.base, KeyboardArabicEditing.validInferredMarks(inferred.marks),
+                  inferred.marks.starts(with: raw.explicitMarks ?? []) else { return nil }
+            output.unicodeScalars.append(raw.base)
+            if raw.explicitMarks?.isEmpty != true {
+                output.unicodeScalars.append(contentsOf: inferred.marks.filter { !raw.removedMarks.contains($0) })
             }
         }
         return output

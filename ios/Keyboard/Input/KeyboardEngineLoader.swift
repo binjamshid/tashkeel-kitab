@@ -4,23 +4,24 @@ import Foundation
 /// request until it completes, even after iOS asks this extension to release memory.
 @MainActor
 final class KeyboardEngineLoader {
-    private let load: @MainActor () async -> TashkeelEngine?
+    private let load: @MainActor () async -> (TashkeelEngine?, ArabicScorer?)
     private var generation: UInt64 = 0
     private var activeGeneration: UInt64?
     private var reloadRequested = false
     private var failed = false
 
     private(set) var engine: TashkeelEngine?
+    private(set) var scorer: ArabicScorer?
     var onReady: (() -> Void)?
 
     init(load: @escaping @MainActor () async -> TashkeelEngine?) {
-        self.load = load
+        self.load = { (await load(), nil) }
     }
 
-    convenience init(fontURL: URL?) {
-        self.init {
+    init(fontURL: URL?) {
+        self.load = {
             await Task.detached(priority: .userInitiated) {
-                TashkeelEngine(fontURL: fontURL)
+                (TashkeelEngine(fontURL: fontURL), ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin")))
             }.value
         }
     }
@@ -34,7 +35,7 @@ final class KeyboardEngineLoader {
         let requested = generation
         activeGeneration = requested
         Task { [weak self, load] in
-            let result = await load()
+            let (result, model) = await load()
             guard let self else { return }
             self.activeGeneration = nil
             if requested != self.generation {
@@ -45,6 +46,7 @@ final class KeyboardEngineLoader {
                 return
             }
             self.failed = result == nil
+            self.scorer = model
             self.engine = result
             self.onReady?()
         }
@@ -53,6 +55,7 @@ final class KeyboardEngineLoader {
     func discard() {
         generation &+= 1
         reloadRequested = false
+        scorer = nil
         engine = nil
     }
 }

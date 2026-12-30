@@ -7,7 +7,7 @@ An Arabic iPhone and iPad keyboard and writing app built on [iEasyBooks’ Tashk
 1. Install the containing app. In Settings open **General → Keyboard → Keyboards → Add New Keyboard** and choose **Tashkeel**.
 2. Open a text field and hold the globe to select the keyboard.
 3. **Direct** types immediately. Tap the vowel key for fathatan or hold and slide to another mark. Hold a letter for its other forms. Hold Space and slide to move the caret.
-4. Choose **Full** to compose a vocalized word above the keys. **Internal** keeps internal vowels and omits inferred final short vowels, tanwin and sukun. Both preserve manually entered marks.
+4. Choose **Full** to compose a vocalized word above the keys. **Internal** omits the predicted grammatical vowel. **Endings** adds just the supported grammatical mark. These modes preserve typed marks. Look for alternate readings when a word has more than one likely analysis.
 5. Space enters the pending word followed by a space. The checkmark or a preview enters it without a space. Choose the original spelling for a single word without changing modes. Confirm the last word **before** tapping Send in another app, moving the caret, switching keyboards or leaving the field. An unconfirmed word is still on the keyboard and can be discarded. A fresh Return tap performs the field action.
 
 On a full-width iPad, swipe down on a key for its upper character or use Shift. The number row stays on screen. Use **abc** for Latin letters, and the keyboard button to dismiss. The floating layout uses compact phone-style rows. On iPhone the smiley opens four pages of local emoji.
@@ -15,6 +15,16 @@ On a full-width iPad, swipe down on a key for its upper character or use Shift. 
 The host can restrict keyboard access or surrounding text. Secure and phone fields may use the system keyboard. Direct typing remains available when composition is unsuitable. Select a complete phrase with visible boundaries to review compatible suggestions, or use the app for longer passages. The app keeps your original separate and only writes to the clipboard when you choose Copy. It does not save drafts or send text to a service.
 
 Proofread predictions. Keyboard suggestions use the current word and up to two preceding words. Later words never rewrite earlier ones. A complete passage can give different results. The font project's benchmark figures below refer only to its own evaluator and corpora.
+
+## Offline analysis and font workshop
+
+This branch adds an on-device editor and a smaller keyboard path. The **Grammar and review** section is organized by occurrence. Open the occurrence to inspect the proposed role, state, sign, governor and reason, where available. Choose a reading, keep the original or undo a preview choice. Use **Fill unmarked letters only** to keep entire marked letters intact. For long passages the editor uses overlapping windows up to a total input limit of 262,144 UTF-16 units. Some words will have limited context. Manual marks remain authoritative.
+
+**Sources and examples** checks local text and browses grammatical loci. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
+
+Choose **Font workshop** to inspect a local font. You need permission for the selected uses. Review the face and output name, preview, then export a verified copy. Some input formats or tables can only use the Unicode path. The [desktop workshop](desktop/README.md) also offers a local GUI. No account or server is needed for analysis or conversion. A font changes the display. Copying text from the writing app or inserting it with the keyboard includes the actual marks.
+
+See the [implementation record](docs/plans/offline-execution.md), [test protocol](docs/qa/offline/README.md) and [quantized scorer](docs/qa/offline/scorer.md). The historical upstream measurements below are for a different evaluation path. They do not certify the current engine or an arbitrary converted font.
 
 ## طريقة الاستخدام
 
@@ -29,6 +39,14 @@ Proofread predictions. Keyboard suggestions use the current word and up to two p
 على الآيباد بالعرض الكامل، اسحب المفتاح لأسفل لكتابة الرمز العلوي، أو اضغط مفتاح التبديل. يظل صف الأرقام ظاهرًا، وتعود اللوحة إلى الصفوف المختصرة عند تعويمها.
 
 يعمل التشكيل على الجهاز. لمراجعة نص أطول، افتح التطبيق واكتب النص أو الصقه، ثم اختر الصيغة المناسبة وانسخ النتيجة. يبقى النص الأصلي منفصلًا عن المعاينة.
+
+## التحليل وورشة الخطوط دون اتصال
+
+اختر «الأواخر» لاقتراح حركة الإعراب، أو «كامل» لتشكيل الكلمة، أو «داخلي» لاستثناء الحركة الإعرابية المقترحة. فعّل «تشكيل الحروف الخالية من الحركات فقط» للإبقاء على كل حرف مشكول كما كتبته. افتح «الإعراب والمراجعة» ثم اختر الكلمة في موضعها لتفحّص الوجه المقترح وعلامته وتعليله. يمكنك اعتماد قراءة أخرى أو الرجوع عن الاختيار دون المساس بالأصل. قد يكون السياق محدودًا في النصوص الطويلة.
+
+ابحث في «الشواهد ومصادرها» بالنص أو القاعدة. النص القرآني من [مشروع تنزيل](https://tanzil.net/). الشروح المتاحة محدودة وتحتاج إلى مراجعة مستقلة. راجع موضع الشاهد ومصدره قبل الاستشهاد به.
+
+افتح «معالجة الخطوط» واختر ملفًا محليًا. تحقّق من إذن التعديل والتصدير، وعاين الوجه والاسم قبل حفظ نسخة جديدة. إن تعذّر تحويل الخط فبإمكانك نسخ النص المشكول من المحرّر. لا يحتاج التحليل والتحويل إلى حساب أو اتصال.
 
 ## Privacy and support · الخصوصية والمساعدة
 

@@ -61,7 +61,7 @@ final class LayoutGeometryTests: XCTestCase {
         XCTAssertEqual(english.rows[0].map { $0.key.title }.joined(), "ضصثقفغعهخحج")
         XCTAssertEqual(english.rows[1].map { $0.key.title }.joined(), "شسيبلاتنمكة")
         XCTAssertEqual(english.rows[2].dropLast().map { $0.key.title }.joined(), "ءظطذدزروى")
-        XCTAssertEqual(english.strip.map(\.key.id), ["mode.full", "mode.internalOnly", "mode.literal"])
+        XCTAssertEqual(english.strip.map(\.key.id), ["mode.full", "mode.internalOnly", "mode.endings", "mode.literal"])
         XCTAssertEqual(english.strip.map(\.key.id), Array(arabic.strip.map(\.key.id).reversed()))
     }
 
@@ -95,7 +95,7 @@ final class LayoutGeometryTests: XCTestCase {
 
             let modeAnchor = try XCTUnwrap(layout.strip.last).target
             let menu = KeyboardSurfacePopupLayout(
-                anchor: modeAnchor, bounds: layout.bounds, count: 3,
+                anchor: modeAnchor, bounds: layout.bounds, count: 4,
                 viewport: viewport, isModeMenu: true)
             XCTAssertTrue(layout.bounds.contains(menu.frame))
             XCTAssertEqual(Set(menu.options.map(\.minX)).count, 1)

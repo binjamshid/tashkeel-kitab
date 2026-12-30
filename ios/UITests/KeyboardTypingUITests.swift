@@ -115,6 +115,37 @@ final class KeyboardTypingUITests: XCTestCase {
         expect("كَتَبَ كتب", in: paragraph)
     }
 
+    func testEndingsReviewUsesAcceptedContextAndNeverRewritesIt() {
+        typeLetters("عل")
+        if key("key.shift.left").exists { tap("key.shift.left") }
+        typeLetters("ى")
+        tap("key.space")
+        tap("mode.endings")
+        typeLetters("الطالب")
+        expect("على ", in: paragraph)
+        let candidate = key("candidate.endings")
+        XCTAssertTrue(candidate.waitForExistence(timeout: 4))
+        candidate.press(forDuration: 0.65)
+        XCTAssertTrue(key("candidate.preview").waitForExistence(timeout: 4))
+        expect("على ", in: paragraph)
+        tap("candidate.apply")
+        expect("على الطالبِ", in: paragraph)
+        XCTAssertTrue(key("key.return").waitForExistence(timeout: 3))
+    }
+
+    func testSelectionReviewCanBeDismissedWithoutApplying() {
+        app.buttons["fixture.select"].tap()
+        let candidate = key("candidate.full")
+        XCTAssertTrue(candidate.waitForExistence(timeout: 4))
+        candidate.press(forDuration: 0.65)
+        XCTAssertTrue(key("candidate.preview").waitForExistence(timeout: 4))
+        tap("candidate.close")
+        expect("· كتب ·", in: paragraph)
+        tap("candidate.literal")
+        expect("· كتب ·", in: paragraph)
+        XCTAssertFalse(key("candidate.full").exists)
+    }
+
     func testConfirmationDoesNotSubmit() {
         app.terminate()
         app.launchArguments += ["-message-field"]
