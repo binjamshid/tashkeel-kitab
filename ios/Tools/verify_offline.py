@@ -6,10 +6,13 @@ import plistlib
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = {
+    "OFL.txt": "5a65f13a30c35a44bf8c0576319738e39c16a8ac5dce9e2460022627b672ca40",
+    "LICENSE.txt": "93eae7a9da0f2d884bd81341fd513f4e15ff56c54c6809541a32fd8aff804780",
     "ArabicScorer.bin": "ba6262b6078fd4c7141678c038010f419c39acb9f7f082e8119fe9f295daf3ad",
     "ArabicScorer-LICENSE.txt": "e9fe052b01607abc7d4d891702a76c3066010ff6d7984ba506d0ce2828f87666",
 }
 APP_ONLY = {
+    "Kitab-Regular.woff2": "5a567554f823e7f46ffff2591472772242b873677e52755d069d3c351278289c",
     "ArabicScorer-policy.json": "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
     "tanzil-plain.txt": "99e5c6c43076f63aa81f9f22e5017dce477ee6d912bfb2a6b57c0c7931f4edfc",
     "Witnesses.json": "995f236bd392f089f0a3b87dd080a46af8be1253927767f1644183b831104d03",
@@ -22,7 +25,7 @@ def check_assets(bundle, *, extension):
         path = bundle / name
         if name not in APP_ONLY and name not in SHARED and (path.exists() or path.is_symlink()):
             raise ValueError(f"unexpected unpinned asset {name}")
-    if extension and any((bundle / name).exists() for name in APP_ONLY):
+    if extension and any((bundle / name).exists() or (bundle / name).is_symlink() for name in APP_ONLY):
         raise ValueError("unexpected app-only assets in the keyboard")
     for name, checksum in (SHARED if extension else SHARED | APP_ONLY).items():
         path = bundle / name

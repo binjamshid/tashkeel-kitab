@@ -16,13 +16,25 @@ class OfflineResourcesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing"):
                 check_assets(root, extension=False)
             for name in APP_ONLY:
-                shutil.copyfile(ROOT / "ios/Resources" / name, root / name)
+                source = "base" if name == "Kitab-Regular.woff2" else "ios/Resources"
+                shutil.copyfile(ROOT / source / name, root / name)
             check_assets(root, extension=False)
             with self.assertRaisesRegex(ValueError, "unexpected"):
                 check_assets(root, extension=True)
             (root / "ArabicScorer.bin").write_bytes(b"corrupted")
             with self.assertRaisesRegex(ValueError, "digest"):
                 check_assets(root, extension=False)
+
+    def test_sample_is_pinned_and_excluded_from_the_keyboard(self):
+        self.assertEqual(APP_ONLY["Kitab-Regular.woff2"],
+                         "5a567554f823e7f46ffff2591472772242b873677e52755d069d3c351278289c")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in SHARED:
+                shutil.copyfile(ROOT / "ios/Resources" / name, root / name)
+            (root / "Kitab-Regular.woff2").write_bytes(b"not a sample")
+            with self.assertRaisesRegex(ValueError, "unexpected"):
+                check_assets(root, extension=True)
 
     def test_unpinned_analysis_weights_never_load(self):
         with tempfile.TemporaryDirectory() as folder:

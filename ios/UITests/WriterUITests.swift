@@ -110,6 +110,77 @@ extension WriterUITests {
 
     func testOfflineToolsEnglish() { checkOfflineTools("en") }
     func testOfflineToolsArabic() { checkOfflineTools("ar") }
+
+    private func checkFontConversion(_ language: String) {
+        let app = launch(language)
+        let arabic = language == "ar"
+        func reveal(_ element: XCUIElement, towardTop: Bool = false) {
+            for _ in 0..<6 {
+                if element.isHittable { return }
+                if towardTop { app.swipeDown() } else { app.swipeUp() }
+            }
+            XCTAssertTrue(element.isHittable, element.identifier)
+        }
+        func toggle(_ name: String, from initial: String = "0", towardTop: Bool = false) {
+            let item = app.switches["workshop." + name].firstMatch
+            reveal(item, towardTop: towardTop)
+            XCTAssertEqual(item.value as? String, initial)
+            // A Form exposes both the full row and, on some runtimes,
+            // its switch. The label at the row midpoint is not the control.
+            let control = item.descendants(matching: .switch).firstMatch
+            if control.exists {
+                control.tap()
+            } else if item.frame.width > 2 * item.frame.height {
+                let edge = min(0.2, 34 / item.frame.width)
+                item.coordinate(withNormalizedOffset: CGVector(dx: arabic ? edge : 1-edge, dy: 0.5)).tap()
+            } else {
+                item.tap()
+            }
+            let changed = NSPredicate(format: "value == %@", initial == "0" ? "1" : "0")
+            let change = XCTNSPredicateExpectation(predicate: changed, object: item)
+            XCTAssertEqual(XCTWaiter.wait(for: [change], timeout: 8), .completed, name)
+        }
+        XCTAssertTrue(app.textViews["tashkeel.editor"].waitForExistence(timeout: 20))
+        let workshop = app.buttons["tashkeel.workshop"]
+        reveal(workshop)
+        workshop.tap()
+        let sample = app.buttons["workshop.sample"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 12))
+        XCTAssertEqual(sample.label, arabic ? "تجربة خطّ كتاب المرفق" : "Try the included Kitab font")
+        sample.tap()
+        XCTAssertTrue(app.staticTexts["workshop.family"].waitForExistence(timeout: 25))
+        let convert = app.buttons["workshop.convert"]
+        XCTAssertFalse(convert.exists)
+        toggle("preview")
+        toggle("modify")
+        reveal(convert)
+        XCTAssertTrue(convert.isEnabled)
+        toggle("web", towardTop: true)
+        XCTAssertTrue(convert.waitForExistence(timeout: 8))
+        XCTAssertFalse(convert.isEnabled)
+        toggle("embed")
+        reveal(convert)
+        XCTAssertTrue(convert.isEnabled)
+        convert.tap()
+        let verified = app.staticTexts["workshop.verified"]
+        XCTAssertTrue(verified.waitForExistence(timeout: 60))
+        let save = app.buttons["workshop.save"]
+        reveal(save)
+        XCTAssertTrue(save.isEnabled)
+        for ext in [".ttf", ".woff2"] {
+            let file = app.staticTexts.containing(NSPredicate(format: "label ENDSWITH %@", ext)).firstMatch
+            XCTAssertTrue(file.exists)
+        }
+        capture("Verified font output " + language)
+        toggle("embed", from: "1", towardTop: true)
+        reveal(convert)
+        XCTAssertFalse(convert.isEnabled)
+        XCTAssertFalse(save.exists)
+        XCTAssertFalse(verified.exists)
+    }
+
+    func testArabicFontConversion() { checkFontConversion("ar") }
+    func testEnglishFontConversion() { checkFontConversion("en") }
 }
 
 extension WriterUITests {

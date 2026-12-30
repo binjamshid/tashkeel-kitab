@@ -18,6 +18,13 @@ struct WorkshopProduct: @unchecked Sendable {
             "verification": "CoreText/default+ar/glyphs+positions+advances", "status": "verified",
         ]
         var result = files
+        if sourceDigest == WorkshopStorage.sampleDigest {
+            guard let url = Bundle.main.url(forResource: "OFL", withExtension: "txt"),
+                let notice = try? Data(contentsOf: url),
+                notice.wkHash == "5a65f13a30c35a44bf8c0576319738e39c16a8ac5dce9e2460022627b672ca40"
+            else { throw WorkshopError.rules }
+            result["OFL.txt"] = notice
+        }
         result["manifest.json"] = try JSONSerialization.data(
             withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys])
         result["Prediction-LICENSE.txt"] = license
@@ -26,13 +33,16 @@ struct WorkshopProduct: @unchecked Sendable {
 }
 
 enum WorkshopStorage {
+    static let sampleDigest = "5a567554f823e7f46ffff2591472772242b873677e52755d069d3c351278289c"
+
     private static func local(_ url: URL) throws {
-        guard url.isFileURL else { throw WorkshopError.cloud }
+        guard url.isFileURL, (url.host ?? "").isEmpty, url.pathExtension.lowercased() != "icloud"
+        else { throw WorkshopError.cloud }
         let values = try url.resourceValues(forKeys: [
             .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey,
-            .isSymbolicLinkKey,
+            .isSymbolicLinkKey, .volumeIsLocalKey,
         ])
-        guard values.isSymbolicLink != true,
+        guard values.isSymbolicLink != true, values.volumeIsLocal != false,
             values.isUbiquitousItem != true || values.ubiquitousItemDownloadingStatus == .current
         else {
             throw WorkshopError.cloud

@@ -24,11 +24,28 @@ final class FontWorkshopTests: XCTestCase {
         let input = try base()
         let base = try WorkshopFace(data: input, index: 0)
         XCTAssertNil(base.issue)
+        XCTAssertEqual(CTFontGetGlyphCount(base.original), TashkeelEngine.nativeGlyphCount)
         let packed = try fixture("WorkshopRules", "br", "ios/Resources/WorkshopRules.br")
         var rules = try packed.wkCodec(COMPRESSION_BROTLI, size: FontWorkshopPin.length)
         let product = try base.convert(family: "Local Proof", web: true, authorized: true, pack: rules)
         let desktop = try XCTUnwrap(product.files[product.name + ".ttf"])
         let web = try XCTUnwrap(product.files[product.name + ".woff2"])
+        let packaged = try product.package()
+        let license = try XCTUnwrap(packaged["OFL.txt"])
+        XCTAssertEqual(license.wkHash, "5a65f13a30c35a44bf8c0576319738e39c16a8ac5dce9e2460022627b672ca40")
+        XCTAssertNotNil(packaged["Prediction-LICENSE.txt"])
+        let metadata = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(packaged["manifest.json"]))
+                                     as? [String: Any])
+        XCTAssertEqual(metadata["sourceSHA256"] as? String, input.wkHash)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let saved = try WorkshopStorage.save(packaged, name: product.name, to: folder)
+        let copy = folder.appendingPathComponent(saved)
+        for (name, bytes) in packaged {
+            XCTAssertEqual(try WorkshopStorage.read(copy.appendingPathComponent(name)).wkHash, bytes.wkHash)
+        }
+        XCTAssertEqual(try self.base(), input)
         let reopened = try WorkshopFile.read(desktop)
         XCTAssertEqual(try WorkshopFile.read(web).sfnt(), desktop)
         XCTAssertEqual(desktop.wkSum, 0xb1b0afba)
@@ -115,6 +132,53 @@ final class FontWorkshopTests: XCTestCase {
         XCTAssertThrowsError(try WorkshopFace(data: ttc, index: 2))
         try ttc.wkSet(16, ttc.count, bytes: 4)
         XCTAssertThrowsError(try WorkshopFile.offsets(ttc))
+    }
+
+    func testOfflineSourcesRefuseCloudPlaceholdersAndLinks() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("Original.ttf")
+        let original = Data("original".utf8)
+        try original.write(to: file)
+        let link = folder.appendingPathComponent("Alias.ttf")
+        try fm.createSymbolicLink(at: link, withDestinationURL: file)
+        let placeholder = folder.appendingPathComponent(".Offline.ttf.icloud")
+        try original.write(to: placeholder)
+        for refused in [link, placeholder] {
+            XCTAssertThrowsError(try WorkshopStorage.read(refused)) { error in
+                guard case WorkshopError.cloud = error else { return XCTFail("Unexpected refusal") }
+            }
+        }
+        XCTAssertEqual(try WorkshopStorage.read(file), original)
+    }
+
+    func testCancellationAfterWritingTheLastFilePublishesNothing() async throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: folder) }
+        let original = folder.appendingPathComponent("Original.ttf")
+        try Data([0]).write(to: original)
+        let task = Task.detached {
+            var writes = 0
+            do {
+                _ = try WorkshopStorage.save(["a.ttf": Data([1]), "b.woff2": Data([2])],
+                                             name: "Copy", to: folder) { data, url in
+                    try data.write(to: url, options: .withoutOverwriting)
+                    writes += 1
+                    if writes == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                return false
+            } catch is CancellationError {
+                return writes == 2
+            }
+        }
+        let cancelled = try await task.value
+        XCTAssertTrue(cancelled)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: folder.path), ["Original.ttf"])
+        XCTAssertEqual(try Data(contentsOf: original), Data([0]))
     }
 
     func testFailedSecondWriteAndNoncollision() throws {

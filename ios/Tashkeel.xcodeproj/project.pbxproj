@@ -156,6 +156,7 @@
 		B0E5ABAB7B7D5E7FE3E80C7B /* WorkshopRules.br in Resources */ = {isa = PBXBuildFile; fileRef = 99961E3D46059A4FC136511E /* WorkshopRules.br */; };
 		8F55603328BE1DABC1B8165D /* WorkshopRules.br in Resources */ = {isa = PBXBuildFile; fileRef = 99961E3D46059A4FC136511E /* WorkshopRules.br */; };
 		FD9FA482F76144CC318EFBC4 /* Kitab-Regular.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */; };
+		5360F6CA436CE6D86B35249C /* Kitab-Regular.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */; };
 		D194D33D246BA3C758B4393F /* ArabicScorer-policy.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */; };
 		3F769DC172940A7ED0379AFC /* ArabicScorer-policy.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */; };
 		EFCB9A27D2A7A0AB517325CF /* OfflinePerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BE1A42EB170AC2A92B245A7 /* OfflinePerformanceTests.swift */; };
@@ -711,6 +712,7 @@
 				BC56D4E28DA050DD0D6DC892 /* ArabicScorer-LICENSE.txt in Resources */,
 				7ABE24B5B61882838378D50F /* ArabicScorer.bin in Resources */,
 				B0E5ABAB7B7D5E7FE3E80C7B /* WorkshopRules.br in Resources */,
+				5360F6CA436CE6D86B35249C /* Kitab-Regular.woff2 in Resources */,
 				D194D33D246BA3C758B4393F /* ArabicScorer-policy.json in Resources */,
 				E2C721976749A1D5A54788D2990132AC /* TashkeelKitab.ttf in Resources */,
 				7C9AD5FDEF4E612943732E49F8157042 /* LICENSE.txt in Resources */,

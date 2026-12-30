@@ -36,59 +36,92 @@ struct FontWorkshopView: View {
 
     private var authorized: Bool { mayPreview && mayModify && (!web || mayEmbed) }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Button {
-                        choose(.font)
-                    } label: {
-                        Label(t("اختيار ملف خط", "Choose a font file"), systemImage: "doc.badge.plus")
+    private enum Step: Hashable { case convert, save }
+
+    private var workshopForm: some View {
+        Form {
+            Section {
+                Button {
+                    choose(.font)
+                } label: {
+                    Label(t("اختيار ملف خط", "Choose a font file"), systemImage: "doc.badge.plus")
+                }
+                .accessibilityIdentifier("workshop.choose")
+                Button {
+                    guard let url = Bundle.main.url(forResource: "Kitab-Regular", withExtension: "woff2") else {
+                        failure = .read
+                        return
                     }
-                    Text(
-                        t(
-                            "اختر نسخة على الجهاز. يبقى الأصل كما هو، ولا يُثبَّت الخط ولا يُرسل إلى خادم.",
-                            "Choose an on-device copy. The original stays intact. No installation or upload.")
-                    )
-                    .font(.footnote)
-                    if let input, count > 1 {
-                        Picker(
-                            t("الوجه والنمط", "Face and style"),
-                            selection: Binding(
-                                get: { selected },
-                                set: { index in inspect(input, index: index) }
-                            )
-                        ) {
-                            ForEach(0..<count, id: \.self) { index in
-                                Text(t("الوجه", "Face") + " \(index + 1)").tag(index)
-                            }
+                    picker = .font
+                    picked(url, included: true)
+                } label: {
+                    Label(t("تجربة خطّ كتاب المرفق", "Try the included Kitab font"), systemImage: "textformat")
+                }
+                .accessibilityIdentifier("workshop.sample")
+                Text(
+                    t(
+                        "اختر نسخة على الجهاز. يبقى الأصل كما هو، ولا يُثبَّت الخط ولا يُرسل إلى خادم.",
+                        "Choose an on-device copy. The original stays intact. No installation or upload.")
+                )
+                .font(.footnote)
+                if let input, count > 1 {
+                    Picker(
+                        t("الوجه والنمط", "Face and style"),
+                        selection: Binding(
+                            get: { selected },
+                            set: { index in inspect(input, index: index) }
+                        )
+                    ) {
+                        ForEach(0..<count, id: \.self) { index in
+                            Text(t("الوجه", "Face") + " \(index + 1)").tag(index)
                         }
                     }
-                    if let face {
-                        Text(verbatim: face.title).font(.headline)
-                        Text(verbatim: format(face)).font(.subheadline)
-                        Text(
-                            t("قيود التضمين", "Embedding flags") + " ⁦" + String(format: "0x%04X", face.embedding) + "⁩"
-                        )
-                        if let issue = face.issue { problem(issue) }
-                        Toggle(t("لديّ إذن بمعاينة الخط", "I have permission to preview this font"), isOn: $mayPreview)
-                            .onChange(of: mayPreview) { _, value in
-                                if !value { revoke() }
-                            }
-                    }
                 }
-                if let face, mayPreview { preview(face) }
-                if let face, face.issue == nil, mayPreview { exportControls(face) }
-                if let failure { Section { problem(failure) } }
-                if !message.isEmpty { Section { Text(verbatim: message) } }
-                unicode
-                Section(t("استخدام النسخة", "Using the copy")) {
+                if let face {
+                    Text(verbatim: face.title).font(.headline)
+                        .accessibilityIdentifier("workshop.family")
+                    Text(verbatim: format(face)).font(.subheadline)
                     Text(
-                        t(
-                            "انقل ملف الخط إلى حاسوب وافتحه في مدير الخطوط للتثبيت. استخدم نسخة الويب في موقعك بإذن التضمين فقط. يتغير شكل الحروف من دون تغيير النص المنسوخ. أرفق تراخيص الخط عند أي توزيع مأذون به.",
-                            "Transfer the desktop file to a computer and open it in its font manager. Use the web file on a site only with embedding rights. Visual marks do not change copied text. Include the original licences with any permitted distribution."
-                        ))
+                        t("قيود التضمين", "Embedding flags") + " ⁦" + String(format: "0x%04X", face.embedding) + "⁩"
+                    )
+                    if let issue = face.issue { problem(issue) }
+                    if face.sourceDigest == WorkshopStorage.sampleDigest {
+                        Text(t("يتيح ترخيص الخط المفتوح تعديل خطّ كتاب وتضمينه. يُرفق الترخيص بالنسخة المحفوظة.",
+                               "The Open Font License permits modification and embedding of Kitab. Its license travels with your saved copy."))
+                            .font(.footnote)
+                    }
+                    Toggle(t("لديّ إذن بمعاينة الخط", "I have permission to preview this font"), isOn: $mayPreview)
+                        .accessibilityIdentifier("workshop.preview")
+                        .onChange(of: mayPreview) { _, value in
+                            if !value { revoke() }
+                        }
                 }
+            }
+            if let face, mayPreview { preview(face) }
+            if let face, face.issue == nil, mayPreview { exportControls(face) }
+            if let failure { Section { problem(failure) } }
+            if !message.isEmpty { Section { Text(verbatim: message) } }
+            unicode
+            Section(t("استخدام النسخة", "Using the copy")) {
+                Text(
+                    t(
+                        "انقل ملف الخط إلى حاسوب وافتحه في مدير الخطوط للتثبيت. استخدم نسخة الويب في موقعك بإذن التضمين فقط. احتفظ بنسخة نصية، فقد تتغيّر الحركات والمسافات عند النسخ من ملف ⁦PDF⁩. أرفق تراخيص الخط عند أي توزيع مأذون به.",
+                        "Transfer the desktop file to a computer and open it in its font manager. Use the web file on a site only with embedding rights. Keep a text copy. Copying from a PDF can change marks and spaces. Include the original licences with any permitted distribution."
+                    ))
+            }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { reader in
+                workshopForm
+                    .onChange(of: web) { _, requested in
+                        if requested { reader.scrollTo(Step.convert, anchor: .center) }
+                    }
+                    .onChange(of: product != nil) { _, verified in
+                        if verified { reader.scrollTo(Step.save, anchor: .bottom) }
+                    }
             }
             .disabled(operation != nil)
             .navigationTitle(t("ورشة الخطوط", "Font workshop"))
@@ -150,9 +183,7 @@ struct FontWorkshopView: View {
                 Text(verbatim: String(text.prefix(320))).font(.title2)
             } else {
                 sample(face.original, t("النص الأصلي بلا حركات", "Original without marks"), bare)
-                sample(
-                    face.original, t("حركات يونيكود بالخط الأصلي", "Unicode marks in the original"),
-                    String(text.prefix(320)))
+                sample(face.original, t("حركات يونيكود بالخط الأصلي", "Unicode marks in the original"), previewText)
                 if let product {
                     sample(product.face, t("التشكيل المرئي بالنسخة", "Predicted marks in the copy"), bare)
                 }
@@ -160,10 +191,16 @@ struct FontWorkshopView: View {
         }
     }
 
+    private var previewText: String {
+        let passage = String(text.prefix(320))
+        return passage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "جَاءَ الطَّالِبُ\nرَأَيْتُ الطَّالِبَ\nعَلَى الطَّالِبِ" : passage
+    }
+
     private var bare: String {
         String(
             String.UnicodeScalarView(
-                text.prefix(320).unicodeScalars.filter {
+                previewText.unicodeScalars.filter {
                     !(0x064b...0x0652).contains($0.value) && $0.value != 0x0670
                 }))
     }
@@ -182,6 +219,7 @@ struct FontWorkshopView: View {
     @ViewBuilder private func exportControls(_ face: WorkshopFace) -> some View {
         Section(t("إعداد نسخة جديدة", "Create a copy")) {
             TextField(t("اسم جديد بحروف لاتينية", "New family name in Latin letters"), text: $family)
+                .accessibilityIdentifier("workshop.name")
                 .autocorrectionDisabled().textInputAutocapitalization(.words)
                 .onChange(of: family) { _, _ in product = nil }
             Text(
@@ -194,13 +232,16 @@ struct FontWorkshopView: View {
             Toggle(
                 t("لديّ حق تعديل الخط وحفظ نسخة محلية", "I may modify the font and save a local copy"), isOn: $mayModify
             )
+            .accessibilityIdentifier("workshop.modify")
             .onChange(of: mayModify) { _, _ in product = nil }
             Toggle(t("إضافة نسخة للويب ⁦WOFF2⁩", "Include a WOFF2 web copy"), isOn: $web)
+                .accessibilityIdentifier("workshop.web")
                 .onChange(of: web) { _, _ in
                     product = nil; mayEmbed = false
                 }
             if web {
                 Toggle(t("لديّ حق التضمين على الويب", "I have web embedding rights"), isOn: $mayEmbed)
+                    .accessibilityIdentifier("workshop.embed")
                     .onChange(of: mayEmbed) { _, _ in product = nil }
             }
             Button(t("إنشاء النسخة والتحقق منها", "Convert and verify")) {
@@ -212,18 +253,24 @@ struct FontWorkshopView: View {
                         try face.convert(family: name, web: includeWeb, authorized: permission)
                     }
                 ) { product = $0 }
-            }.disabled(!authorized || family.isEmpty)
+            }
+            .id(Step.convert)
+            .accessibilityIdentifier("workshop.convert")
+            .disabled(!authorized || family.isEmpty)
             if let product, authorized {
                 Text(
                     t(
                         "تطابقت الحروف ومواضعها في عينات الاختبار على هذا الجهاز.",
                         "Glyphs and positions matched on this device’s test samples."))
+                    .accessibilityIdentifier("workshop.verified")
                 ForEach(product.files.keys.sorted(), id: \.self) { file in
                     Text(verbatim: file).font(.caption).textSelection(.enabled)
                 }
                 Button(t("حفظ النسخة والتقرير في مجلد جديد", "Save copy and report in a new folder")) {
                     choose(.package)
                 }
+                .id(Step.save)
+                .accessibilityIdentifier("workshop.save")
             }
         }
     }
@@ -266,13 +313,20 @@ struct FontWorkshopView: View {
         web = false
     }
 
-    private func inspect(_ bytes: Data, index: Int) {
+    private func inspect(_ bytes: Data, index: Int, included: Bool = false) {
         reset()
         selected = index
-        run(.read, work: { try WorkshopFace(data: bytes, index: index) }) { face = $0 }
+        run(.read, work: { try WorkshopFace(data: bytes, index: index) }) { result in
+            guard !included || result.sourceDigest == WorkshopStorage.sampleDigest else {
+                failure = .read
+                return
+            }
+            face = result
+            if included { family = "Kitab Local" }
+        }
     }
 
-    private func picked(_ url: URL) {
+    private func picked(_ url: URL, included: Bool = false) {
         if picker == .font {
             reset()
             input = nil
@@ -286,7 +340,7 @@ struct FontWorkshopView: View {
             ) { bytes, count in
                 self.input = bytes
                 self.count = count
-                inspect(bytes, index: 0)
+                inspect(bytes, index: 0, included: included)
             }
         } else {
             let copy = picker == .package ? product : nil
@@ -337,7 +391,11 @@ struct FontWorkshopView: View {
                 "Size or complexity limit exceeded. Choose a smaller face.")
         case .format:
             return t("صيغة غير مدعومة. اختر ملف خط مستقلًا.", "Unsupported format. Choose a standalone font file.")
-        case .cloud, .read:
+        case .cloud:
+            return t(
+                "اختر مجلدًا على الجهاز أو نسخة محلية من الملف. تعذّر استخدام هذا الموقع دون اتصال.",
+                "Choose a folder on this device or a local copy of the file. This location is unavailable offline.")
+        case .read:
             return t(
                 "تعذّرت القراءة. احفظ نسخة على الجهاز ثم أعد اختيارها.",
                 "Cannot read the file. Save a local copy and select it again.")
