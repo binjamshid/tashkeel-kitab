@@ -14,6 +14,9 @@
 "writing.preview.marked" = "Finish entering the current text to update the preview.";
 "writing.preview.limit" = "This passage exceeds the 262,144 UTF-16 unit limit. Shorten the original text to preview and copy it.";
 "writing.preview.loading" = "Preparing preview…";
+"writing.preview.stop" = "Stop";
+"writing.preview.resume" = "Analyze again";
+"writing.preview.stopped" = "Analysis stopped. Your original is unchanged.";
 "writing.preview.fontUnavailable" = "The vocalization font is unavailable. Choose Original to review and copy your text.";
 "writing.preview.invalidPrediction" = "Couldn’t generate a preview for this passage. Try a shorter passage or choose Original.";
 "writing.proofread" = "Proofread the marks before sharing. They can change with the surrounding text.";
@@ -169,3 +172,8 @@
 "examples.roleReview" = "Check this pairing of role and case in MASAQ. Surface case can differ from syntactic position, and other readings may exist.";
 "examples.comparison" = "Two readings in another source";
 "examples.detail" = "Example in context";
+
+"fixture.writer.long" = "Insert a long document";
+"fixture.writer.switch" = "Switch language and text size";
+"fixture.writer.short" = "Replace with a short example";
+"fixture.writer.paste" = "Paste the copied result";

@@ -14,6 +14,9 @@
 "writing.preview.marked" = "أكمل إدخال النص الحالي لتحديث المعاينة.";
 "writing.preview.limit" = "يتجاوز النص الحد المسموح به (٢٦٢٬١٤٤ وحدة ترميز). اختصر النص الأصلي لتتمكّن من معاينته ونسخه.";
 "writing.preview.loading" = "جارٍ إعداد المعاينة…";
+"writing.preview.stop" = "إيقاف";
+"writing.preview.resume" = "إعادة التحليل";
+"writing.preview.stopped" = "توقّف التحليل. لم يتغيّر الأصل.";
 "writing.preview.fontUnavailable" = "خط التشكيل غير متاح. اختر «الأصل» لمعاينة نصّك ونسخه.";
 "writing.preview.invalidPrediction" = "تعذّرت معاينة تشكيل هذا النص. جرّب نصًا أقصر أو اختر «الأصل».";
 "writing.proofread" = "راجع التشكيل قبل المشاركة. فقد تتغيّر الحركات بحسب السياق.";
@@ -169,3 +172,8 @@
 "examples.roleReview" = "تحتاج الوظيفة والحالة الواردتان في مساق إلى مراجعة. قد يختلف الإعراب اللفظي عن المحل أو تتعدّد الأوجه.";
 "examples.comparison" = "توجيهان في مرجع آخر";
 "examples.detail" = "موضع الشاهد";
+
+"fixture.writer.long" = "وضع نص طويل";
+"fixture.writer.switch" = "تبديل اللغة وحجم النص";
+"fixture.writer.short" = "استبدال النص بمثال قصير";
+"fixture.writer.paste" = "لصق النص المنسوخ";

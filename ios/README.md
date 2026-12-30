@@ -68,3 +68,11 @@ The editor accepts up to 262,144 UTF-16 units. It preserves word offsets while p
 ## Verification history
 
 See the [implementation and verification record](../docs/archive/plans/ios-keyboard-execution.md) for the tested revision, simulator coverage, reference accuracy and remaining device checks. The [archive index](../docs/archive/INDEX.md) links the original plan and both review records.
+
+### Editor loading and interrupted work
+
+The [writer](Shared/ArabicWriter.swift) loads the verified editor face or the pinned original, the scorer and the optional providers on its actor. The same reader supplies the Release editor timing workload. Corrupt optional weights leave the editor in its visible rules-only fallback. The [application regression](Tests/AnalysisTests.swift) compares each mode, word role, head, carrier, sign and uncertainty before and after releasing the reader. A second test constructs a temporary bundle with a damaged provider. No private weight is required in CI.
+
+On the iPhone and iPad simulators run the two writer lifecycle UI tests in Debug. Only the simulator Debug host accepts the extra launch flag. The tests deliberately insert 3,200 identical synthetic sentences into the normal UIKit editor, switch the SwiftUI language, layout direction, appearance and text size while analysis is in progress, stop work and background the app. Both verify the original bytes after activation. They resume the task, replace its source with a different sentence, verify that the new preview wins, and paste the explicit copy into the unmodified Kitab sample face. They then relaunch and check for an empty draft. These tests exercise the app environment. They do not change the simulator's language settings or establish VoiceOver coverage.
+
+The activation check includes waiting for accessibility and comparing all source bytes. A ten-second regression ceiling catches the previous delay of over twenty seconds. The result is distinct from first launch, cache warm-up and model inference.

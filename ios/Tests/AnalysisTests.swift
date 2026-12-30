@@ -444,4 +444,89 @@ final class AnalysisTests: XCTestCase {
             XCTAssertTrue(output.words.first?.conflict == true)
         }
     }
+
+    /// Exercise the loader called by WritingView. A direct engine measurement
+    /// alone can pass even when the screen never initializes a provider.
+    func testWritingScreenUsesItsPinnedProvidersBeforeAndAfterRelease() async throws {
+        let bundle = Bundle.main
+        let engine: TashkeelEngine
+        if let face = bundle.url(forResource: "KitabBayan-Regular", withExtension: "ttf") {
+            engine = try XCTUnwrap(TashkeelEngine.contextual(url: face))
+        } else {
+            engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        }
+        let tables = try XCTUnwrap(ArabicScorer(url: bundle.url(forResource: "ArabicScorer", withExtension: "bin")))
+        let pinned = try XCTUnwrap(ArabicProviders())
+        let reader = PassageVocalizer()
+        let examples = ["استمع الطلاب إلى شرح الأستاذ في القاعة", "كتب الطبيب رسالة إلى زميله",
+                        "جاء الطالب، رأيت الطالب", "لم يكتب الطالب", "اجتهد فتنجح", "قرأتُ القصة قراءة"]
+        for _ in 0..<2 {
+            for text in examples {
+                let expected = try XCTUnwrap(engine.analyze(text, scorer: tables, sentence: pinned.sentence,
+                                                          selection: pinned.selection, syntax: pinned.syntax))
+                guard case let .forms(result) = await reader.review(text, choices: [:]) else {
+                    XCTFail("No application preview for \(text)")
+                    return
+                }
+                XCTAssertEqual(result.forms.raw, text)
+                XCTAssertTrue(result.modelAvailable)
+                for mode in VowelMode.allCases {
+                    XCTAssertTrue(result.forms.text(for: mode).utf8.elementsEqual(expected.forms.text(for: mode).utf8),
+                                  "Incorrect bundled reader for \(text) in \(mode)")
+                }
+                XCTAssertEqual(result.words.map(\.decision.role), expected.words.map(\.decision.role), text)
+                XCTAssertEqual(result.words.map(\.governor), expected.words.map(\.governor), text)
+                XCTAssertEqual(result.words.map(\.decision.sign), expected.words.map(\.decision.sign), text)
+                XCTAssertEqual(result.words.map(\.decision.carrier), expected.words.map(\.decision.carrier), text)
+                XCTAssertEqual(result.words.map(\.decision.uncertain), expected.words.map(\.decision.uncertain), text)
+            }
+            await reader.releaseFont()
+        }
+    }
+
+    func testWritingScreenRejectsAnUnverifiedModelFamilyButKeepsTheOriginal() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".bundle")
+        try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: folder) }
+        let info = ["CFBundleIdentifier": "org.example.kitab.\(UUID().uuidString)", "CFBundlePackageType": "BNDL"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: folder.appendingPathComponent("Info.plist"))
+        try fm.copyItem(at: XCTUnwrap(EngineTests.fontURL), to: folder.appendingPathComponent("TashkeelKitab.ttf"))
+        let scorer = try XCTUnwrap(Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin"))
+        try fm.copyItem(at: scorer, to: folder.appendingPathComponent("ArabicScorer.bin"))
+        try Data("broken".utf8).write(to: folder.appendingPathComponent("ArabicSentence.bin"))
+        let bundle = try XCTUnwrap(Bundle(url: folder))
+        XCTAssertNil(ArabicProviders(bundle: bundle))
+        let reader = ArabicWriter(bundle: bundle)
+        let text = "جاء الطالبُ، ولقيتُ الطالبَ"
+        guard case let .forms(analysis) = reader.review(text, choices: [:]) else {
+            return XCTFail("No safe fallback for missing or damaged optional resources")
+        }
+        XCTAssertFalse(analysis.modelAvailable)
+        XCTAssertTrue(analysis.forms.raw.utf8.elementsEqual(text.utf8))
+        XCTAssertEqual(analysis.words[1].finalCluster, "بُ")
+        XCTAssertEqual(analysis.words[3].finalCluster, "بَ")
+    }
+
+    func testWritingScreenKeepsTheConnectingVowelWithASentenceModel() async throws {
+        let reader = PassageVocalizer()
+        for (input, index, expected) in [
+            ("عاد المسافر من الرحلة في الصباح", 2, "مِنَ"),
+            ("أخذ الطفل الكتاب من الرف", 3, "مِنَ"),
+            ("مَنِ الطالب؟", 0, "مَنِ"),
+            ("عاد المسافر مِنْ الرحلة", 2, "مِنْ"),
+            ("جاء من بيت صديقه", 1, "مِنْ")
+        ] {
+            guard case let .forms(analysis) = await reader.review(input, choices: [:]) else {
+                XCTFail("Missing editor analysis")
+                return
+            }
+            let word = analysis.words[index]
+            XCTAssertEqual(word.full, expected, input)
+            XCTAssertTrue(analysis.forms.raw.utf8.elementsEqual(input.utf8))
+            XCTAssertFalse(word.conflict, input)
+        }
+    }
+
 }

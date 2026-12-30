@@ -509,7 +509,17 @@ extension TashkeelEngine {
                                                           original.unicodeScalars.contains(where: EngineGlyph.isMark))
                         }
                     }
-                    let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : proposed ?? selected)
+                    let inferred = proposed ?? selected
+                    // Both readers recognized the preposition. A model trained
+                    // on isolated forms may still return its pausal sukūn
+                    // before a connecting alif. Keep the complete linked form.
+                    // A different lexeme such as مَنْ and a typed sukūn are
+                    // separate readings. Never change accepted keyboard text.
+                    let linkMin = !keyboard && decision.role == "حرف جر"
+                        && decision.reading.hasSuffix("مِنَ") && inferred.hasSuffix("مِنْ")
+                        && decision.reading.dropLast() == inferred.dropLast()
+                    let automatic = linkMin ? decision.reading : inferred
+                    let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : automatic)
                     if let hints, allowSentence, locked == nil, override == nil, !allLabeled || bounded.count > 6 {
                         decision = ArabicSyntax.refine(decision, reading: chosen, index: i, words: bounded,
                                                        hints: hints, preceding: words)

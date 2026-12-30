@@ -10,6 +10,7 @@ struct WritingView: View {
     @StateObject private var source = PassageSource()
     @State private var vocalizer = PassageVocalizer()
     @State private var review: PassageReview?
+    @State private var stopped: ReviewRevision?
     @State private var choices: [Int: String] = [:]
     private struct PreviewStep {
         let choices: [Int: String]
@@ -30,6 +31,7 @@ struct WritingView: View {
         let snapshot = source.snapshot
         let preview = previewState(for: snapshot)
         let isInForeground = scenePhase != .background
+        let job = ReviewRevision(sourceRevision: snapshot.revision, choiceRevision: choiceRevision)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -127,7 +129,7 @@ struct WritingView: View {
                 }
             }
         }
-        .task(id: PreviewWork(sourceRevision: snapshot.revision, choiceRevision: choiceRevision, isInForeground: isInForeground)) {
+        .task(id: PreviewWork(revision: job, isInForeground: isInForeground, isStopped: stopped == job)) {
             guard !Task.isCancelled else { return }
             if isInForeground {
                 if choiceSource != snapshot.revision {
@@ -137,7 +139,7 @@ struct WritingView: View {
                     review = nil
                     copied = nil
                 }
-                await reviewPassage(snapshot)
+                if stopped != job { await reviewPassage(snapshot, job: job) }
             } else {
                 review = nil
                 copied = nil
@@ -277,6 +279,27 @@ struct WritingView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .environment(\.layoutDirection, Self.passageDirection(text))
                 .accessibilityIdentifier("tashkeel.preview")
+        case let .processing(job), let .stopped(job):
+            let waiting = stopped != job
+            let title: LocalizedStringKey = waiting ? "writing.preview.loading" : "writing.preview.stopped"
+            let action: LocalizedStringKey = waiting ? "writing.preview.stop" : "writing.preview.resume"
+            HStack(alignment: .center, spacing: 12) {
+                if waiting { ProgressView().controlSize(.small).accessibilityHidden(true) }
+                Text(title).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button {
+                    guard source.snapshot.revision == job.sourceRevision,
+                          choiceRevision == job.choiceRevision, review == nil,
+                          waiting == (stopped != job) else { return }
+                    stopped = waiting ? job : nil
+                    copied = nil
+                } label: {
+                    Text(action).frame(minWidth: 44, minHeight: 44)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier(waiting ? "tashkeel.stop" : "tashkeel.resume")
+            }
         case let .message(message):
             Text(message)
                 .foregroundStyle(.secondary)
@@ -325,7 +348,8 @@ struct WritingView: View {
         if mode == .literal { return .ready(identity, snapshot.text) }
 
         guard let review, review.sourceRevision == snapshot.revision, review.choiceRevision == choiceRevision else {
-            return .message("writing.preview.loading")
+            let job = ReviewRevision(sourceRevision: snapshot.revision, choiceRevision: choiceRevision)
+            return stopped == job ? .stopped(job) : .processing(job)
         }
         switch review.result {
         case let .forms(analysis):
@@ -338,7 +362,7 @@ struct WritingView: View {
         }
     }
 
-    private func reviewPassage(_ snapshot: PassageSnapshot) async {
+    private func reviewPassage(_ snapshot: PassageSnapshot, job: ReviewRevision) async {
         guard snapshot.input == .ready, review?.sourceRevision != snapshot.revision else { return }
 
         do {
@@ -346,11 +370,12 @@ struct WritingView: View {
         } catch {
             return
         }
-        guard !Task.isCancelled, source.snapshot.revision == snapshot.revision else { return }
-        let revision = choiceRevision
+        guard !Task.isCancelled, source.snapshot.revision == job.sourceRevision,
+              choiceRevision == job.choiceRevision, stopped != job else { return }
         let result = await vocalizer.review(snapshot.text, choices: choices)
-        guard let result, !Task.isCancelled, source.snapshot.revision == snapshot.revision, revision == choiceRevision else { return }
-        review = PassageReview(sourceRevision: snapshot.revision, choiceRevision: revision, result: result)
+        guard let result, !Task.isCancelled, source.snapshot.revision == job.sourceRevision,
+              choiceRevision == job.choiceRevision, stopped != job else { return }
+        review = PassageReview(sourceRevision: job.sourceRevision, choiceRevision: job.choiceRevision, result: result)
     }
 
     private func copyPreview(identifiedBy identity: PreviewIdentity) {
@@ -387,10 +412,15 @@ private extension PassageSnapshot {
     }
 }
 
-private struct PreviewWork: Equatable {
+private struct ReviewRevision: Equatable {
     let sourceRevision: UInt64
     let choiceRevision: Int
+}
+
+private struct PreviewWork: Equatable {
+    let revision: ReviewRevision
     let isInForeground: Bool
+    let isStopped: Bool
 }
 
 private struct PreviewIdentity: Equatable {
@@ -399,61 +429,13 @@ private struct PreviewIdentity: Equatable {
 }
 
 private enum PreviewState {
+    case processing(ReviewRevision)
+    case stopped(ReviewRevision)
     case message(LocalizedStringKey)
     case ready(PreviewIdentity, String)
 
     var identity: PreviewIdentity? {
         guard case let .ready(identity, _) = self else { return nil }
         return identity
-    }
-}
-
-private struct PassageReview {
-    enum Result: Sendable {
-        case forms(ArabicAnalysis)
-        case fontUnavailable
-        case invalidPrediction
-    }
-
-    let sourceRevision: UInt64
-    let choiceRevision: Int
-    let result: Result
-}
-
-/// Loads the font lazily and serializes shaping off the main actor.
-private actor PassageVocalizer {
-    private var engine: TashkeelEngine?
-    private var didLoadFont = false
-
-    private var scorer: ArabicScorer?
-    private var providers: ArabicProviders?
-
-    func review(_ text: String, choices: [Int: String]) -> PassageReview.Result? {
-        guard !Task.isCancelled else { return nil }
-        if !didLoadFont {
-            let bundle = Bundle.main
-            if let contextual = bundle.url(forResource: "KitabBayan-Regular", withExtension: "ttf") {
-                engine = TashkeelEngine.contextual(url: contextual)
-            } else {
-                engine = TashkeelEngine(fontURL: bundle.url(forResource: "TashkeelKitab", withExtension: "ttf"))
-            }
-            scorer = ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin"))
-            didLoadFont = true
-        }
-        guard !Task.isCancelled else { return nil }
-        guard let engine else { return .fontUnavailable }
-        guard let forms = engine.analyze(text, choices: choices, scorer: scorer, sentence: providers?.sentence,
-                                         selection: providers?.selection, syntax: providers?.syntax),
-              forms.forms.raw.utf8.elementsEqual(text.utf8) else {
-            return .invalidPrediction
-        }
-        return .forms(forms)
-    }
-
-    func releaseFont() {
-        providers = nil
-        scorer = nil
-        engine = nil
-        didLoadFont = false
     }
 }

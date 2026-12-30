@@ -38,28 +38,27 @@ final class OfflinePerformanceTests: XCTestCase {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "ArabicScorer", withExtension: "bin"))
         let count = editor ? 250 : 3
         XCTAssertEqual(text.split(separator: " ").count, count)
-        typealias Providers = (TashkeelEngine, ArabicScorer, ArabicProviders?, ArabicSentence?)
+        enum Providers {
+            case writer(ArabicWriter)
+            case keyboard(TashkeelEngine, ArabicScorer, ArabicSentence?)
+        }
         func make() throws -> Providers {
-            let engine: TashkeelEngine
-            if editor, let face = Bundle.main.url(forResource: "KitabBayan-Regular", withExtension: "ttf") {
-                engine = try XCTUnwrap(TashkeelEngine.contextual(url: face))
-            } else {
-                engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
-            }
+            if editor { return .writer(ArabicWriter()) }
+            let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
             let model = try XCTUnwrap(ArabicScorer(url: url))
-            let pack = editor ? try XCTUnwrap(ArabicProviders()) : nil
-            let keyboard = editor ? nil : ArabicProviders.keyboard()
-            if !editor { XCTAssertEqual(keyboard != nil, ArabicProviders.keyboardPin != nil) }
-            return (engine, model, pack, keyboard)
+            let keyboard = ArabicProviders.keyboard()
+            XCTAssertEqual(keyboard != nil, ArabicProviders.keyboardPin != nil)
+            return .keyboard(engine, model, keyboard)
         }
         func invoke(_ providers: Providers) throws {
-            let (engine, model, pack, keyboard) = providers
-            if editor {
-                let result = try XCTUnwrap(engine.analyze(text, scorer: model, sentence: pack?.sentence,
-                                                          selection: pack?.selection, syntax: pack?.syntax))
+            switch providers {
+            case let .writer(writer):
+                guard case let .forms(result) = writer.review(text, choices: [:]) else {
+                    throw NSError(domain: "WriterPreview", code: 1)
+                }
                 XCTAssertEqual(result.words.count, count)
                 XCTAssertTrue(result.modelAvailable && result.referenceAvailable)
-            } else {
+            case let .keyboard(engine, model, keyboard):
                 let result = try XCTUnwrap(engine.keyboardForms(for: text, scorer: model, predictor: keyboard))
                 XCTAssertTrue(result.full.hasSuffix("بِ"))
             }

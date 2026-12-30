@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Load the verified optional sentence and syntax models in the writing screen and release them together. Show the local fallback if verification fails. Keep the connecting fatha of مِنَ when the suggested isolated form has sukūn.
+- Stop and restart a preview without changing the original. Delay restoration of long text until the editor has a viewport and preserve its selection.
+
 - Find occurrences in the local grammar index by word, role, case, sign or segment. Search one segment at a time, show separate counts for positions and readings, and flag combinations that need checking.
 
 - Distinguish a direct object, a cognate accusative, a motive and a circumstantial clause in supported short constructions. Check the reply to لولا, the jussive after a request, the causal فاء and the spelling of hollow and hamzated verbs.

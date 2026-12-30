@@ -548,3 +548,93 @@ extension WriterUITests {
     func testArabicGrammaticalExamples() { checkGrammaticalExamples("ar") }
     func testEnglishGrammaticalExamples() { checkGrammaticalExamples("en") }
 }
+
+extension WriterUITests {
+    /// Exercise an actual in-flight analysis, a language and size change,
+    /// cancellation, suspension and re-entry. The source is synthetic.
+    private func lifecycle(_ language: String) {
+        let arabic = language == "ar"
+        let app = XCUIApplication()
+        app.launchArguments = ["-writer-lifecycle", "-AppleLanguages", "(\(language))",
+                               "-AppleLocale", arabic ? "ar_OM" : "en_US"]
+        app.launch()
+        let editor = app.textViews["tashkeel.editor"]
+        let stop = app.buttons["tashkeel.stop"]
+        let resume = app.buttons["tashkeel.resume"]
+        let copy = app.buttons["tashkeel.copy"]
+        let change = app.buttons["fixture.writer.switch"]
+        let preview = app.staticTexts["tashkeel.preview"]
+        let long = String(repeating: "قرأ الطالب الكتاب في المكتبة. ", count: 3_200)
+        let short = "استمع الطلاب إلى شرح الأستاذ في القاعة"
+
+        func display(_ target: XCUIElement, above: Bool = false) {
+            for _ in 0..<9 {
+                if target.exists && target.isHittable { return }
+                if above { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertTrue(target.isHittable, target.identifier)
+        }
+        func input(_ name: String) {
+            display(editor, above: true)
+            editor.tap()
+            app.buttons["fixture.writer." + name].tap()
+        }
+        func same(_ original: String) {
+            XCTAssertTrue((editor.value as? String ?? "").utf8.elementsEqual(original.utf8))
+        }
+
+        XCTAssertTrue(editor.waitForExistence(timeout: 30))
+        let empty = editor.value as? String
+        input("long")
+        XCTAssertTrue(stop.waitForExistence(timeout: 12))
+        XCTAssertFalse(copy.isEnabled)
+        change.tap()
+        display(stop)
+        XCTAssertEqual(stop.label, arabic ? "Stop" : "إيقاف")
+        stop.tap()
+        XCTAssertTrue(resume.waitForExistence(timeout: 10))
+        XCTAssertEqual(resume.label, arabic ? "Analyze again" : "إعادة التحليل")
+        XCTAssertFalse(copy.isEnabled)
+        same(long)
+        capture("Stopped preview after language and size change " + language)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 15) || app.state == .runningBackgroundSuspended)
+        let start = ProcessInfo.processInfo.systemUptime
+        app.activate()
+        XCTAssertTrue(resume.waitForExistence(timeout: 20))
+        same(long)
+        let elapsed = ProcessInfo.processInfo.systemUptime - start
+        print("Foreground restore and accessibility verification in \(elapsed) seconds")
+        XCTAssertLessThan(elapsed, 10, "Restoring the long editor blocked foreground interaction")
+        change.tap()
+        display(resume)
+        resume.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 12))
+        input("short")
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: copy)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 50), .completed)
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        same(short)
+        let visible = preview.label
+        let unmarked = String(visible.unicodeScalars.filter { !(0x064B...0x0652).contains($0.value) && $0 != "ٰ" })
+        XCTAssertTrue(unmarked.utf8.elementsEqual(short.utf8))
+        XCTAssertNotEqual(visible, short)
+        let output = XCTAttachment(data: Data(visible.utf8), uniformTypeIdentifier: "public.utf8-plain-text")
+        output.name = "Writer preview " + language
+        output.lifetime = .keepAlways
+        add(output)
+        display(copy)
+        capture("Resumed editor " + language)
+        copy.tap()
+        input("paste")
+        same(visible)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        XCTAssertEqual(editor.value as? String, empty)
+        XCTAssertFalse(copy.isEnabled)
+    }
+
+    func testArabicWriterLifecycle() { lifecycle("ar") }
+    func testEnglishWriterLifecycle() { lifecycle("en") }
+}

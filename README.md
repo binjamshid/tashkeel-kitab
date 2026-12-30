@@ -22,6 +22,8 @@ This branch adds an on-device editor and a smaller keyboard path. The **Grammar 
 
 Try **فَلْيَكْتُبِ الطَّالِبُ الدَّرْسَ**, **جَاءَ الطَّالِبُ لِيَكْتُبَ الدَّرْسَ** and **إِنَّ الطَّالِبَ لَيَكْتُبُ الدَّرْسَ**. The first is a command. A linking kasra is visible on the verb even though its grammatical sign is sukūn. The second expresses purpose. The third adds emphasis. An isolated **ليكتب** offers more than one reading.
 
+While analysis is running, select **Stop** to keep the original without accepting a partial result. **Analyze again** restarts that passage. Editing the source also starts a fresh preview. **Original** remains available for copying.
+
 In a longer passage, open **Grammar and review** and search for a whole word. The list shows each occurrence with its surrounding text. Compare **جاء الطالب** with **رأيت الطالب**. The last letter is ب in both, but the expected endings differ. The card names each printed mark and shows the grammatical carrier separately when a suffix follows. Ordinary internal tatweel stays in place. A vowel written on the stretch itself needs manual review.
 
 A word can have several meanings. Compare **رَفَعَ الحارسُ العَلَمَ** and **طَلَبَ الطالبُ العِلْمَ**. The review panel can show a gloss for the proposed meaning and each supported alternative. For **كِتَابَهُ** it separates the grammatical ending on ب from the final vowel on ه. A pronunciation note for pausing is separate from the copyable text. A related example illustrates the analysis without attributing the user's sentence to that source.
@@ -71,6 +73,8 @@ See the [implementation record](docs/plans/offline-execution.md), [test protocol
 ## التحليل وورشة الخطوط دون اتصال
 
 قارن بين **فَلْيَكْتُبِ الطَّالِبُ الدَّرْسَ** و**جَاءَ الطَّالِبُ لِيَكْتُبَ الدَّرْسَ** و**إِنَّ الطَّالِبَ لَيَكْتُبُ الدَّرْسَ**. الأولى للأمر والكسرة فيها للوصل وعلامة الجزم السكون. والثانية للتعليل والثالثة للتوكيد. إن كتبت «ليكتب» وحدها عُرض عليك أكثر من وجه.
+
+أثناء إعداد المعاينة اختر «إيقاف» لتحتفظ بالأصل من غير اعتماد نصّ ناقص. اختر «إعادة التحليل» للبدء من جديد. يبدأ تحليل آخر عند تعديل النصّ، ويمكنك اختيار «الأصل» لنسخه.
 
 في النصوص الأطول، افتح «الإعراب والمراجعة» وابحث عن كلمة كاملة. يبيّن سياق كلّ موضع الفرق بين «جاء الطالبُ» و«رأيت الطالبَ». وتعرض البطاقة حركة آخر الحروف وحامل علامة الإعراب إن اختلفا. يبقى التطويل في موضعه، ويُترك ما كُتبت حركته على التطويل نفسه للمراجعة. وعند تطابق النصّ المرجعي يظهر شرح موضع الشاهد قبل اقتراح المحلّل الآلي.
 
