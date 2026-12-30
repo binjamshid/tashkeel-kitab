@@ -8,7 +8,7 @@ final class NumberGrammarTests: XCTestCase {
         XCTAssertEqual(result.count, words.count)
         for (i, d) in result.enumerated() {
             let bases = words[i].unicodeScalars.filter { !(0x064B...0x0652).contains($0.value) }
-            XCTAssertEqual(d.reading.unicodeScalars.filter { !(0x064B...0x0652).contains($0.value) }, bases)
+            XCTAssertTrue(d.reading.unicodeScalars.filter { !(0x064B...0x0652).contains($0.value) }.elementsEqual(bases))
             if let carrier = d.carrier { XCTAssertTrue((0..<bases.count).contains(carrier)) }
             if let head = d.governor { XCTAssertTrue(words.indices.contains(head) && head != i) }
             XCTAssertTrue([d.role, d.roleEN, d.sign, d.signEN, d.state, d.stateEN, d.reason, d.reasonEN]

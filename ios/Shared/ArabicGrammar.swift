@@ -208,6 +208,8 @@ private let brokenAT = words("أبيات أصوات أوقات أموات نبا
 private let sun = Set("تثدذرزسشصضطظلن")
 private let nominalForms = forms(
     """
+    مُسَافِر مُؤْمِن مُوَاطِن مُحَرِّر مُشْرِف مُتَسَابِق مُسْتَخْدِم مُحَاسِب مُرَاقِب بَاحِث مُدَرِّس مُسْتَمِع طَبِيب
+    مُمَرِّضَة بَاحِثَة وَاجِب عَمَل مَوْعِد وَعْد وَقْت فُرْصَة دِرَاسَة مُتَنَبِّي إِخْوَة
     أَبُو أَبَا أَبِي أَخُو أَخَا أَخِي حَمُو حَمَا حَمِي ذُو ذَا ذِي فُو فَا
     خَطّ نَصّ رَبّ عَمّ أُسْرَة أَوْلَاد أَصْدِقَاء أَشْجَار أَنْهَار نَهْر حَقِيبَة بُسْتَان بِنَاء
     كَاتِب طَالِب طَالِبَة دَرْس كِتَاب مُعَلِّم مُعَلِّمَة مُهَنْدِس مُهَنْدِسَة مُسْلِم عَامِل مُوَظَّف
@@ -221,6 +223,7 @@ private let nominalForms = forms(
     """)
 private let adjectives = forms(
     """
+    مُتْعَب كَثِير قَلِيل مُتَأَخِّر مُتَقَدِّم مُسْتَعِدّ مُتَأَلِّق مُنْتَظِر غَنِيّ فَقِير
     مُجْتَهِد حَاضِر غَائِب مَاهِر نَشِيط نَاجِح جَدِيد قَدِيم جَمِيل صَغِير كَبِير مَفْتُوح
     مُفِيد طَوِيل قَصِير كَرِيم سَعِيد مَسْرُور مُبْتَسِم ضَاحِك رَاكِض مُسْرِع وَاقِف جَالِس
     صَالِح قَائِم ذَكِيّ قَوِيّ عَالِم فَاضِل حَسَن شَدِيد حَسَنَة أَمِين مُخْلِص مُتَفَوِّق
@@ -363,10 +366,19 @@ private let verbs: [String: Verb] = {
     register("اُدْعُ اِرْمِ اِسْعَ", .command, 1, true, .deleted)
     for (active, passive, root) in [
         ("أَكْرَمَ", "أُكْرِمَ", "كرم"), ("أَرْسَلَ", "أُرْسِلَ", "رسل"),
-        ("أَغْلَقَ", "أُغْلِقَ", "غلق"),
+        ("أَغْلَقَ", "أُغْلِقَ", "غلق"), ("أَهْمَلَ", "أُهْمِلَ", "همل"),
+        ("أَنْجَزَ", "أُنْجِزَ", "نجز"), ("أَكْمَلَ", "أُكْمِلَ", "كمل"),
         ("اِسْتَخْرَجَ", "اُسْتُخْرِجَ", "خرج"),
     ] {
         add(Verb(active, .past, 1, passive: passive, root: root))
+    }
+    for root in ["همل", "غلق", "رسل", "نجز", "كمل", "كرم"] {
+        let r = Array(root).map(String.init)
+        for prefix in ["ي", "ت", "ن"] {
+            let first = prefix + "ُ" + r[0] + "ْ" + r[1]
+            add(Verb(first + "ِ" + r[2] + "ُ", .present, 1, subject: prefix == "ن",
+                     passive: first + "َ" + r[2] + "ُ", root: root))
+        }
     }
     register("أَكْرَمْتُ أَرْسَلْتُ أَغْلَقْتُ", .past, 1, true)
     add(Verb("قِيلَ", .past, 1, passive: "قِيلَ", root: "قول"))
@@ -541,6 +553,18 @@ private struct Token {
         }
         if !article && !attachedPrep {
             verb = verbs[key]
+            // Form IV: أَكْرِمْ is a command, أُكْرِمَ a passive perfect.
+            // Do not decide from the medial kasra alone.
+            if let perfect = verb, let root = perfect.root, perfect.tense == .past,
+               key == "أ" + root, root.count == 3, let passive = perfect.passive,
+               source.vowel(start) != damma, source.vowel(end) != fatha,
+               source.vowel(end) == sukun || (source.vowel(start) == fatha && source.vowel(end-1) == kasra) {
+                let r = Array(root).map(String.init)
+                let imperative = "أَ" + r[0] + "ْ" + r[1] + "ِ" + r[2] + "ْ"
+                if passive != perfect.form && source.matches(Spelling(imperative), at: start) {
+                    verb = Verb(imperative, .command, 1, subject: true, root: root, pattern: "أَفْعِلْ")
+                }
+            }
             // For an unlisted regular triliteral require *both* distinctive
             // vowels. A single initial ḍamma is also common on nouns.
             if verb == nil && !known(key) && key.count == 3 && source.vowel(start) == damma
@@ -585,7 +609,11 @@ private struct Token {
                 || (key.hasSuffix("ون") && source.vowel(end - 2) == damma && source.vowel(end) == fatha)
                 || (key.hasSuffix("ين") && ((source.vowel(end - 2) == kasra && source.vowel(end) == fatha)
                     || (source.vowel(end - 1) == sukun && source.vowel(end) == kasra)))
-            if knownNoun(candidate) || candidate.hasSuffix("ت") || explicitLetter
+            // Tāʾ before the dual can stand for a feminine ending. It is
+            // not evidence that an unrelated word like زيتون is a plural.
+            let feminineDual = candidate.hasSuffix("ت") && !key.hasSuffix("ون")
+                && knownNoun(String(candidate.dropLast()) + "ة")
+            if knownNoun(candidate) || feminineDual || explicitLetter
                 || ["عشر", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثمان", "تسع"].contains(candidate)
             {
                 stem = candidate
@@ -687,7 +715,7 @@ private let spellingWarning: Label = (
     "لا يوافق الرسم العلامة المطلوبة. راجع الحروف قبل قبول القراءة.",
     "The spelling does not fit this inflection. Check the letters before accepting."
 )
-private let doubleEnding = words("حق صف أم شر علي ذكي قوي كل رب نص جد فن حب حد عم حي محل بر خط شاب")
+private let doubleEnding = words("متنبي غني مستعد حق صف أم شر علي ذكي قوي كل رب نص جد فن حب حد عم حي محل بر خط شاب")
 
 private struct Assignment {
     var role: Label
@@ -895,14 +923,24 @@ private extension Token {
                 }
                 sign = signOf(sukun)
             }
-            if key.hasSuffix("ت") && !verb.subject { sign = signOf(fatha) }
+            if key.hasSuffix("ت") && !verb.subject {
+                sign = signOf(fatha)
+                if connected && manual == nil {
+                    s.set(end, kasra)
+                    reason.ar += " وكُسرت تاء التأنيث الساكنة وصلاً لالتقاء الساكنين."
+                    reason.en += " A joining kasra on the feminine tāʾ avoids two adjacent vowelless consonants."
+                }
+            }
             if key.hasSuffix("وا") { sign = signOf(damma) }
             if key.hasSuffix("ى") { sign = ("الفتح المقدر", "Estimated fatḥa") }
         case .command:
             pos = ("فعل أمر", "Imperative")
             reason = ("طلب الفعل من المخاطب.", "The command addresses an understood or attached subject.")
             sign = verb.ending == .deleted ? deletion : verb.ending == .shortened ? dropNun : signOf(sukun)
-            if verb.ending == .regular { carrier = end }
+            if verb.ending == .regular {
+                carrier = end
+                if connected && manual == nil { s.set(end, kasra) }
+            }
         case .present:
             pos = voice.passive ? ("فعل مضارع مبني للمجهول", "Passive imperfect") : ("فعل مضارع", "Imperfect verb")
             state = mood.label
@@ -1066,6 +1104,7 @@ private struct Parser {
         for i in tokens.indices where tokens[i].verb == nil {
             if let inferred = unlistedVerb(at: i) { tokens[i].verb = inferred }
         }
+        adjustInflectedVerbs()
         for (i, token) in tokens.enumerated() {
             guard token.source.valid, token.source.marks.count <= 128 else {
                 var untouched = Decision(token.surface, unknown, unknown, unknown, unknown, review, uncertain: true)
@@ -1135,6 +1174,36 @@ private struct Parser {
         let hasObject = pair || a == .accusative || a == .oblique
         return Verb(form, .present, passive || hasObject ? 1 : 0, subject: subject,
                     passive: passive ? form : nil, inferred: true)
+    }
+
+    /// Distinguish كتبتُ from كتبتِ الطالبةُ ... using two independent
+    /// argument slots. A single following feminine object is insufficient.
+    mutating func adjustInflectedVerbs() {
+        for i in tokens.indices {
+            let t = tokens[i]
+            if t.key.hasSuffix("ت"), t.suffix.isEmpty, t.verb?.tense == .past, t.verb?.subject == true,
+               t.source.vowel(t.end - 1) == nil, t.manual == nil, t.key.count > 2,
+               let v = verbs[String(t.key.dropLast())], v.tense == .past, !v.subject, v.objects == 1,
+               let subject = tokenAt(i+1), subject.article, !subject.attachedPrep, !subject.conjunction,
+               subject.key.hasSuffix("ة"), subject.caseEvidence.admits(.nominative),
+               let patient = tokenAt(i+2), patient.nominal, !patient.conjunction, !patient.attachedPrep,
+               !patient.adjective, patient.caseEvidence.admits(.accusative),
+               patient.definite || patient.support || patient.caseEvidence == .accusative {
+                tokens[i].verb = Verb(v.form + "تْ", .past, 1, root: v.root)
+            }
+            // A specification following a complete change-of-state predicate
+            // may have the same spelling as a dual verb, e.g. عِلْمًا.
+            if i >= 2, t.key.hasSuffix("ا"), t.suffix.isEmpty, !t.article, !t.conjunction,
+               ["ازداد", "امتلأ"].contains(tokens[i-2].key), tokens[i-1].nominal,
+               let word = nominalForms[String(t.key.dropLast())],
+               t.source.matches(Spelling(word), at: t.start, ignoringLast: true),
+               t.source.vowel(t.end) == nil, t.source.vowel(t.end-1) == nil || t.source.vowel(t.end-1) == fathatan {
+                tokens[i].verb = nil
+                tokens[i].stem = String(t.key.dropLast())
+                tokens[i].support = true
+                tokens[i].end = t.source.marks.count-2
+            }
+        }
     }
 
     func isVerb(_ token: Token, at i: Int) -> Bool {
@@ -1464,6 +1533,15 @@ private struct Parser {
         clause.mood = nil
         lastNoun = nil
 
+        if prohibited, t.manual == nil, verb.ending == .regular, !passive, next?.suffix == "ك" {
+            let indicative = t.finite(verb, mood: .nominative, governor: nil, connected: false, preferActive: true).0
+            if indicative.reading != decision.reading {
+                decision.uncertain = true
+                decision.alternatives.append(indicative.reading)
+                decision.reason = "يرجّح ضمير المخاطب النهي والجزم، ويجوز الرفع إن أُريد الإخبار بالنفي."
+                decision.reasonEN = "The second-person suffix favors a prohibition. A negative statement would take the indicative."
+            }
+        }
         if verb.inferred && !decision.uncertain {
             decision.uncertain = true
             decision.reason += " رُجّحت الفعلية من الضبط والسياق دون تعيين جذر معجمي."
@@ -1504,6 +1582,14 @@ private struct Parser {
         if t.simpleWord, let choices = homographs[key], tokens.count == 1 {
             let compatible = choices.filter { t.source.matches(Spelling($0), at: t.start) }
             if compatible.count != 1 { return ambiguous(t, choices: choices) }
+        }
+        if key == "أمس", t.simpleWord, clause.prep == nil, clause.possessor == nil,
+           clause.frame != nil, i + 1 == tokens.count {
+            return fixedWord(t, "أَمْسِ", ("ظرف زمان", "Adverb of time"), pos: nounPOS,
+                             state: ("مبني في محل نصب", "Indeclinable in accusative position"),
+                             reason: ("دلّ على اليوم السابق وهو مجرّد من أل والإضافة.",
+                                      "Refers to yesterday without an article or possessive complement."),
+                             governor: clause.frame?.index)
         }
         if t.conjunction { clause.pendingCoordination = lastNoun }
         if !t.article && t.suffix.isEmpty && (key == "من" || key == "ما"),
@@ -1600,10 +1686,13 @@ private struct Parser {
                 return fixedWord(t, "لَمَّا", ("ظرف زمان", "Temporal adverb"), pos: nounPOS, state: fixed,
                                  reason: ("تدل على وقت وقوع الحدث الماضي.", "It locates the past event in time."))
             }
+            let indirectAddress = next?.key.first == "ت" && next?.manual == nil && clause.topic == nil
+                && clause.operatorIndex == nil && after?.suffix == "ك" && after?.attachedPrep == false
+                && after?.caseEvidence.admits(.accusative) == true
             let prohibition =
                 key == "لا" && next?.finiteCandidate?.tense == .present && clause.mood?.target != i + 1
                 && clause.conditional?.protasis != i + 1
-                && (next?.manual == sukun || next?.verb?.ending == .shortened || next?.verb?.ending == .deleted)
+                && (indirectAddress || next?.manual == sukun || next?.verb?.ending == .shortened || next?.verb?.ending == .deleted)
             if let form = prohibition ? "لَا" : jussives[key] {
                 let licensed = next?.finiteCandidate?.tense == .present && next?.conjunction == false
                 if licensed { clause.mood = Mood(state: .jussive, particle: i, target: i + 1) }
