@@ -51,9 +51,9 @@ def examples(data, trace, forbidden):
                 labels = tuple(s.replace(DAGGER, "") for s in expected)
                 candidates = [t[1] for t in forms]
                 group.append((fields[:7], labels, candidates))
-            resolved = all(info[2] != "غير محسوم" for info, _, _ in group)
+            all_labeled = all(info[2] != "غير محسوم" for info, _, _ in group)
             for info, labels, candidates in group:
-                yield info, labels, candidates, resolved
+                yield info, labels, candidates, all_labeled
         if f.read():
             raise ValueError("Unexpected extra predictions")
 
@@ -99,13 +99,23 @@ def fit(data, rows, exclude):
 
 def replay(data, rows, policy):
     counts = defaultdict(Counter)
-    for info, truth, choices, resolved in examples(data, rows, set()):
+    for info, truth, choices, all_labeled in examples(data, rows, set()):
         rule = next((k for k in keys(info, choices) if k in policy["rules"]), None)
         pick = policy["rules"].get(rule, 1)
-        # Keep the grammar when all tokens in the clause have been identified.
-        if resolved:
+        # Mirror ReadingPolicy.select for unmarked input. An uncertain attachment
+        # need not displace certain neighbors or reinterpret a suffix as case.
+        uncertain = info[4] == "1"
+        carrier = int(info[6])
+        final = len(choices[0]) - 1
+        prior, ranked, syntax = (vowel(c[-1]) for c in choices)
+        inherited_kasra = carrier == final and prior == ranked == "ِ"
+        if all_labeled and (not uncertain or carrier not in (-1, final)
+                            or ranked in ("-", syntax) or inherited_kasra):
             pick = 2
-        elif vowel(choices[1][-1]) == "ِ" and rule not in policy["exceptions"]:
+        elif (not uncertain and carrier == final and info[2] in ("اسم مجرور", "مضاف إليه")
+              and prior == syntax == "ِ" and ranked != prior):
+            pick = 2
+        elif ranked == "ِ" and rule not in policy["exceptions"]:
             # Respect the scorer's genitive evidence across an unresolved attachment.
             pick = 1
         for name, i in (("pinned", 0), ("model", 1), ("grammar", 2), ("selected", pick)):

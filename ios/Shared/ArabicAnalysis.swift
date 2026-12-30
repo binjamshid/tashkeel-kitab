@@ -173,7 +173,7 @@ extension TashkeelEngine {
                 let decisions = ArabicGrammar.analyze(bounded, baseline: ranked.count == bounded.count ? ranked : baseline, pending: keyboard && range.upperBound == spans.count)
                 guard decisions.count == context.count else { return nil }
                 let useSelector = scorer != nil && !keyboard && ranked.count == context.count
-                    && decisions.contains { !$0.hasResolvedRole }
+                let allLabeled = decisions.allSatisfy(\.hasResolvedRole)
                 for index in cursor..<stop {
                     let i = index - range.lowerBound
                     let span = context[i]
@@ -182,8 +182,11 @@ extension TashkeelEngine {
                     let locked = references[span.id]
                     let override = choices[span.id]
                     let selected: String
-                    if useSelector && !original.unicodeScalars.contains(where: EngineGlyph.isMark) {
-                        selected = ReadingPolicy.bundled?.select(decision, prior: baseline[i], ranked: ranked[i]) ?? ranked[i]
+                    if useSelector, !bounded[i].isEmpty, let policy = ReadingPolicy.bundled {
+                        selected = policy.select(decision, original: original, prior: baseline[i],
+                                                 ranked: ranked[i], allLabeled: allLabeled)
+                    } else if useSelector && !allLabeled && !original.unicodeScalars.contains(where: EngineGlyph.isMark) {
+                        selected = ranked[i]
                     } else {
                         selected = decision.reading
                     }
@@ -229,33 +232,70 @@ extension TashkeelEngine {
     }
 }
 
-/// Validation-fitted choices for clauses where the parser had to leave a token
-/// unresolved. Select whole words. Never synthesize a hybrid of incompatible tags.
-private struct ReadingPolicy: Decodable {
+/// Validation-fitted whole-word choices for unresolved or ambiguous readings.
+/// Keep the selection rules in sync with scripts/calibrate_editor.py.
+struct ReadingPolicy: Decodable {
     let schema: Int
     let rules: [String: Int]
     let exceptions: [String]
+
+    // The pinned JSON stores three consecutive combining marks in candidate
+    // order. Swift String keys compare canonically, so e.g. fatha-sukun-fatha
+    // and fatha-fatha-sukun collide. Separate them before dictionary decoding.
+    private static func ordered(_ text: String) -> String {
+        var result = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            if ArabicMarks.short(scalar) { result.append("|") }
+            result.append(scalar)
+        }
+        return String(result)
+    }
 
     static let bundled: ReadingPolicy? = {
         guard let url = Bundle.main.url(forResource: "ArabicScorer-policy", withExtension: "json"),
               let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count <= 128_000,
               SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() ==
                 "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
-              let policy = try? JSONDecoder().decode(Self.self, from: data),
+              let json = String(data: data, encoding: .utf8),
+              let policy = try? JSONDecoder().decode(Self.self, from: Data(ordered(json).utf8)),
               policy.schema == 1, !policy.rules.isEmpty, policy.rules.values.allSatisfy({ (0...2).contains($0) })
         else { return nil }
         return policy
     }()
 
-    func select(_ d: ArabicGrammar.Decision, prior: String, ranked: String) -> String {
+    func select(_ d: ArabicGrammar.Decision, original: String, prior: String, ranked: String,
+                allLabeled: Bool) -> String {
         func mark(_ text: String) -> String {
             guard let ending = text.last, let vowel = ending.unicodeScalars.first(where: ArabicMarks.short)
             else { return "-" }
             return String(vowel)
         }
+        // A named role can still be a guess. In an otherwise labeled clause
+        // reconsider only that word, never substituting a suffix vote for case.
+        if allLabeled && (!d.uncertain || (d.carrier != nil && d.carrier != original.count - 1)) {
+            return d.reading
+        }
         let a = mark(prior), b = mark(ranked), c = mark(d.reading)
+        // A partial mark elsewhere does not decide an unmarked case vowel.
+        // Keep the original analysis unless the model offers a different vowel.
+        let marked = original.unicodeScalars.contains(where: EngineGlyph.isMark)
+        if marked && (!d.uncertain || d.carrier != original.count - 1 || mark(original) != "-") {
+            return d.reading
+        }
+        if allLabeled || marked {
+            if b == "-" || b == c { return d.reading }
+            // The scorer backs off to the font. A repeated default kasra is
+            // not independent evidence for changing a labeled case ending.
+            if d.hasResolvedRole, d.carrier != nil, a == "ِ", b == a { return d.reading }
+        }
+        // Do not lose a genitive supported by both the font and the parser
+        // just because another word in the window is unknown.
+        if !d.uncertain, d.carrier == original.count - 1, d.role == "اسم مجرور" || d.role == "مضاف إليه",
+           a == "ِ", c == a, b != a {
+            return d.reading
+        }
         let state = (d.uncertain ? "1" : "0") + (d.governor == nil ? "0" : "1")
-        let suffix = a + b + c
+        let suffix = Self.ordered(a + b + c)
         let group = a == c ? "same" : "different"
         for (label, key) in [(d.role, suffix), (d.role, group), (d.pos, suffix), (d.pos, group), ("*", suffix)] {
             let rule = label + "/" + state + "/" + key

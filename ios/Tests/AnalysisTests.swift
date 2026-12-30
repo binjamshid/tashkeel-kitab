@@ -104,6 +104,74 @@ final class AnalysisTests: XCTestCase {
         }
     }
 
+    func testOrderedPolicyKeysDistinguishCandidatePositions() throws {
+        // Swift considers these adjacent combining marks canonically equal.
+        // The policy uses them as three ordered, independent candidate labels.
+        XCTAssertEqual("ََْ", "ََْ")
+        let policy = try XCTUnwrap(ReadingPolicy.bundled)
+        XCTAssertEqual(policy.rules.count, 419)
+        var d = try XCTUnwrap(ArabicGrammar.analyze(["قد"], baseline: ["قَدَ"]).first)
+        XCTAssertEqual(d.reading, "قَدْ")
+        XCTAssertEqual(policy.select(d, original: "قد", prior: "قَدَ", ranked: "قَدَ",
+                                     allLabeled: false), "قَدْ")
+        d.reading = "قَدَ"
+        XCTAssertEqual(policy.select(d, original: "قد", prior: "قَدَ", ranked: "قَدْ",
+                                     allLabeled: false), "قَدْ")
+    }
+
+    func testUncertainAttachmentDoesNotOverrideTypedOrCertainEvidence() throws {
+        let policy = try XCTUnwrap(ReadingPolicy.bundled)
+        let words = ["كتاب", "الطالب", "الجَديد"]
+        let ranked = ["كِتَابٍ", "الطَّالِبَ", "الجَدِيدُ"]
+        let parsed = ArabicGrammar.analyze(words, baseline: ranked)
+        XCTAssertTrue(parsed.allSatisfy(\.hasResolvedRole))
+        XCTAssertTrue(parsed[2].uncertain)
+        let selected = words.indices.map {
+            policy.select(parsed[$0], original: words[$0], prior: ranked[$0],
+                          ranked: ranked[$0], allLabeled: true)
+        }
+        XCTAssertEqual(selected, ["كِتَابُ", "الطَّالِبِ", "الجَدِيدُ"])
+        XCTAssertTrue(parsed[2].reading.hasSuffix("دِ"))
+        XCTAssertEqual(policy.select(parsed[2], original: "الجَديدِ", prior: ranked[2],
+                                     ranked: ranked[2], allLabeled: true), parsed[2].reading)
+    }
+
+    func testSupportedGenitivesSurviveAnUnknownNeighbor() throws {
+        let policy = try XCTUnwrap(ReadingPolicy.bundled)
+        for head in ["في", "باب"] {
+            let words = [head, "البيت", "زغلطم"]
+            let ranked = [head, "الْبَيْتَ", "زغلطم"]
+            let parsed = ArabicGrammar.analyze(words, baseline: ranked)
+            XCTAssertFalse(parsed[2].hasResolvedRole)
+            XCTAssertEqual(parsed[1].state, "مجرور")
+            XCTAssertEqual(policy.select(parsed[1], original: words[1], prior: "الْبَيْتِ",
+                                         ranked: ranked[1], allLabeled: false), "الْبَيْتِ")
+        }
+    }
+
+    func testEditorKeepsSourceLocksAndOverrides() throws {
+        let url = Bundle(for: Self.self).url(forResource: "ArabicScorer", withExtension: "bin")
+        let model = try XCTUnwrap(ArabicScorer(url: url))
+        let engine = try engine()
+        for fragment in ["العمل", "العَمل", "الكتاب"] {
+            let single = try XCTUnwrap(engine.analyze(fragment, scorer: model))
+            let word = try XCTUnwrap(single.words.first)
+            XCTAssertTrue(word.decision.uncertain)
+            XCTAssertEqual(word.full, word.decision.reading)
+            XCTAssertTrue(word.full.unicodeScalars.last == "ُ")
+        }
+        let text = "كتاب الطالب الجَديدِ، في كِتابه"
+        let result = try XCTUnwrap(engine.analyze(text, scorer: model))
+        XCTAssertTrue(result.modelAvailable)
+        XCTAssertTrue(result.words[2].full.hasSuffix("دِ"))
+        XCTAssertTrue(result.words[2].full.contains("جَ"))
+        XCTAssertTrue(result.forms.endings.hasSuffix("في كِتابِه"))
+        let id = result.words[2].id
+        let literal = try XCTUnwrap(engine.analyze(text, choices: [id: "الجَديدِ"], scorer: model))
+        XCTAssertTrue(literal.words[2].full.utf8.elementsEqual("الجَديدِ".utf8))
+        XCTAssertEqual(literal.words.last?.full, result.words.last?.full)
+    }
+
     func testBadChoicesCannotChangeSource() throws {
         let engine = try engine()
         for wrong in ["بديل", "كتاب  ", "كتاب\u{200f}", "كِتَابُُ"] {

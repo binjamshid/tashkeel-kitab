@@ -31,6 +31,40 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(totals["grammar"]["wrong_words"], 40)
         self.assertEqual(totals["selected"]["wrong_words"], 0)
 
+        # Replay unmarked synthetic fragments independently, without fitting on them.
+        cases = [
+            # An ungoverned fragment must not inherit the font's default kasra.
+            ("العملُ", [("مبتدأ", 1, 0, 4, "العملِ", "العملِ", "العملُ")]),
+            # An uncertain modifier must not displace its certain head's reading.
+            ("كتابُ الطالبِ الجديدُ", [
+                ("مبتدأ", 0, 0, 3, "كتابٍ", "كتابٍ", "كتابُ"),
+                ("مضاف إليه", 0, 1, 5, "الطالبَ", "الطالبَ", "الطالبِ"),
+                ("نعت", 1, 1, 5, "الجديدُ", "الجديدُ", "الجديدِ"),
+            ]),
+            # A nearby unknown token does not cancel a supported genitive.
+            ("بينَ الجدارِ غامض", [
+                ("ظرف", 0, 0, 2, "بينَ", "بينَ", "بينَ"),
+                ("مضاف إليه", 0, 1, 5, "الجدارِ", "الجدارَ", "الجدارِ"),
+                ("غير محسوم", 1, 0, -1, "غامض", "غامض", "غامض"),
+            ]),
+            # Abstention and agreement on the ending must preserve the grammar's full reading.
+            ("قَلَمٌ", [("مبتدأ", 1, 0, 2, "قلم", "قلم", "قَلَمٌ")]),
+            ("وَلَدٌ", [("مبتدأ", 1, 0, 2, "ولدٌ", "ولدٌ", "وَلَدٌ")]),
+            # The final nun is not the grammatical carrier of a dual.
+            ("رأيتُ الطالبَيْنِ", [
+                ("فعل ماض", 0, 0, -1, "رأيتُ", "رأيتُ", "رأيتُ"),
+                ("مفعول به", 1, 1, 6, "الطالبِينَ", "الطالبِينَ", "الطالبَيْنِ"),
+            ]),
+        ]
+        for gold, rows in cases:
+            with self.subTest(gold=gold):
+                self.val.write_text(gold + "\n")
+                self.trace.write_text("".join(
+                    f"{len(rows)}\t{i}\t{role}\tاسم\t{uncertain}\t{governed}\t{carrier}\t{p}\t{m}\t{g}\n"
+                    for i, (role, uncertain, governed, carrier, p, m, g) in enumerate(rows)))
+                result = replay(self.val, self.trace, {"rules": {}, "exceptions": []})
+                self.assertEqual(result["selected"]["wrong_words"], 0)
+
     def test_shared_five_grams_block_calibration(self):
         with self.assertRaises(ValueError):
             fit(self.val, self.trace, self.val)
