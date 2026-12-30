@@ -74,3 +74,25 @@ class LocalStaging(unittest.TestCase):
         add_providers(self.ios, {"keyboard": (self.file, digest)})
         self.assertEqual((self.ios / "Resources/ArabicKeys.bin").read_bytes(), data)
         self.assertIn(digest, (self.ios / "Shared/ArabicProviders.swift").read_text())
+
+    def test_temporary_stage_does_not_inherit_old_source_file_timestamps(self):
+        import os
+        from unittest.mock import patch
+        import stage_apple_workshop as staging
+
+        source = self.folder / "source"
+        output = self.folder / "copy"
+        fixture = "ios/Tests/Fixtures/EnginePredictions.json"
+        for name in ("base/Kitab-Regular.woff2", "dist/TashkeelKitab.ttf", "LICENSE", fixture,
+                     "ios/Shared/FontWorkshopPin.swift", "ios/Resources/WorkshopRules.br", "ios/Tools/verify_offline.py"):
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"original")
+        (source / "ios/Tools/verify_offline.py").write_text(sha256(b"original").hexdigest())
+        os.utime(source / fixture, (1, 1))
+        with patch.object(staging, "ROOT", source), patch.object(staging, "generate", return_value=(b"new", b"pin")):
+            staging.stage(output, self.file, sha256(b"new").hexdigest())
+        self.assertEqual((source / fixture).stat().st_mtime, 1)
+        self.assertEqual((output / fixture).read_bytes(), b"original")
+        self.assertGreater((output / fixture).stat().st_mtime, 1)
+        self.assertEqual((output / "ios/Shared/FontWorkshopPin.swift").read_bytes(), b"pin")

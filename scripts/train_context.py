@@ -253,6 +253,10 @@ def protect_verses(verses, words, changes, *, sequence=None):
     for word, left, right, diff in changes:
         index[word, left, right].extend(diff)
     protected = {}
+    if sequence:
+        from sequence_grammar import lexical_context as category
+    else:
+        category = context_tag
     for verse in verses:
         tokens = [w for w, _ in verse]
         tags = [classify(w, words) for w in tokens]
@@ -275,11 +279,11 @@ def protect_verses(verses, words, changes, *, sequence=None):
             candidates = [(word, "", "")]
             if i:
                 candidates.extend(
-                    [(word, tokens[i - 1], ""), (word, ":" + context_tag(tags[i - 1].kind), "")]
+                    [(word, tokens[i - 1], ""), (word, ":" + category(tags[i - 1].kind), "")]
                 )
             if i + 1 < len(tokens):
                 candidates.extend(
-                    [(word, "", tokens[i + 1]), (word, "", ":" + context_tag(tags[i + 1].kind))]
+                    [(word, "", tokens[i + 1]), (word, "", ":" + category(tags[i + 1].kind))]
                 )
             if sequence and i >= 2:
                 candidates.append((word, " ".join(tokens[i - 2 : i]), ""))

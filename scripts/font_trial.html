@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data: blob:; script-src 'sha256-__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>كتاب بيان · Kitab Bayan</title>
+<style>
+@font-face {font-family:Plain;src:url(data:font/woff2;base64,__PLAIN__) format("woff2");font-display:block}
+@font-face {font-family:Bayan;src:url(data:font/woff2;base64,__BAYAN__) format("woff2");font-display:block}
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--paper:#f7f3e9;--surface:#fffdf7;--ink:#19312e;--dim:#555f59;--hair:#d6d4c6;--accent:#12594f;--on:#fff;--tint:#e3ece4;--gold:#965025}
+@media(prefers-color-scheme:dark){:root{--paper:#111c1a;--surface:#192926;--ink:#f1efdc;--dim:#b8c9c1;--hair:#3e514b;--accent:#a5dac8;--on:#102a25;--tint:#294741;--gold:#f4bc84}}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.7 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{max-inline-size:970px;margin-inline:auto;padding:clamp(16px,4vw,44px)}
+header,.tools,.group,.end{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+header,.tools,.end{justify-content:space-between}
+header{padding-block-end:20px;border-block-end:1px solid var(--hair)}
+h1{font:normal clamp(2.1rem,5vw,3.15rem)/1.6 Plain,Georgia,serif;margin:0}
+:lang(en) h1{font-family:Georgia,serif;font-size:clamp(1.9rem,5vw,2.5rem)}
+h2{font-size:1rem;margin:0}
+button,.button,summary{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-block-size:46px;padding:.5rem .9rem;font:inherit;line-height:1.5;color:var(--ink);border-radius:.55rem;border:1px solid var(--hair);background:var(--surface)}
+button:hover,.button:hover,summary:hover{background:var(--tint)}
+button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,.button:focus-within{outline:3px solid var(--gold);outline-offset:4px}
+.meta{font-size:.88rem;color:var(--gold);font-weight:600}
+p{margin:.3rem 0;color:var(--dim)}
+#examples{margin-block:9px 18px}
+section{padding-block-start:25px}
+.sheet{padding:clamp(14px,3vw,32px);background:var(--surface);border-radius:12px;border:1px solid var(--hair)}
+textarea{display:block;inline-size:100%;min-block-size:148px;padding:8px 12px;resize:vertical;line-height:1.7;font:normal 1.85rem/1.8 Plain,serif;background:var(--paper);color:var(--ink);border:1px solid var(--hair);border-radius:8px;direction:rtl}
+#result{direction:rtl;font-family:Bayan,serif;font-kerning:normal;text-rendering:optimizeLegibility;line-height:2.15;font-size:clamp(2rem,5.6vw,3.8rem);padding-block:14px;overflow-wrap:anywhere;white-space:pre-line;min-block-size:140px}
+#result .space{white-space:pre-wrap}
+#note{border-inline-start:3px solid var(--gold);padding-inline-start:1rem;color:var(--ink)}
+.action{color:var(--accent);padding-inline:.5rem;background:transparent;border-color:transparent}
+.tools{padding-block-end:10px}
+#status{font-size:.9rem;min-block-size:1.65em}
+.end{border-block-start:1px solid var(--hair);margin-block-start:28px;padding-block-start:16px}
+summary{border:0;background:transparent;font-size:.9rem;color:var(--dim)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}
+[hidden]{display:none!important}
+input[type=file]{position:absolute;inline-size:1px;block-size:1px;opacity:0}
+@media(max-width:500px){.tools{gap:.3rem}.group{gap:.4rem}button,.button{padding-inline:.7rem}#result{min-block-size:105px}header{gap:.3rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="meta" data-key="eyebrow"></div><h1 data-key="title"></h1></div>
+<button id="language" type="button"></button>
+</header>
+<section>
+<h2 data-key="examples"></h2>
+<div class="group" id="examples"></div>
+<div class="sheet">
+<div class="tools"><label for="source" data-key="input"></label>
+<button type="button" id="restore" class="action" hidden data-key="restore"></button></div>
+<textarea id="source" dir="rtl" lang="ar" rows="2" spellcheck="false" autocomplete="off" maxlength="12000"></textarea>
+<div class="tools" style="margin-block-start:22px"><h2 data-key="display"></h2>
+<div class="group">
+<button type="button" id="ink" aria-pressed="true" data-key="ink"></button>
+<button type="button" id="plain" aria-pressed="false" data-key="plain"></button>
+</div></div>
+<div id="result" dir="rtl" lang="ar"></div>
+<p id="note"></p>
+</div>
+</section>
+<section>
+<h2 data-key="yourFont"></h2>
+<p data-key="how"></p>
+<div class="group" style="margin-block-start:12px">
+<label class="button"><span data-key="open"></span><input id="file" type="file" accept=".woff2,.ttf,.otf"></label>
+<button type="button" class="action" id="builtin" hidden data-key="builtin"></button>
+</div>
+<p role="status" id="status"></p>
+</section>
+<div class="end">
+<p data-key="local"></p>
+<details><summary data-key="license"></summary><pre dir="ltr" lang="en">__NOTICES__</pre></details>
+</div>
+</main>
+<script>
+'use strict';
+const words = {
+eyebrow:['نسخة تجريبية محلية','Local evaluation copy'], title:['كتاب بَيان','Kitab Bayan'],
+examples:['جرّب الفرق بين قراءتين','Compare readings in context'],input:['اكتب أو الصق نصًّا عربيًّا','Type or paste Arabic text'],
+restore:['العودة إلى نصّي','Restore my draft'], display:['معاينة الخط','Font preview'],
+ink:['بالتشكيل','With marks'],plain:['الأصل','Original'],
+notice:['الحركات المضافة هنا من الخط. إذا نسخت النص عاد كما كتبته. للحصول على حركات تُنسخ مع الحروف استخدم التطبيق أو لوحة المفاتيح.','The font adds marks visually. Copying preserves what you typed. Use the app or keyboard when you want the marks included in the copied text.'],
+yourFont:['جرّب خطًّا من جهازك','Try a local font'],
+how:['يمكنك معاينة ملف خطٍّ عادي أو خطٍّ صدّرته من ورشة الخطوط. لا يُثبَّت الخط على الجهاز. الخط العادي لا يضيف الحركات تلقائيًّا.','Preview an ordinary font or a face exported from Font workshop. The file stays on this device and is never installed. An ordinary font does not add marks automatically.'],
+open:['اختر ملف الخط','Choose a font file'],builtin:['العودة إلى كتاب بيان','Use Kitab Bayan'],
+local:['تعمل الصفحة دون اتصال ولا تحفظ النص.','Works offline. This page does not save your text.'],
+active:['الخط المضمّن جاهز.','The bundled font is ready.'],
+loaded:['ظهر الخط المحلي في المعاينة.','The local font is active.'],
+custom:['الخط المحلي','Local face'],working:['جارٍ فتح الخط…','Opening the font…'],
+error:['تعذّر عرض هذا الملف. اختر خطًّا سليمًا بحجم لا يتجاوز ٦٤ ميغابايت.','Could not display the file. Choose a valid font no larger than 64 MiB.'],
+missing:['تعذّر فتح الخط المضمّن. جرّب متصفحًا يدعم خطوط الويب.','Could not load the embedded font. Open this file in a browser that supports web fonts.'],
+license:['التراخيص','Licenses']
+};
+const examples=[
+['الفاعل والمفعول','Subject and object','جاء الطالب\nرأيت الطالب\nعلى الطالب'],
+['العِلْم والعَلَم','Knowledge and a flag','طلب الطالب العلم\nرفع الحارس العلم'],
+['الشِّعر والشَّعر','Poetry and hair','أنشد الشاعر الشعر\nمشطت الفتاة الشعر'],
+['الدَّين والدِّين','Debt and religion','سدد التاجر الدين\nأصول الدين'],
+['المعلوم والمجهول','Active and passive','كتب الطالب الدرس\nكُتِبَ الدرس'],
+['علامة الإعراب','Case markers','رأيت المعلمات\nفي مساجد\nفي مساجد المدينة'],
+['الضبط اليدوي','Supplied marks','رفع الحارس العِلم\nطلب الطالب العَلم']
+];
+const byId=id=>document.getElementById(id);
+const source=byId('source'), result=byId('result');
+let language=0, selected=1, input='', show=true, localFace=null, revision=0, status='working';
+const label=key=>words[key][language];
+function refresh() {
+  document.documentElement.lang=language?'en':'ar';
+  document.documentElement.dir=language?'ltr':'rtl';
+  byId('language').textContent=language?'العربية':'English';
+  byId('language').lang=language?'ar':'en';
+  document.querySelectorAll('[data-key]').forEach(element=>element.textContent=label(element.dataset.key));
+  [...byId('examples').children].forEach((button,i)=>{
+    button.textContent=examples[i][language];
+    button.setAttribute('aria-pressed',String(i===selected));
+  });
+  byId('ink').textContent=label(localFace?'custom':'ink');
+  byId('status').textContent=label(status);
+  byId('restore').hidden=!input||selected<0;
+  byId('builtin').hidden=!localFace;
+  byId('note').textContent=label('notice');
+  result.style.fontFamily=show?(localFace?'LocalProof':'Bayan'):'Plain';
+  byId('ink').setAttribute('aria-pressed',String(show));
+  byId('plain').setAttribute('aria-pressed',String(!show));
+}
+function render(){
+  // Leave single spaces in the same shaping run. Preserve the exact spans
+  // of repeated whitespace separately on engines that split preformatted text.
+  const chunks=source.value.split(/(\t+| {2,}|^ | $)/gm);
+  result.replaceChildren();
+  for(let i=0;i<chunks.length;i++){
+    if(i%2===0){result.appendChild(document.createTextNode(chunks[i]));continue}
+    const space=document.createElement('span');space.className='space';space.textContent=chunks[i];result.appendChild(space);
+  }
+  refresh();
+}
+function sample(i){
+  selected=i;source.value=examples[i][2];render();
+}
+examples.forEach((_,i)=>{
+  const b=document.createElement('button');b.type='button';b.onclick=()=>sample(i);byId('examples').appendChild(b);
+});
+source.oninput=()=>{selected=-1;input=source.value;render()};
+byId('restore').onclick=()=>{selected=-1;source.value=input;render()};
+byId('language').onclick=()=>{language=1-language;refresh()};
+byId('ink').onclick=()=>{show=true;refresh()};
+byId('plain').onclick=()=>{show=false;refresh()};
+function release(){
+  if(localFace) document.fonts.delete(localFace);
+  localFace=null;
+}
+byId('builtin').onclick=()=>{revision++;release();show=true;status='active';refresh()};
+byId('file').onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  e.target.value='';
+  const ticket=++revision;
+  try{
+    status='working';refresh();
+    if(file.size>64*1024*1024||!file.size)throw Error();
+    const face=new FontFace('LocalProof',await file.arrayBuffer());
+    await face.load();
+    if(ticket!==revision)return;
+    release();localFace=face;document.fonts.add(face);
+    status='loaded';show=true;
+  }catch{ if(ticket===revision)status='error' }
+  if(ticket===revision)refresh();
+};
+sample(selected);
+Promise.all(['Bayan','Plain'].map(f=>document.fonts.load('44px '+f,'الطالب'))).then(fonts=>{
+  if(!revision){status=fonts.every(list=>list.length>0)?'active':'missing';refresh()}
+}).catch(()=>{if(!revision){status='missing';refresh()}});
+</script>
+</body>
+</html>

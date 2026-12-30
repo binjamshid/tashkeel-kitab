@@ -180,13 +180,13 @@ class CaseCompiler:
         self.lookup(wrap_extension_lookup(tables, IGNORE_MARKS), active=True)
         self.lookup(make_single_lookup(self.tags[neutral]), active=True)
 
-    def tag_neighbours(self, *, previous):
+    def tag_neighbours(self, *, previous, category=context_tag):
         # Save the neighbouring classes on the space so that word-specific
         # corrections can use them after the ordinary letter glyphs return.
         kinds = {}
         classes = {}
         for glyph, (word, _) in self.tokens.items():
-            kind = context_tag(word.kind)
+            kind = category(word.kind)
             if kind:
                 classes[glyph] = kinds.setdefault(kind, len(kinds) + 1)
         old = self.joins.copy()
@@ -388,7 +388,7 @@ class CaseCompiler:
     def insert(self, lookups, predictions, model):
         sequence = model.get("sequence")
         if sequence:
-            from sequence_grammar import agreement_rules, lexical_readings, vocabulary
+            from sequence_grammar import agreement_rules, lexical_context, lexical_readings, vocabulary
             from sequence_lookups import (
                 apply_sequence,
                 preserve_typed_vowels,
@@ -417,8 +417,9 @@ class CaseCompiler:
         self.classify((vocabulary if sequence else lexicon)(model["governors"]))
         if sequence:
             tag_conditionals(self)
-        self.tag_neighbours(previous=True)
-        self.tag_neighbours(previous=False)
+        category = lexical_context if sequence else context_tag
+        self.tag_neighbours(previous=True, category=category)
+        self.tag_neighbours(previous=False, category=category)
         self.resolve(agreement_rules() if sequence else RULES)
         if sequence:
             self.apply_words([row for row in extra_readings if row[1].startswith(":")], categories=True)

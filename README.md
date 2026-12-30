@@ -155,6 +155,17 @@ bun run build
 
 ### Preserve word context on the web
 
+Open **Try-Kitab-Bayan.html** from the private font bundle in a local browser. Compare the seven examples, edit your own passage, or preview a second font from the device. The page embeds both Kitab faces, keeps deliberate spacing and makes no network requests. The marks drawn by a font disappear when the underlying text is pasted with an ordinary face. Use the editor or keyboard to copy actual Unicode marks.
+
+افتح ملف **Try-Kitab-Bayan.html** من حزمة الخط في المتصفّح دون اتصال. جرّب الأمثلة السبعة أو اكتب نصّك وقارن ضبطه بخطّ من جهازك. يمكنك العودة إلى نصّك بعد استعراض الأمثلة. الحركات التي يرسمها الخط وحده لا تنتقل مع النص إلى خطّ عادي. استخدم المحرّر أو لوحة المفاتيح لنسخ الحركات مع الحروف.
+
+To generate a fresh copy, place the verified workshop receipt beside the WOFF2 output and supply its expected font digest independently. The output path must be new.
+
+```sh
+python3 -B scripts/make_font_trial.py "$PROOF/KitabBayan-Regular.woff2" \
+    --sha256 "$EXPECTED_WOFF2_SHA256" --output "$DEST/Try-Kitab-Bayan.html"
+```
+
 Keep neighboring Arabic words in the same styled text run. Enable `font-kerning: normal` and `text-rendering: optimizeLegibility` on a WOFF2 preview. For a canvas set `ctx.fontKerning = "normal"` and `ctx.textRendering = "optimizeLegibility"` after assigning the font. For ordinary prose with line breaks use `white-space: pre-line`. Preserve formatting instead for tabs and deliberate extra spaces. In WebKit, preformatted text can lose context even when canvas output agrees. Hosts that shape each word independently can lose the context needed to distinguish جاء الطالبُ from رأيت الطالبَ. The Unicode editor remains usable with a host that cannot join the run.
 
 ## Build with a different Arabic base font

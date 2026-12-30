@@ -39,11 +39,17 @@ final class FontWorkshopTests: XCTestCase {
             XCTAssertEqual(try reader.number(4), 0x544b5032)
             _ = try reader.vector()
             let mode = try reader.number()
-            XCTAssertTrue([1, 2].contains(mode))
+            XCTAssertTrue([1, 2, 3].contains(mode))
+            let hasSequence = mode == 2 || mode == 3
+            let decoded = try WorkshopRules(font: base.original, data: rules)
+            XCTAssertEqual(decoded.mode.rawValue, mode)
             let classes = try reader.vector()
             XCTAssertEqual(Array(classes.prefix(761)), Array(repeating: 1, count: 761))
             XCTAssertTrue(classes.contains(2))
-            XCTAssertTrue(classes.dropFirst(761).allSatisfy { $0 == 2 || (mode == 2 && $0 == 3) })
+            XCTAssertTrue(classes.dropFirst(761).allSatisfy { $0 == 2 || (hasSequence && $0 == 3) })
+            // Sequence and sense lookups use exactly two transient marks.
+            XCTAssertEqual(classes.filter { $0 == 3 }.count, hasSequence ? 2 : 0)
+            XCTAssertEqual(decoded.extraClasses, classes)
             let first = CTFontGetGlyphCount(base.original)
             XCTAssertEqual(CTFontGetGlyphCount(product.face), first + classes.count)
 

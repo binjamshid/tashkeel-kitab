@@ -43,9 +43,11 @@ def enhanced(ios):
             with outputs.open("wb") as out:
                 subprocess.run([binary, ROOT / "dist/TashkeelKitab.ttf", QA / "endings.tsv", mode],
                                cwd=ios.parent, check=True, stdout=out)
-            result = subprocess.check_output([sys.executable, "-B", QA / "endings.py", "--outputs", outputs])
-            report = decode(result.decode())
-            require(report["targets"] == 28 and not report["failed"], "enhanced ending regression")
+            result = subprocess.run([sys.executable, "-B", QA / "endings.py", "--outputs", outputs],
+                                    stdout=subprocess.PIPE)
+            report = decode(result.stdout.decode())
+            require(result.returncode == 0 and report["targets"] == 28 and not report["failed"],
+                    f"{mode} ending regression, failed targets {report['failed']}")
             print(f"{mode}: 28/28 targeted decisions")
 
 
@@ -65,7 +67,7 @@ def main():
     else:
         controls(QA, "test_endings.py", 8)
         controls(ROOT / "scripts", "test_sentence_data.py", 7)
-        controls(ROOT / "scripts", "test_sequence.py", 12)
+        controls(ROOT / "scripts", "test_sequence.py", 15)
         controls(ROOT / "scripts", "test_quality_*.py", 29)
         controls(ROOT / "scripts", "test_calibrate_editor.py", 3)
         controls(ROOT / "scripts", "test_prior.py", 2)
@@ -75,9 +77,10 @@ def main():
         controls(ROOT / "scripts", "test_measure_news.py", 3)
         controls(ROOT / "scripts", "test_padt.py", 6)
         controls(ROOT / "scripts", "test_structure.py", 5)
-        controls(ROOT / "scripts", "test_private_staging.py", 5)
+        controls(ROOT / "scripts", "test_private_staging.py", 6)
         controls(ROOT / "scripts", "test_neural_compare.py", 10)
         controls(ROOT / "scripts", "test_workshop.py", 14)
+        controls(ROOT / "scripts", "test_font_trial.py", 3)
         controls(ROOT / "scripts", "export_workshop_test.py", 2)
         subprocess.run([sys.executable, "-B", ROOT / "scripts/witness_check.py",
                         "--verses", ROOT / "ios/Resources/tanzil-plain.txt"], check=True)

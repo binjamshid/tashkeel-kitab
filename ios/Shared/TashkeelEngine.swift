@@ -49,10 +49,11 @@ struct TashkeelEngine: @unchecked Sendable {
     static let maximumUTF16Length = 4_096
 
     private static let fontSHA256 = "2968c37f4a56bc026bb657ad56750a98936c0f1ba5459d771e76f4742aaf9a37"
-    private static let contextualPins = [
-        16_601_512: "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7",
-        16_772_212: "e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb",
-        16_818_644: "24d6b4b162947860f49449f5a8cf556e1f32ab3c371c0d8b1782565c12558df0"
+    private static let contextualPins: [Int: (digest: String, glyphs: Int)] = [
+        16_601_512: ("211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7", 16_515),
+        16_772_212: ("e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb", 16_515),
+        16_818_644: ("24d6b4b162947860f49449f5a8cf556e1f32ab3c371c0d8b1782565c12558df0", 16_515),
+        16_845_448: ("65b037dd6ac8e97c9f38322dd334868a49d4b05cdf1c849e3dd55c905c4b2239", 16_796),
     ]
     private let font: CTFont
     private let graphicsFont: CGFont
@@ -69,7 +70,7 @@ struct TashkeelEngine: @unchecked Sendable {
     private init?(fontURL: URL?, contextual: Bool) {
         guard let fontURL, fontURL.isFileURL,
               let data = try? Data(contentsOf: fontURL, options: .mappedIfSafe),
-              let digest = contextual ? Self.contextualPins[data.count]
+              let digest = contextual ? Self.contextualPins[data.count]?.digest
                                       : (data.count == 10_651_032 ? Self.fontSHA256 : nil),
               SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest,
               let provider = CGDataProvider(data: data as CFData),
@@ -78,7 +79,7 @@ struct TashkeelEngine: @unchecked Sendable {
         let font = CTFontCreateWithGraphicsFont(graphicsFont, 24, nil, nil)
         let glyphCount = CTFontGetGlyphCount(font)
         guard CTFontCopyPostScriptName(font) as String == (contextual ? "KitabBayan-Regular" : "TashkeelKitab-Regular"),
-              glyphCount == (contextual ? 16_515 : 2_210) else { return nil }
+              glyphCount == (contextual ? Self.contextualPins[data.count]?.glyphs : 2_210) else { return nil }
 
         let glyphs: [EngineGlyph?] = (0..<glyphCount).map { index in
             guard index != 0,

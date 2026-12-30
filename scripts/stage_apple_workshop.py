@@ -19,6 +19,7 @@ def add_editor_font(ios, path):
     pins = {
         16_601_512: "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7",
         16_772_212: "e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb",
+        16_845_448: "65b037dd6ac8e97c9f38322dd334868a49d4b05cdf1c849e3dd55c905c4b2239",
         16_818_644: "24d6b4b162947860f49449f5a8cf556e1f32ab3c371c0d8b1782565c12558df0",
     }
     digest = pins.get(path.stat().st_size)
@@ -119,7 +120,10 @@ def stage(directory, model, approved, editor_font=None, *, providers=None, synta
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / name, dest)
         ios = temp / "ios"
-        shutil.copytree(ROOT / "ios", ios, ignore=shutil.ignore_patterns(
+        # Preserve bytes and permissions, not an old checkout timestamp.
+        # Age-based temporary cleanup can otherwise remove just the fixtures
+        # and unchanged Swift files from a freshly created build directory.
+        shutil.copytree(ROOT / "ios", ios, copy_function=shutil.copy, ignore=shutil.ignore_patterns(
             "DerivedData", "xcuserdata", "__pycache__", "*.xcuserstate", "*.xcarchive", "*.xcresult", ".DS_Store"))
         asset = ios / "Resources/WorkshopRules.br"
         original = sha256(asset.read_bytes()).hexdigest()

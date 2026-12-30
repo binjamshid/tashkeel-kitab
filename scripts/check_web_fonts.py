@@ -161,7 +161,7 @@ if __name__ == "__main__":
     args = cli.parse_args()
     files = args.base.read_bytes(), args.candidate.read_bytes()
     items = prediction_examples(senses=not args.pinned)
-    if files[0] == files[1] or len(items) != (19 if args.pinned else 99):
+    if files[0] == files[1] or len(items) != (19 if args.pinned else 115):
         raise ValueError("Missing font variants or examples")
     results = []
     for name in args.engine or ["chromium", "webkit", "firefox"]:

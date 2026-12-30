@@ -23,6 +23,7 @@ from case_grammar import (
     RULES,
     Rule,
     Word,
+    context_tag,
     lexicon,
 )
 
@@ -154,6 +155,11 @@ def pairs():
         yield form, marks, noun_marks
 
 
+def lexical_context(kind):
+    """A shortened copula still licenses the same neighboring word readings."""
+    return context_tag("kana" if kind == "short_copula" else kind)
+
+
 def vocabulary(governors):
     words = lexicon(governors)
 
@@ -239,7 +245,19 @@ def vocabulary(governors):
         "feminine",
         "قصة رسالة قاعدة مقالة فقرة كلمة صورة حجة مراجعة دراسة دلالة تجربة ملاحظة عبارة مسألة مسابقة ورقة رواية هدية شجرة قصيدة سيارة وثيقة مذكرة محاضرة نصيحة جائزة فكرة لوحة تفاحة قضية زهرة كرة حقيبة رحلة حديقة محكمة شركة سفينة",
     )
-    add("restricted_plural", "أساليب مسائل مباحث مناهج قواعد مواضع فوائد دلائل")
+    # Attested plural forms on the diptote patterns, never a guess from
+    # medial alif alone. Keep these in step with ArabicInflection.swift.
+    restricted = """
+        أساليب مسائل مباحث مناهج قواعد مواضع فوائد دلائل
+        مساجد مدارس مصابيح مفاتيح مكاتب حدائق رسائل منازل دراهم دنانير شوارع مقاعد تماثيل
+        مصانع مدائن ملاعب مواقع مواعيد مشاريع مراكز منابر مطارح معاهد متاحف صحائف
+        مطالب مبادئ
+    """
+    add("restricted_plural", restricted)
+    for spelling in restricted.split():
+        for prefix in "بلك":
+            add("attached_restricted", prefix + spelling, linked=True)
+    add("short_copula", "يكن تكن أكن نكن")
     add("source_noun", "أثر فهم قصد بحث حكم جمع علم ذكر طلب حفظ وضع عمل شرح")
     add("preposition", "خلال دون مع", linked=True)
     add("heading", "فصل مقدمة خاتمة تمهيد")
@@ -316,15 +334,21 @@ def agreement_rules():
     mood = []
     for kind, state in (("sound_transitive", "transitive"), ("sound_verb", "verb")):
         mood.extend([
-            Rule("jussive", kind, DEFINITE + " inflected_plural weak_noun weak_plural", state, GEN),
+            Rule("jussive", kind, DEFINITE + " inflected_plural weak_noun weak_plural relative", state, GEN),
             Rule("jussive", kind, "", state, "ْ"),
             Rule("subjunctive subordinate", kind, "", state, ACC),
         ])
     new = mood + [
+        Rule("jussive", "short_copula", DEFINITE + " inflected_plural weak_noun weak_plural relative", "kana", GEN),
+        Rule("jussive", "short_copula", "", "kana", "ْ"),
         Rule("*", "attached_diptote", "", "genitive", ACC),
+        Rule("*", "attached_restricted", COMPLEMENT, "compound_genitive", GEN),
+        Rule("*", "attached_restricted", "indef_adj", "genitive_indef", ACC),
+        Rule("*", "attached_restricted", "", "genitive", ACC),
         Rule("prep preposition particle", "restricted_plural", COMPLEMENT, "compound_genitive", GEN),
         Rule("prep preposition particle", "restricted_plural", "indef_adj", "genitive_indef", ACC),
         Rule("prep preposition particle", "restricted_plural", "", "genitive", ACC),
+        Rule("genitive_indef", "feminine_adj", "", "genitive_indef", GEN_INDEF),
         Rule("compound_genitive compound_object compound_subject", "diptote", "", "genitive", ACC),
         Rule("kana_subject", "feminine feminine_adj noun", COMPLEMENT, "compound_object", ACC),
         Rule("kana_subject", "plural_adj", "", "indef_acc", GEN_INDEF),
@@ -444,6 +468,7 @@ def agreement_rules():
         for child, parent in (
             ("sound_transitive", "transitive"),
             ("sound_verb", "verb"),
+            ("short_copula", "kana"),
             ("subordinate", "inna"),
             ("feminine_adj", "indef_adj"),
             ("plural_adj", "indef_adj"),

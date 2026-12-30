@@ -171,6 +171,46 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(list(news_segments(["هُوَ كَتَبَ/كُتُبُ ، قَلَم/حِبْر التِّلْمِيذ"])), ["هو كتب", "التلميذ"])
 
 
+class InflectionInType(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.vocab = vocabulary({})
+
+    def readings(self, text):
+        return list(sequence_endings([classify(form, self.vocab) for form in text.split()]))
+
+    def test_diptotes_recover_kasra_only_in_construct_or_with_article(self):
+        for noun in ("مساجد", "مدارس", "مصابيح", "حدائق", "متاحف", "مواعيد", "مشاريع", "شوارع", "صحائف"):
+            for prep in ("في", "إلى", "على", "من", "عن"):
+                self.assertEqual(self.readings(f"{prep} {noun}")[-1], "َ", (prep, noun))
+                self.assertEqual(self.readings(f"{prep} ال{noun}")[-1], "ِ", (prep, noun))
+                self.assertEqual(self.readings(f"{prep} {noun} المدينة")[-2], "ِ", (prep, noun))
+            self.assertEqual(self.readings("في " + noun + " كثيرة")[-2:], ["َ", "ٍ"], noun)
+            for prefix in ("ب", "ل", "وب", "فل"):
+                self.assertEqual(self.readings(prefix+noun)[0], "َ", noun)
+                self.assertEqual(self.readings(prefix+noun+" المدينة")[0], "ِ", noun)
+        for ordinary in ("أوقات", "مقالات", "مهرجان", "أصحاب", "بساتينهم"):
+            self.assertNotIn(classify(ordinary, self.vocab).kind, ("restricted_plural", "attached_restricted"))
+
+    def test_short_copula_still_supplies_its_lexical_context(self):
+        from train_context import protect_verses
+        sequence = ({}, [0], {}, {})
+        for copula in ["كان", "يكن", "تكن"]:
+            verse = [(copula, ("",)*3), ("كلمة", ("",)*4)]
+            changes = [("كلمة", ":kana", "", [(0, "َ")])]
+            guards = protect_verses([verse], self.vocab, changes, sequence=sequence)
+            locked = {w: dict(marks) for w, _, _, marks in guards}
+            self.assertEqual(locked.get("كلمة", {}).get(0), "", copula)
+
+    def test_linking_after_a_jussive_keeps_the_predicate_state(self):
+        for verb in ("يكن", "تكن", "يكتب", "يفهم"):
+            self.assertEqual(self.readings("لم " + verb)[1], "ْ", verb)
+            for target in ("الطالب", "الذي", "المدرسة"):
+                self.assertEqual(self.readings("لم " + verb + " " + target)[1], "ِ", (verb, target))
+            self.assertEqual(self.readings("لم " + verb + " خالد")[1], "ْ")
+        self.assertEqual(self.readings("لم يكن الطالب غائبا")[2], "ُ")
+
+
 class ReproducibleClasses(unittest.TestCase):
     def test_parallel_host_does_not_change_seeded_classes(self):
         from unittest.mock import patch
