@@ -11,7 +11,8 @@ SUITES = ("EngineTests", "ArabicGrammarTests", "InflectionTests", "SenseTests", 
 
 
 def resources(ios, folder):
-    for name in ("ArabicScorer.bin", "Witnesses.json", "tanzil-plain.txt", "ArabicScorer-policy.json"):
+    for name in ("ArabicScorer.bin", "Witnesses.json", "tanzil-plain.txt", "ArabicScorer-policy.json",
+                 "OFL.txt", "LICENSE.txt"):
         shutil.copyfile(ios / "Resources" / name, folder / name)
     for name in ("KitabBayan-Regular.ttf", "ArabicSentence.bin", "ArabicSelection.json",
                  "ArabicSyntax.bin", "ArabicKeys.bin"):
@@ -24,6 +25,9 @@ def verify(ios=ROOT / "ios"):
     developer = Path(subprocess.check_output(["xcode-select", "-p"], text=True).strip())
     platform = developer / "Platforms/MacOSX.platform/Developer"
     framework, library = platform / "Library/Frameworks", platform / "usr/lib"
+    # Xcode 16.4's libXCTestSwiftSupport loads XCTestCore via @rpath.
+    # Newer Xcodes add this path to the support library themselves.
+    private_frameworks = platform / "Library/PrivateFrameworks"
     shared = ios / "Shared"
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -32,6 +36,7 @@ def verify(ios=ROOT / "ios"):
         subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-Xcc", "-DACCELERATE_NEW_LAPACK",
                         "-whole-module-optimization", "-F", framework, "-I", library, "-L", library,
                         "-Xlinker", "-rpath", "-Xlinker", framework,
+                        "-Xlinker", "-rpath", "-Xlinker", private_frameworks,
                         "-Xlinker", "-rpath", "-Xlinker", library,
                         *sorted(shared.glob("Arabic*.swift")), *sorted(shared.glob("FontWorkshop*.swift")),
                         shared / "EngineGlyph.swift",
