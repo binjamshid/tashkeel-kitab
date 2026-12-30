@@ -93,3 +93,20 @@
 "analysis.syntaxLicense" = "Arabic treebank license";
 "analysis.modelNotice" = "Fadel et al. · training corpus notice";
 "analysis.parts" = "Word parts";
+
+"prosody.title" = "Check poetic meter";
+"prosody.close" = "Done";
+"prosody.checking" = "Scanning the full preview";
+"prosody.unmatched" = "No shared match in the supported patterns. Check the vowels and line breaks.";
+"prosody.last" = "Repeated final consonant";
+"prosody.possible" = "Possible meters";
+"prosody.limits" = "A matching rhythm cannot verify attribution or decide meaning. The final consonant alone does not determine the full rhyme.";
+"prosody.alternatives" = "Readings that fit the other half";
+"prosody.apply" = "Try this reading";
+"prosody.alternativeNote" = "Only existing alternatives are compared. Check the meaning and grammatical ending before accepting. You can undo a choice.";
+"prosody.lines" = "Scansion by half-line";
+"prosody.noLineFit" = "No supported pattern fits this half-line.";
+"prosody.key" = "Read from the first digit. 1 marks a moving consonant. 0 marks a still position. Lengthening at the end leaves the written text intact.";
+"prosody.unavailable" = "This passage cannot be scanned reliably. Check for missing or conflicting marks and mixed scripts. Passages matching protected sources are excluded.";
+"prosody.input" = "Use a single half-line or pairs separated by // or a line break. The check supports up to eight half-lines, each with 2–24 words. Some variations of the sixteen meters are outside its scope.";
+"prosody.source" = "For the conventions of prosodic spelling see ʿIlm al-ʿArūḍ wa-al-Qāfiyah.";

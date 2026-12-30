@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ("EngineTests", "ArabicGrammarTests", "InflectionTests", "SenseTests", "NumberGrammarTests",
-          "ConstructionTests", "JudgmentTests", "SentenceTests", "SyntaxTests", "AnalysisTests", "WitnessTests")
+          "ConstructionTests", "ProsodyTests", "JudgmentTests", "SentenceTests", "SyntaxTests", "AnalysisTests", "WitnessTests")
 
 
 def resources(ios, folder):

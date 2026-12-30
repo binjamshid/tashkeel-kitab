@@ -30,6 +30,10 @@ For short, repeated or embedded wording, open the matching occurrence, review th
 
 إذا ورد الشاهد ضمن كلام آخر أو وافق أكثر من موضع، افتح الموضع المطلوب وقارن ضبطه بالمصدر، ثم اختر **استخدم الضبط في المعاينة**. يمكنك التراجع عن ضبط المقطع دفعةً واحدة. يبقى الأصل محفوظًا، ولا يثبت اختيار الضبط نسبة الكلام إلى مصدر بعينه.
 
+**Check poetic meter** in the review panel compares a single half-line or a pair separated by a line break or `//`. The check preserves the written ending, shows alternative patterns and can offer an existing reading that fits the other half. It cannot establish authorship or settle an ambiguous grammatical reading.
+
+من الإعراب والمراجعة اختر **فحص الوزن الشعري** لمقارنة الشطرين. افصل بينهما بسطر جديد أو بعلامة `//`. يعرض الفحص صور الوزن المحتملة ولا يُغيِّر النص. لا تكفي موافقة الوزن لإثبات النسبة أو ترجيح وجه الإعراب.
+
 Choose **Font workshop** to inspect a local font. You need permission for the selected uses. Review the face and output name, preview, then export a verified copy. Some input formats or tables can only use the Unicode path. The [desktop workshop](desktop/README.md) also offers a local GUI. No account or server is needed for analysis or conversion. A font changes the display. Copying text from the writing app or inserting it with the keyboard includes the actual marks.
 
 See the [implementation record](docs/plans/offline-execution.md), [test protocol](docs/qa/offline/README.md) [quantized scorer](docs/qa/offline/scorer.md) and [sentence, syntax and keyboard experiments](docs/qa/offline/linguistic-replay.md). The historical upstream measurements below are for a different evaluation path. They do not certify the current engine or an arbitrary converted font.

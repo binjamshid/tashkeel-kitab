@@ -208,3 +208,36 @@ extension WriterUITests {
     func testArabicExcerptChoice() { checkExcerptChoice("ar") }
     func testEnglishExcerptChoice() { checkExcerptChoice("en") }
 }
+
+extension WriterUITests {
+    private func checkMeter(_ language: String) {
+        let app = launch(language)
+        let editor = app.textViews["tashkeel.editor"]
+        let text = "سَلَامٌ عَلَيْكُمْ سَلَامٌ عَلَيْكُمْ"
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText(text)
+        app.buttons["tashkeel.dismiss"].tap()
+        let preview = app.staticTexts["tashkeel.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 30))
+        let first = preview.label
+        for name in ["analysis.words", "analysis.prosody"] {
+            let button = app.buttons[name]
+            XCTAssertTrue(button.waitForExistence(timeout: 12))
+            for _ in 0..<6 where !button.isHittable { app.swipeUp() }
+            XCTAssertTrue(button.isHittable, name)
+            button.tap()
+        }
+        let matches = app.staticTexts["prosody.matches"]
+        XCTAssertTrue(matches.waitForExistence(timeout: 15))
+        XCTAssertTrue(matches.label.contains(language == "ar" ? "المتقارب" : "Mutaqārib"), matches.label)
+        capture("Meter and scansion " + language)
+        app.buttons[language == "ar" ? "تم" : "Done"].tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertEqual(preview.label, first)
+        XCTAssertEqual(editor.value as? String, text)
+    }
+
+    func testArabicMeter() { checkMeter("ar") }
+    func testEnglishMeter() { checkMeter("en") }
+}

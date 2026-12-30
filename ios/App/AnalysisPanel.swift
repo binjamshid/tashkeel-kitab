@@ -10,6 +10,7 @@ struct AnalysisPanel: View {
     @Environment(\.locale) private var locale
     @State private var showAll = true
     @State private var expanded = false
+    @State private var showProsody = false
     @State private var openWords = Set<Int>()
 
     private var arabic: Bool { locale.language.languageCode?.identifier == "ar" }
@@ -46,6 +47,19 @@ struct AnalysisPanel: View {
                 .accessibilityIdentifier("analysis.words")
                 .accessibilityValue(expanded ? Text("analysis.expanded") : Text("analysis.collapsed"))
                 if expanded {
+                    if analysis.words.count >= 2, analysis.words.count <= 192, !analysis.partial,
+                       analysis.referenceAvailable, !analysis.words.contains(where: { $0.protected }) {
+                        Button {
+                            showProsody = true
+                        } label: {
+                            Label("prosody.title", systemImage: "waveform")
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("analysis.prosody")
+                        .sheet(isPresented: $showProsody) {
+                            ProsodyPanel(analysis: analysis, choices: choices, choose: choose)
+                        }
+                    }
                     Toggle("analysis.showAll", isOn: $showAll).frame(minHeight: 44)
                     let visible = showAll ? analysis.words : analysis.words.filter {
                         $0.conflict || $0.decision.uncertain || !$0.alternatives.isEmpty || $0.limitedContext
