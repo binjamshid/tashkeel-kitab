@@ -1,11 +1,14 @@
 """Small controls on scoring, pairing, strict output and context."""
 from collections import Counter
 import json
+from pathlib import Path
+import sys
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from paired_readings import decode_output, evaluate, input_rows, probe_output, token_counts
+from paired_readings import decode_output, evaluate, input_rows, main, probe_output, token_counts
 
 
 class PairTests(unittest.TestCase):
@@ -52,3 +55,27 @@ class PairTests(unittest.TestCase):
             with patch("paired_readings.subprocess.run", return_value=SimpleNamespace(stdout=flag+"\tقَالَ\n")):
                 with self.assertRaises(ValueError):
                     list(probe_output(["probe"], ["قال"], mode))
+
+    def test_comparing_editor_fits_requires_two_distinct_models_and_the_same_context(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            old, new, text = (root/p for p in ("old.bin", "new.bin", "text"))
+            old.write_bytes(b"one")
+            new.write_bytes(b"one")
+            text.write_text("قَالَ\nكَتَبَ\n", encoding="utf-8")
+            options = ["paired_readings",str(text),"--mode","editor","--font",str(text),
+                       "--probe",str(text),"--sentence",str(new),"--prior-sentence",str(old)]
+            with patch.object(sys, "argv", options):
+                with self.assertRaisesRegex(ValueError, "identical"):
+                    main()
+            new.write_bytes(b"two")
+            with patch.object(sys, "argv", options + ["--syntax", str(text)]), \
+                    patch("paired_readings.probe_output", return_value=["قَالَ", "كَتَبَ"]) as run, \
+                    patch("builtins.print"):
+                main()
+                previous, current = [call.args[0] for call in run.call_args_list]
+                self.assertEqual(previous[3], old)
+                self.assertEqual(current[3], new)
+                self.assertEqual(previous[:3], current[:3])
+                self.assertEqual(previous[5:], current[5:])
+                self.assertEqual(previous[5], "--syntax")

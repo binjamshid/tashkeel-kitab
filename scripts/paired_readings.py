@@ -125,14 +125,17 @@ def main():
     cli.add_argument("--probe", type=Path)
     cli.add_argument("--font", type=Path)
     cli.add_argument("--keys", type=Path)
+    cli.add_argument("--prior-sentence", type=Path, help="Compare two editor fits with identical fonts and syntax")
     model_arguments(cli)
     args = cli.parse_args()
     keyboard = args.mode in {"direct", "committed"}
     require((args.mode == "font") == (args.probe is None), "provide the native probe only in text modes")
     require(keyboard == bool(args.keys) and keyboard != bool(args.font), "wrong surface resources")
     require(args.mode == "editor" or not (args.sentence or args.selection or args.syntax), "editor resources in another mode")
+    require(not args.prior_sentence or args.mode == "editor" and args.sentence and not args.selection,
+            "two editor weights without a separate selection policy are required")
     paths = {k: v for k, v in vars(args).items() if isinstance(v, Path)}
-    paths["reference"] = PINNED
+    paths["reference"] = args.font if args.prior_sentence else PINNED
     if args.probe:
         paths["scorer"] = TABLES
     def identities():
@@ -154,6 +157,10 @@ def main():
         else:
             providers, _ = probe_arguments(args.sentence, args.selection, args.syntax)
             args_new = [args.probe, args.font, TABLES, *providers]
+            if args.prior_sentence:
+                require(before["prior_sentence"] != before["sentence"], "identical editor fits")
+                previous, _ = probe_arguments(args.prior_sentence, None, args.syntax)
+                args_old = [args.probe, args.font, TABLES, *previous]
         baseline, candidate = (probe_output(cmd, plain, args.mode) for cmd in (args_old, args_new))
     report = evaluate(rows, baseline, candidate, ignore_dagger=not args.news)
     require(before == identities(), "input changed during measurement")

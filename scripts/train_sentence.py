@@ -128,7 +128,7 @@ def batch(records, pair, device):
 
 
 @torch.no_grad()
-def evaluate(model, records, device, batch_letters):
+def evaluate(model, records, device, batch_letters, *, owned=None):
     model.eval()
     stats = np.zeros(6, dtype=np.int64)
     for pair in batches(records, None, batch_letters):
@@ -136,7 +136,10 @@ def evaluate(model, records, device, batch_letters):
         pred = model(data, torch.zeros_like(data[..., 3])).argmax(-1).cpu().numpy()
         truth = data.cpu().numpy()
         mask = truth[..., 0] > 0
-        final = truth[..., 0] > 72
+        if owned is not None:
+            indices, width = pair
+            mask &= owned[indices, :width]
+        final = (truth[..., 0] > 72) & mask
         target = truth[..., 3]
         errors = pred != target
         kasra = (pred & 7) == 6

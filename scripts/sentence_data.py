@@ -36,6 +36,52 @@ def windows(row, width=WIDTH):
         yield row[start:]
 
 
+def inference_windows(row, width=WIDTH, overlap=18):
+    """Mirror ArabicSentence.predict. Extra left and right context owns no labels."""
+    if not 0 <= overlap < width:
+        raise ValueError("Invalid inference overlap")
+    sizes = [len(word) for word, _ in row]
+    if any(not 0 < n <= min(32, width) for n in sizes):
+        raise ValueError("Invalid inference token")
+    left = right = assigned = total = 0
+    while assigned < len(row):
+        while right < len(row) and total + sizes[right] <= width:
+            total += sizes[right]
+            right += 1
+        if right <= assigned:
+            raise ValueError("Context left no room for the active word")
+        stop, borrowed = right, 0
+        if right < len(row):
+            while stop > assigned+1 and borrowed + sizes[stop-1] <= overlap:
+                stop -= 1
+                borrowed += sizes[stop]
+        own = [assigned <= i < stop for i in range(left, right) for _ in range(sizes[i])]
+        yield row[left:right], own
+        assigned = stop
+        keep, borrowed = assigned, 0
+        while keep > left and borrowed + sizes[keep-1] <= overlap:
+            keep -= 1
+            borrowed += sizes[keep]
+        while left < keep:
+            total -= sizes[left]
+            left += 1
+
+
+def inference_arrays(path):
+    records, owned = [], []
+    expected = 0
+    for row in segments(path, Counter()):
+        expected += sum(len(word) for word, _ in row)
+        for window, mask in inference_windows(row):
+            data = encode(window)
+            records.append(data + [(0, 0, 0, 0)] * (WIDTH-len(data)))
+            owned.append(mask + [False] * (WIDTH-len(mask)))
+    decisions = np.asarray(owned, dtype=bool)
+    if not expected or decisions.sum() != expected:
+        raise ValueError("Missing or duplicated window labels")
+    return np.asarray(records, dtype=np.uint8), decisions
+
+
 def arrays(path, *, train, limit=None):
     stats = Counter()
     blocks = []

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from scorer import parse, partition
-from sentence_data import arrays, encode, reserved_rows, windows
+from sentence_data import arrays, encode, inference_arrays, inference_windows, reserved_rows, windows
 
 
 class SentenceInputs(unittest.TestCase):
@@ -20,6 +20,37 @@ class SentenceInputs(unittest.TestCase):
         self.assertEqual(list(windows(row, 6)), [row[:2], row[2:]])
         with self.assertRaises(ValueError):
             list(windows(row, 2))
+
+    def test_borrowed_neighbors_never_count_twice(self):
+        sizes = [13, 14, 22, 23, 26, 10, 10, 8, 19, 9, 32, 32, 32, 31, 30, 17, 5]
+        row = [("س"*width, bytes([i % 14])*width) for i, width in enumerate(sizes)]
+        groups = list(inference_windows(row))
+        self.assertGreater(len(groups), 2)
+        self.assertGreater(sum(len(chunk) for chunk, _ in groups), len(row))
+        owned = []
+        for chunk, mask in groups:
+            self.assertEqual(len(mask), sum(len(w) for w, _ in chunk))
+            self.assertLessEqual(len(mask), 128)
+            offset = 0
+            for word in chunk:
+                flags = mask[offset:offset+len(word[0])]
+                self.assertEqual(len(set(flags)), 1)
+                if flags[0]:
+                    owned.append(word)
+                offset += len(word[0])
+        self.assertEqual(owned, row)
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            list(inference_windows(row, overlap=128))
+
+    def test_overlap_matches_the_original_budget_and_excludes_padding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory)/"words"
+            file.write_text(" ".join(["سَلَامٌ", "عَلَيْكُمْ"] * 70), encoding="utf-8")
+            plain, _ = arrays(file, train=False)
+            data, keep = inference_arrays(file)
+            self.assertTrue((plain[plain[..., 0] != 0] == data[keep]).all())
+            self.assertFalse(keep[data[..., 0] == 0].any())
+            self.assertEqual(((data[..., 0] > 72) & keep).sum(), 140)
 
     def test_refuse_missing_or_broken_labels(self):
         for label in (b"", bytes([15])):
