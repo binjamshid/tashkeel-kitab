@@ -9,6 +9,7 @@ struct CorpusProbe {
         let state: String
         let pos: String
         let role: String
+        let governor: Int
         let uncertain: Bool
         let conflict: Bool
         let ending: String
@@ -55,7 +56,7 @@ struct CorpusProbe {
                     let tokens = result.words.map { w in
                         let ending = (w.full.last?.unicodeScalars ?? "".unicodeScalars).filter(EngineGlyph.isMark)
                         return Morphology(offset: w.id, length: w.range.length, state: w.decision.state,
-                                          pos: w.decision.pos, role: w.decision.role,
+                                          pos: w.decision.pos, role: w.decision.role, governor: w.governor ?? -1,
                                           uncertain: w.decision.uncertain || w.limitedContext,
                                           conflict: w.conflict, ending: String(ending))
                     }

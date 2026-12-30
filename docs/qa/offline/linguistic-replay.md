@@ -101,3 +101,23 @@ python -B scripts/measure_padt.py "$PADT/ar_padt-ud-dev.conllu" --split dev \
 ```
 
 The PADT reader reconstructs surface tokens with a single intervening space. It keeps fused tokens for context and reports their excluded parts separately. It scores intact nouns, adjectives, numerals, proper names and imperfect verbs with an annotated state. It counts unrecognized, contradictory and uncertain cases separately. Literal ending comparisons require an aligned vocalized spelling. Report total targets, analyses offered, correct analyses, flagged results and coverage. Conditional precision alone conceals abstentions. These diagnostics do not replace the [independent review protocol](README.md).
+
+### Checking state, role and attachment separately
+
+Use the same frozen candidate for the two official Arabic PADT partitions and for [Arabic PUD r2.17](https://github.com/UniversalDependencies/UD_Arabic-PUD/tree/2865170299b7bc25ae742fd5a0c62ca62022170c). The [PUD treebank](https://universaldependencies.org/treebanks/ar_pud/index.html) contains 1,000 translated test sentences. PUD is reserved for evaluation. Its [license](https://github.com/UniversalDependencies/UD_Arabic-PUD/blob/2865170299b7bc25ae742fd5a0c62ca62022170c/LICENSE.txt) and attribution remain with the local copy. Do not use any of these annotated test sets for fitting. There is no aligned Vform on the PUD targets. Do not treat missing spelling labels as correct empty endings.
+
+```sh
+python -B scripts/measure_padt.py "$PUD/ar_pud-ud-test.conllu" --split pud-test \
+  --editor "$RUN/measure_corpus" --font "$FONT" --sentence "$SENTENCE" --syntax "$SYNTAX"
+```
+
+The state report includes every eligible occurrence. Macro F1 is the arithmetic mean of class F1 over labels with reference support. For each class, F1 is twice the correct predictions divided by reference occurrences plus predictions. A conflict or missing analysis remains in the reference denominator.
+
+The [attachment comparison](../../../scripts/syntax_metrics.py) covers a defined subset of nominal occurrences. It requires unsegmented words and an identifiable surface head. It separately reports the number excluded from that subset.
+
+- For postverbal nominative subjects, require explicit active or passive voice. Count an accusative direct or indirect object under the object family.
+- For a genitive noun immediately preceded by an independently written governing preposition, follow the UD `case` child back to the preposition. Blindly using the noun's dependency parent would give the wrong Arabic governor.
+- For a genitive complement require an adjacent head annotated in construct. Adjectives and overtly coordinated nominals require a matching case on the reference head.
+- A joint hit requires the right role family, exact UTF-16 head offset and right case for the **same** occurrence. A conflict gets no credit. Report unflagged results separately without dropping proposals marked for review from the main counts.
+
+The comparison has a narrower scope than Arabic iʿrāb. It measures a specific mapping and cannot certify valency, implicit governors, all verbal constructions, sign choice or the quality of a bilingual explanation. Neither corpus supplies sealed independent editorial approval.

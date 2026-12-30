@@ -1,4 +1,4 @@
-"""Independent development diagnostics on a local Arabic PADT CoNLL-U split.
+"""Development diagnostics on a local Arabic PADT or PUD CoNLL-U split.
 
 Import no PADT annotations into the product. Reassemble the surface including
 multiword tokens for context, and score only intact one-word annotations.
@@ -13,6 +13,7 @@ import re
 import subprocess
 
 from probe_options import model_arguments, probe_arguments
+from syntax_metrics import metrics, relation_report
 
 ROOT = Path(__file__).resolve().parents[1]
 ARABIC = re.compile("[ء-غف-ي]+")
@@ -20,6 +21,7 @@ MARK = re.compile("[ً-ْٰ]")
 NOMINAL = {"Nom": "مرفوع", "Acc": "منصوب", "Gen": "مجرور"}
 MOOD = {"Ind": "مرفوع", "Sub": "منصوب", "Jus": "مجزوم"}
 SPLITS = {
+    "pud-test": "befc6dd18b5b8803644ae8208e2e5f52c0957a36437627c05110914ec42281a3",
     "dev": "0d95ee511cf2f26a64e229e86e5e9b37851555ebc8b53c5ebb261f2dfbc185e7",
     "test": "793c87bf173d491af2092ef7f87b04a2cf6c596490e7347a2065058a053a6389",
 }
@@ -117,10 +119,12 @@ def score(lines, output):
                 if not item["uncertain"]:
                     bucket["unflagged"] += 1
                     bucket["unflagged_correct"] += state == prediction
-            confusion[axis][state + " → " + prediction] += 1
+            confusion[axis][state, prediction] += 1
     if set(counters) != {"case", "mood"}:
         raise ValueError("Missing case or mood examples")
-    return dict(counts=counters, confusion=confusion)
+    return dict(counts=counters, metrics={key: metrics(value) for key, value in confusion.items()},
+                confusion={key: {f"{a} → {b}": n for (a, b), n in sorted(value.items())}
+                           for key, value in confusion.items()})
 
 
 def main():
@@ -134,7 +138,7 @@ def main():
     raw = args.data.read_bytes()
     digest = sha256(raw).hexdigest()
     if digest != SPLITS[args.split]:
-        raise ValueError("Expected the unchanged UD Arabic PADT r2.17 split")
+        raise ValueError("Expected the unchanged UD Arabic r2.17 split")
     coverage = Counter()
     rows = list(sentences(raw.decode("utf-8-sig"), coverage))
     model = ROOT / "ios/Resources/ArabicScorer.bin"
@@ -142,7 +146,11 @@ def main():
     result = subprocess.run([args.editor, args.font, model, *params, "--morphology"],
                             input="".join(text+"\n" for text, _ in rows), text=True,
                             stdout=subprocess.PIPE, check=True)
-    report = score(rows, map(json.loads, result.stdout.splitlines()))
+    lines = list(map(json.loads, result.stdout.splitlines()))
+    report = score(rows, lines)
+    report["relations"] = relation_report(raw.decode("utf-8-sig"), rows, lines)
+    if report["relations"]["coverage"]["simple_nominals_with_case"] != report["counts"]["case"]["total"]:
+        raise ValueError("Nominal coverage differs between the two diagnostic passes")
     report.update(coverage=coverage, corpus_sha256=digest, split=args.split,
                   editor_sha256=sha256(args.editor.read_bytes()).hexdigest(),
                   font_sha256=sha256(args.font.read_bytes()).hexdigest(),

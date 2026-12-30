@@ -73,7 +73,7 @@ def main():
         controls(ROOT / "scripts", "test_context_endings.py", 7)
         controls(ROOT / "scripts", "test_scorer.py", 9)
         controls(ROOT / "scripts", "test_measure_news.py", 2)
-        controls(ROOT / "scripts", "test_padt.py", 3)
+        controls(ROOT / "scripts", "test_padt.py", 6)
         controls(ROOT / "scripts", "test_structure.py", 4)
         controls(ROOT / "scripts", "test_private_staging.py", 4)
         controls(ROOT / "scripts", "test_neural_compare.py", 10)
