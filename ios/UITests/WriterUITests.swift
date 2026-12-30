@@ -508,8 +508,9 @@ extension WriterUITests {
         let selected = app.staticTexts["examples.selected"]
         XCTAssertTrue(selected.waitForExistence(timeout: 15))
         XCTAssertEqual(selected.label, "الْكُبْرَى")
-        let warning = element("examples.roleWarning")
+        let warning = app.staticTexts["examples.roleWarning"]
         reveal(warning)
+        XCTAssertTrue(warning.label.contains(arabic ? "الوظيفة والحالة" : "role and case"))
         let title = app.staticTexts[arabic ? "توجيهان في مرجع آخر" : "Two readings in another source"]
         reveal(title)
         let reference = app.staticTexts["https://shamela.ws/book/86/1372"]

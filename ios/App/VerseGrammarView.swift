@@ -35,7 +35,7 @@ struct VerseGrammarCard: View {
                     let part = entry.parts[index]
                     Text(verbatim: caption(part.part)).font(.subheadline.bold())
                     heading(part)
-                    fields(part, detailed: true)
+                    fields(part)
                 }
             }
             if let note = comparison, let alternative = note.alternative {
@@ -104,8 +104,13 @@ struct VerseGrammarCard: View {
         field("verse.clause", part.phrase)
         field("verse.function", part.function)
         if part.needsRoleReview {
-            Label("examples.roleReview", systemImage: "exclamationmark.triangle").font(.footnote)
-                .accessibilityIdentifier("examples.roleWarning")
+            HStack(alignment: .firstTextBaseline) {
+                Image(systemName: "exclamationmark.triangle").accessibilityHidden(true)
+                Text("examples.roleReview")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("examples.roleWarning")
+            }
+            .font(.footnote)
         }
         if part.needsMarkerReview {
             Label("verse.review", systemImage: "exclamationmark.triangle").font(.footnote)
