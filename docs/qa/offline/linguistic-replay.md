@@ -195,3 +195,17 @@ The new cases are synthetic development probes. Compare each complete clause wit
 | سرت والنهرَ and سار الرجل والضيفُ | The first word after wāw can be an accompaniment, a shared participant or a topic with its own predicate. Check the difference between the position of a clause and the case of a noun within it. | [10:71 and its competing analyses](https://shamela.ws/book/22916/2470), [4:43](https://shamela.ws/book/2163/785) |
 
 Apply these rules only to complete short spans with known forms. Both the governed noun and its governor must fit. A different voice, an incompatible mark, a missing letter, an unsupported continuation or a mismatched suffix invalidates the proposed combination. The general reader may still propose an uncertain reading. Classical, modern and educational coverage requires independent measurement.
+
+### A genitive competing with a default nominal parse
+
+A short bare phrase can initially receive the generic topic and predicate analysis. In the development audit most nominal conflicts were in one of those two roles. A lexical reading that ends in kasra does not determine its syntactic role. Require a nominal head, a compatible genitive reading, and strong support for an adjacent construct or a modifier with a genitive head. The [syntax guard](../../../ios/Shared/ArabicSyntax.swift) checks the predicted class and case at 0.85 or above, the link at 0.65 and its target at 0.60. These are selection thresholds for a proposal. They are not calibrated linguistic probabilities. Never use this exception on vocalized input, a linked reading or a non-final carrier.
+
+The development decision required a gain of at least 0.75 percentage point in nominal case accuracy, at least 90% agreement on newly offered cases, no new unflagged errors, no loss in the joint role metric or mood, and unchanged visible predictions. The comparison first ran on the development partition. After the candidate and control binaries were frozen, the same test ran on the two evaluation partitions. The role and case figures refer to the annotated subset supported by the [treebank evaluator](../../../scripts/measure_padt.py).
+
+| Partition | New case proposals | Correct additional cases | Joint case, role and head before | Joint after | Changed sentence strings |
+|---|---:|---:|---:|---:|---:|
+| Arabic PADT development | 84 | 81 | 4,306/5,869 | 4,366/5,869 | 0/909 |
+| Arabic PADT test | 47 | 47 | 4,623/6,008 | 4,652/6,008 | 0/680 |
+| Arabic PUD test | 46 | 44 | 1,999/3,548 | 2,019/3,548 | 0/1,000 |
+
+Each new reading carries a review flag. No previously correct case was lost. The two wrong additional PUD proposals and three wrong development proposals remain errors. The comparison measures the change between two analyses using the same text reader. A treebank dependency is not by itself a classical grammatical explanation.

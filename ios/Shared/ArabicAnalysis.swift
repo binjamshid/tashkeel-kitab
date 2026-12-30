@@ -520,7 +520,9 @@ extension TashkeelEngine {
                         && decision.reading.dropLast() == inferred.dropLast()
                     let automatic = linkMin ? decision.reading : inferred
                     let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : automatic)
-                    if let hints, allowSentence, locked == nil, override == nil, !allLabeled || bounded.count > 6 {
+                    if let hints, allowSentence, locked == nil, override == nil,
+                       !allLabeled || bounded.count > 6 ||
+                        ArabicSyntax.genitiveEvidence(decision, reading: chosen, index: i, words: bounded, hints: hints) {
                         decision = ArabicSyntax.refine(decision, reading: chosen, index: i, words: bounded,
                                                        hints: hints, preceding: words)
                     }

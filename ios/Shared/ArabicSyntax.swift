@@ -274,6 +274,34 @@ extension ArabicSyntax {
         }
     }
 
+    /// A short fragment may have received a default topic or predicate
+    /// label before the sentence reader supplied a conflicting vowel. Only
+    /// reconsider a bare, ordinary nominative when the proposed kasra, a
+    /// genitive tag and a plausible earlier nominal head independently agree.
+    /// The original nominative stays available. A selected or typed reading,
+    /// a clitic, a letter sign or a linked analysis cannot be displaced.
+    static func genitiveEvidence(_ prior: ArabicGrammar.Decision, reading: String,
+                                 index: Int, words: [String], hints: [Hint?]) -> Bool {
+        guard words.indices.contains(index), words.count == hints.count, index > 0,
+              !prior.linkedReading, prior.role == "مبتدأ" || prior.role == "خبر",
+              prior.state == "مرفوع", prior.carrier == words[index].count - 1,
+              let last = reading.last?.unicodeScalars.first(where: ArabicMarks.short), last == "ِ" || last == "ٍ",
+              let first = prior.reading.last?.unicodeScalars.first(where: ArabicMarks.short),
+              first == "ُ" || first == "ٌ",
+              let hint = hints[index], hint.part.nominal, hint.state == .genitive,
+              hint.classScore >= 0.85, hint.stateScore >= 0.85, hint.linkScore >= 0.65, hint.headScore >= 0.60,
+              let h = hint.head, h >= 0, h < index, let head = hints[h], head.part.nominal,
+              !words.contains(where: { $0.unicodeScalars.contains(where: EngineGlyph.isMark) }),
+              !words[index].hasSuffix("ي"), !words[index].hasSuffix("ى"), !words[index].hasSuffix("ا"),
+              !ArabicGrammar.hasBoundPronoun(words[index]) || words[index].hasPrefix("ال")
+        else { return false }
+        switch hint.link {
+        case .dependent: return h == index-1
+        case .adjective: return head.state == .genitive
+        default: return false
+        }
+    }
+
     /// Expose a tentative case even when the attachment remains unresolved.
     /// Never turn a predicted dependency into a governor without the local
     /// preposition, verb, or construct head needed for that interpretation.
@@ -333,7 +361,8 @@ extension ArabicSyntax {
         let generic = old.role == "مبتدأ" || old.role == "خبر"
         if old.hasResolvedRole && !old.uncertain && old.reading == reading &&
             !(generic && words.count > 5 && hint.linkScore >= 0.85 && hint.headScore >= 0.75) { return old }
-        if old.state != state.0 && !old.uncertain && words.count <= 5 { return old }
+        if old.state != state.0 && !old.uncertain && words.count <= 5 &&
+            !genitiveEvidence(old, reading: reading, index: i, words: words, hints: hints) { return old }
         if old.hasResolvedRole && old.state != state.0 && raw.last?.contains(where: ArabicMarks.short) == true {
             return old
         }

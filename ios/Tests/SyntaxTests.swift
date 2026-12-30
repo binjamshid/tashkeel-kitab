@@ -282,4 +282,74 @@ final class SyntaxTests: XCTestCase {
             XCTAssertNotEqual(mismatch.sign, "حذف النون")
         }
     }
+
+    private func defaultNominative(_ bare: String, _ reading: String) throws -> ArabicGrammar.Decision {
+        var d = try XCTUnwrap(ArabicGrammar.analyze([bare], baseline: [reading]).first)
+        d.reading = reading
+        d.role = "خبر"
+        d.roleEN = "Predicate"
+        d.state = "مرفوع"
+        d.stateEN = "Nominative"
+        d.sign = "الضمة الظاهرة"
+        d.signEN = "Visible damma"
+        d.carrier = bare.count - 1
+        d.uncertain = false
+        d.linkedReading = false
+        return d
+    }
+
+    func testShortGenitiveNeedsConvergentSyntaxAndACompatiblePrintedSign() throws {
+        let input = ["كتاب", "الطالب"]
+        let prior = try defaultNominative(input[1], "الطَّالِبُ")
+        let owner = predicted(.noun, .nominative)
+        let complement = predicted(.noun, .genitive, link: .dependent, head: 0)
+        let d = ArabicSyntax.refine(prior, reading: "الطَّالِبِ", index: 1, words: input, hints: [owner, complement])
+        XCTAssertEqual(d.role, "مضاف إليه")
+        XCTAssertEqual(d.state, "مجرور")
+        XCTAssertEqual(d.governor, 0)
+        XCTAssertEqual(d.sign, "الكسرة الظاهرة")
+        XCTAssertEqual(d.carrier, 5)
+        XCTAssertEqual(d.reading, "الطَّالِبِ")
+        XCTAssertTrue(d.uncertain)
+        XCTAssertTrue(d.alternatives.contains(prior.reading))
+        let adjective = try defaultNominative("الجديد", "الْجَدِيدُ")
+        let modifier = ArabicSyntax.refine(adjective, reading: "الْجَدِيدِ", index: 2,
+            words: ["في", "الكتاب", "الجديد"],
+            hints: [nil, predicted(.noun, .genitive), predicted(.adjective, .genitive, link: .adjective, head: 1)])
+        XCTAssertEqual(modifier.role, "نعت")
+        XCTAssertEqual(modifier.state, "مجرور")
+        XCTAssertEqual(modifier.governor, 1)
+        XCTAssertTrue(modifier.uncertain)
+    }
+
+    func testShortGenitiveDoesNotOverrideOtherAnalysesOrSuppliedMarks() throws {
+        let input = ["كتاب", "الطالب"]
+        let old = try defaultNominative(input[1], "الطَّالِبُ")
+        let head = predicted(.noun, .nominative)
+        let hint = predicted(.noun, .genitive, link: .dependent, head: 0)
+        func protect(_ prior: ArabicGrammar.Decision, _ words: [String], _ reading: String,
+                     _ before: ArabicSyntax.Hint?, _ h: ArabicSyntax.Hint) {
+            let r = ArabicSyntax.refine(prior, reading: reading, index: 1, words: words, hints: [before,h])
+            XCTAssertEqual(r.role, prior.role, reading)
+            XCTAssertEqual(r.state, prior.state, reading)
+            XCTAssertEqual(r.reading, prior.reading, reading)
+        }
+        protect(old, input, "الطَّالِبَ", head, hint)
+        protect(old, ["كِتاب", "الطالب"], "الطَّالِبِ", head, hint)
+        protect(old, ["كتاب", "الطالبُ"], "الطَّالِبِ", head, hint)
+        protect(old, input, "الطَّالِبِ", nil, hint)
+        protect(old, input, "الطَّالِبِ", predicted(.perfect, .other), hint)
+        for h in [predicted(.noun, .genitive, link: .dependent, head: 0, score: 0.78),
+                  predicted(.noun, .genitive, link: .dependent, head: 1),
+                  predicted(.noun, .genitive, link: .adjective, head: 0),
+                  predicted(.noun, .genitive, link: .object, head: 0)] {
+            protect(old, input, "الطَّالِبِ", head, h)
+        }
+        var bound = old
+        bound.linkedReading = true
+        protect(bound, input, "الطَّالِبِ", head, hint)
+        var subject = old
+        subject.role = "فاعل"
+        protect(subject, input, "الطَّالِبِ", head, hint)
+    }
 }

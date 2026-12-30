@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Propose a genitive analysis for a bare short noun phrase when the printed ending, case and an earlier nominal head agree. Keep the original nominative available and flag the suggestion for review.
+
 - Load the verified optional sentence and syntax models in the writing screen and release them together. Show the local fallback if verification fails. Keep the connecting fatha of مِنَ when the suggested isolated form has sukūn.
 - Stop and restart a preview without changing the original. Delay restoration of long text until the editor has a viewport and preserve its selection.
 
