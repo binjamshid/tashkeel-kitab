@@ -1,0 +1,1352 @@
+import Foundation
+
+/// A clause-local analysis. All offsets count base letters in the original word,
+/// including proclitics. No normalization or spelling repair is applied to output.
+struct ArabicGrammar {
+    struct Decision: Sendable {
+        var reading: String
+        var role: String
+        var roleEN: String
+        var state: String
+        var stateEN: String
+        var sign: String
+        var signEN: String
+        var reason: String
+        var reasonEN: String
+        var governor: Int?
+        var carrier: Int?
+        var root: String?
+        var pattern: String?
+        var pos: String
+        var posEN: String
+        var alternatives: [String]
+        var uncertain: Bool
+    }
+
+    static func analyze(_ words: [String], baseline: [String]) -> [Decision] {
+        let tokens = words.enumerated().map { i, word in
+            Token(word, baseline: baseline.indices.contains(i) ? baseline[i] : "")
+        }
+        var parser = Parser(tokens: tokens)
+        return parser.run()
+    }
+}
+
+private typealias Mark = Unicode.Scalar
+private let fatha: Mark = "\u{064E}"
+private let damma: Mark = "\u{064F}"
+private let kasra: Mark = "\u{0650}"
+private let fathatan: Mark = "\u{064B}"
+private let dammatan: Mark = "\u{064C}"
+private let kasratan: Mark = "\u{064D}"
+private let sukun: Mark = "\u{0652}"
+private let shadda: Mark = "\u{0651}"
+private let vowels: Set<Mark> = [fatha, damma, kasra, fathatan, dammatan, kasratan, sukun]
+private let letters = Set("ابتثجحخدذرزسشصضطظعغفقكلمنهوىيءآأؤإئة".unicodeScalars)
+
+private struct Spelling {
+    var bare = ""
+    var marks = [[Mark]]()
+    var valid = true
+
+    init(_ text: String) {
+        for scalar in text.unicodeScalars {
+            if letters.contains(scalar) {
+                bare.unicodeScalars.append(scalar)
+                marks.append([])
+            } else if !marks.isEmpty && (vowels.contains(scalar) || scalar == shadda || scalar.value == 0x0670) {
+                marks[marks.count - 1].append(scalar)
+            } else {
+                valid = false
+            }
+        }
+        valid = valid && !marks.isEmpty
+    }
+
+    func vowel(_ i: Int) -> Mark? {
+        marks.indices.contains(i) ? marks[i].first(where: vowels.contains) : nil
+    }
+
+    func matches(_ form: Spelling, at start: Int, ignoringLast: Bool = false, solar: Bool = false) -> Bool {
+        guard start >= 0, start + form.marks.count <= marks.count else { return false }
+        for j in form.marks.indices {
+            if ignoringLast && j == form.marks.count - 1 { break }
+            if let actual = vowel(start + j), actual != form.vowel(j) { return false }
+            if marks[start + j].contains(shadda) && !form.marks[j].contains(shadda) && !(solar && j == 0) { return false }
+        }
+        return true
+    }
+}
+
+/// Baseline marks are soft. A lexical template supersedes them, and supplied
+/// scalars always win, including a supplied shadda independent of the vowel.
+private struct Surface {
+    let source: Spelling
+    var marks: [[Mark]]
+    var conflict: Bool
+
+    init(_ source: Spelling, _ baseline: Spelling) {
+        self.source = source
+        marks = baseline.valid && source.bare == baseline.bare ? baseline.marks : source.marks
+        conflict = source.marks.contains { $0.filter(vowels.contains).count > 1 || Set($0).count != $0.count }
+    }
+
+    mutating func apply(_ form: String, at start: Int, inflected: Bool = false, solar: Bool = false) {
+        let template = Spelling(form)
+        guard template.valid, start >= 0, start + template.marks.count <= marks.count,
+            source.bare.dropFirst(start).prefix(template.marks.count) == template.bare
+        else { return }
+        if !source.matches(template, at: start, ignoringLast: inflected, solar: solar) { conflict = true }
+        for j in template.marks.indices { marks[start + j] = template.marks[j] }
+    }
+
+    mutating func set(_ i: Int, _ vowel: Mark?) {
+        guard marks.indices.contains(i) else { return }
+        if let supplied = source.vowel(i), supplied != vowel { conflict = true }
+        marks[i].removeAll(where: vowels.contains)
+        if let vowel { marks[i].append(vowel) }
+    }
+
+    mutating func double(_ i: Int) {
+        if marks.indices.contains(i) && !marks[i].contains(shadda) { marks[i].insert(shadda, at: 0) }
+    }
+
+    var reading: String {
+        var result = ""
+        for (i, letter) in source.bare.unicodeScalars.enumerated() {
+            result.unicodeScalars.append(letter)
+            var cluster = source.marks[i]
+            for mark in marks[i] where !cluster.contains(mark) {
+                if vowels.contains(mark) && cluster.contains(where: vowels.contains) { continue }
+                cluster.append(mark)
+            }
+            result.unicodeScalars.append(contentsOf: cluster)
+        }
+        return result
+    }
+}
+
+private typealias Label = (ar: String, en: String)
+private let unknown: Label = ("غير محسوم", "Unresolved")
+private let fixed: Label = ("مبني", "Indeclinable")
+private let noSign: Label = ("لا علامة إعراب", "No inflectional sign")
+private let noRole: Label = ("لا محل له من الإعراب", "No syntactic case")
+private let nounPOS: Label = ("اسم", "Noun")
+private let particlePOS: Label = ("حرف", "Particle")
+private let review: Label = (
+    "تحتمل الكلمة أكثر من قراءة أو تحتاج إلى سياق أوضح.",
+    "Multiple readings are possible or more context is needed."
+)
+
+private extension ArabicGrammar.Decision {
+    init(
+        _ surface: Surface, _ pos: Label, _ role: Label, _ state: Label, _ sign: Label,
+        _ reason: Label, governor: Int? = nil, carrier: Int? = nil, uncertain: Bool = false
+    ) {
+        self.init(
+            reading: surface.reading, role: role.ar, roleEN: role.en, state: state.ar, stateEN: state.en,
+            sign: sign.ar, signEN: sign.en, reason: reason.ar, reasonEN: reason.en,
+            governor: governor, carrier: carrier, root: nil, pattern: nil, pos: pos.ar, posEN: pos.en,
+            alternatives: [], uncertain: uncertain || surface.conflict)
+        if surface.conflict {
+            self.state = unknown.ar
+            self.stateEN = unknown.en
+            self.sign = unknown.ar
+            self.signEN = unknown.en
+            self.reason = "حُفظ الضبط المكتوب لتعارضه مع القراءة المقترحة. راجع التحليل."
+            self.reasonEN = "The supplied marks conflict with this analysis and have been preserved. Review the reading."
+        }
+    }
+}
+
+private func words(_ list: String) -> Set<String> {
+    Set(list.split(whereSeparator: \.isWhitespace).map(String.init))
+}
+
+private func forms(_ list: String) -> [String: String] {
+    var result = [String: String]()
+    for item in list.split(whereSeparator: \.isWhitespace) {
+        let form = String(item)
+        result[Spelling(form).bare] = form
+    }
+    return result
+}
+
+private let prepositions = forms("فِي عَلَى إِلَى عَنْ مِنْ حَتَّى مُنْذُ مُذْ رُبَّ")
+private let accusatives = forms("إِنَّ أَنَّ كَأَنَّ لَكِنَّ لَيْتَ لَعَلَّ")
+private let copulas = forms("كَانَ كَانَتْ صَارَ صَارَتْ أَصْبَحَ أَصْبَحَتْ أَضْحَى أَمْسَى بَاتَ ظَلَّ لَيْسَ لَيْسَتْ زَالَ")
+private let conjunctions = forms("ثُمَّ أَوْ بَلْ وَ فَ أَمْ")
+private let subjunctives = forms("لَنْ أَنْ كَيْ إِذَنْ لِكَيْ")
+private let jussives = forms("لَمْ لَمَّا")
+private let demonstratives = forms("هَذَا هَذِهِ ذَلِكَ تِلْكَ هَؤُلَاءِ أُولَئِكَ")
+private let pronouns = forms("أَنَا نَحْنُ أَنْتَ أَنْتُمْ أَنْتُمَا أَنْتُنَّ هُوَ هِيَ هُمَا هُمْ هُنَّ")
+private let relatives = forms("الَّذِي الَّتِي الَّذِينَ اللَّاتِي اللَّائِي")
+private let questions = forms("هَلْ أَيْنَ مَتَى كَيْفَ مَاذَا لِمَاذَا كَمْ")
+private let particles = forms("يَا إِلَّا لَا مَا قَدْ سَوْفَ إِذَا لَوْ إِنَّمَا إِذْ")
+private let suffixes = ["هما", "كما", "هم", "هن", "كم", "كن", "نا", "ها", "ه", "ك", "ي"]
+private let diptotes = words(
+    "أحمد عمر عثمان إبراهيم إسماعيل يوسف يعقوب زينب فاطمة مريم سعاد عائشة مكة دمشق بغداد مصر أفضل أكبر أصغر أحسن أحمر أخضر أزرق أصفر عطشان"
+)
+private let properNames = diptotes.union(
+    words("محمد علي خالد سعيد زيد عمرو بكر حسن محمود سعد هند مروان مصطفى موسى عيسى ليلى سلمى"))
+private let fiveNouns = words("أبو أبا أبي أخو أخا أخي حمو حما حمي فو فا في ذو ذا ذي")
+private let brokenAT = words("أبيات أصوات أوقات أموات نبات ثبات سبات فرات ميقات")
+private let sun = Set("تثدذرزسشصضطظلن")
+private let nominalForms = forms(
+    """
+    أَبُو أَبَا أَبِي أَخُو أَخَا أَخِي حَمُو حَمَا حَمِي ذُو ذَا ذِي فُو فَا
+    خَطّ نَصّ رَبّ عَمّ أُسْرَة أَوْلَاد أَصْدِقَاء أَشْجَار أَنْهَار نَهْر حَقِيبَة بُسْتَان بِنَاء
+    كَاتِب طَالِب طَالِبَة دَرْس كِتَاب مُعَلِّم مُعَلِّمَة مُهَنْدِس مُهَنْدِسَة مُسْلِم عَامِل مُوَظَّف
+    طُلَّاب تَلَامِيذ رِجَال أَطْفَال كُتُب بُيُوت أَبْوَاب مَدْرَسَة مَكْتَبَة بَيْت بَاب فَصْل صَفّ
+    عِلْم قَلَم وَلَد رَجُل طِفْل بِنْت فَتَى قَاضِي دَاعِي مُصْطَفَى مَدِينَة شَمْس قَمَر نُور
+    مُدِير صَدِيق أُسْتَاذ أُخْت أُمّ أَب أَخ اِبْن رَسُول طَبِيب شَيْخ ضَيْف صَاحِب قَلْب
+    مَسْجِد مَسَاجِد مَدَارِس مَصَابِيح مَفَاتِيح قِصَّة رِسَالَة سَيَّارَة مَاء خَبَر حَقّ
+    أَحْمَد مُحَمَّد عَلِيّ خَالِد عُمَر زَيْد هِنْد زَيْنَب فَاطِمَة يُوسُف إِبْرَاهِيم عُثْمَان
+    عَشَر أَحَد نَفْس مَال ذَهَب يَوْم سَاعَة صَبَاح مَسَاء خَيْر شَرّ
+    قَاض دَاع سَاع وَاد حَال ضَوْء وَجْه عِنْد فَوْق تَحْت بَيْن قَبْل بَعْد أَمَام خَلْف مَعَ غَيْر كُلّ بَعْض بِلَاد حَدِيقَة
+    """)
+private let adjectives = forms(
+    """
+    مُجْتَهِد حَاضِر غَائِب مَاهِر نَشِيط نَاجِح جَدِيد قَدِيم جَمِيل صَغِير كَبِير مَفْتُوح
+    مُفِيد طَوِيل قَصِير كَرِيم سَعِيد مَسْرُور مُبْتَسِم ضَاحِك رَاكِض مُسْرِع وَاقِف جَالِس
+    صَالِح قَائِم ذَكِيّ قَوِيّ عَالِم فَاضِل حَسَن شَدِيد حَسَنَة أَمِين مُخْلِص مُتَفَوِّق
+    وَاسِع مُشْرِق صَعْب سَهْل وَاضِح مَرِيض مَحْبُوب سَرِيع بَعِيد قَرِيب مَوْجُود مُثْمِر
+    """)
+private let analyses: [String: (String, String)] = [
+    "كتاب": ("كتب", "فِعَال"), "كتب": ("كتب", "فُعُل"), "درس": ("درس", "فَعْل"),
+    "كاتب": ("كتب", "فَاعِل"), "طالب": ("طلب", "فَاعِل"), "طلاب": ("طلب", "فُعَّال"), "مجتهد": ("جهد", "مُفْتَعِل"),
+    "علم": ("علم", "فِعْل"), "معلم": ("علم", "مُفَعِّل"), "مهندس": ("هندس", "مُفَعْلِل"),
+    "مسجد": ("سجد", "مَفْعِل"), "مساجد": ("سجد", "مَفَاعِل"), "مدرسة": ("درس", "مَفْعَلَة"),
+    "رجل": ("رجل", "فَعُل"), "بيت": ("بيت", "فَعْل"),
+]
+
+// Verb entries describe the finite stem, not a sentence. Productive inflection
+// is limited to regular stems. Hollow, defective and hamzated alternants are
+// registered separately so that the writer never inserts or drops a letter.
+private enum Tense { case past, present, command }
+private enum Ending { case regular, five, shortened, weak, deleted }
+private struct Verb {
+    let form: String
+    let tense: Tense
+    let objects: Int
+    let subject: Bool
+    let passive: String?
+    let ending: Ending
+    let root: String?
+    let pattern: String?
+
+    init(
+        _ form: String, _ tense: Tense, _ objects: Int, subject: Bool = false,
+        passive: String? = nil, ending: Ending = .regular, root: String? = nil, pattern: String? = nil
+    ) {
+        self.form = form
+        self.tense = tense
+        self.objects = objects
+        self.subject = subject
+        self.passive = passive
+        self.ending = ending
+        self.root = root
+        self.pattern = pattern
+    }
+
+    func voice(_ token: Token) -> (form: String, passive: Bool, uncertain: Bool) {
+        guard let passive else { return (form, false, false) }
+        if passive == form { return (form, true, false) }
+        let past = tense == .past
+        let activeForm = Spelling(form)
+        let passiveForm = Spelling(passive)
+        let activeOK = token.source.matches(activeForm, at: token.start, ignoringLast: !past)
+        let passiveOK = token.source.matches(passiveForm, at: token.start, ignoringLast: !past)
+        if activeOK != passiveOK { return passiveOK ? (passive, true, false) : (form, false, false) }
+        let modelPassive =
+            token.base.bare == token.source.bare
+            && token.base.matches(passiveForm, at: token.start, ignoringLast: !past)
+            && !token.base.matches(activeForm, at: token.start, ignoringLast: !past)
+        if activeOK && modelPassive { return (passive, true, true) }
+        return (form, false, !activeOK)
+    }
+}
+
+private let verbs: [String: Verb] = {
+    var result = [String: Verb]()
+    func add(_ verb: Verb) { result[Spelling(verb.form).bare] = verb }
+    func register(
+        _ list: String, _ tense: Tense, _ objects: Int, _ subject: Bool = false,
+        _ ending: Ending = .regular
+    ) {
+        for form in list.split(whereSeparator: \.isWhitespace) {
+            add(Verb(String(form), tense, objects, subject: subject, ending: ending))
+        }
+    }
+    // The middle consonant's imperfect vowel is lexical.
+    for (list, vowel, objects) in [
+        ("كتب طلب رسم شكر نصر قتل ذكر ترك نشر حضر", "ُ", 1),
+        ("ضرب حمل عرف حفظ غسل سرق", "ِ", 1),
+        ("فتح شرح جمع صنع زرع سمع فهم علم شرب قرأ درس أكل أخذ كسر منع رفع دفع قطع سأل بحث", "َ", 1),
+        ("نجح ذهب رجع", "َ", 0), ("جلس نزل", "ِ", 0), ("خرج دخل سجد", "ُ", 0),
+    ] {
+        for key in words(list) {
+            let radicals = Array(key).map(String.init)
+            let a = radicals[0]
+            let b = radicals[1]
+            let c = radicals[2]
+            let second = words("سمع فهم علم شرب حفظ").contains(key) ? "ِ" : "َ"
+            let past = a + "َ" + b + second + c
+            let passive: String? = objects == 0 ? nil : "\(a)ُ\(b)ِ\(c)َ"
+            add(Verb(past + "َ", .past, objects, passive: passive, root: key, pattern: "فَع" + second + "لَ"))
+            for suffix in ["ْتُ", "ْنَا", "ُوا", "ْتُمْ", "ْنَ", "َا"] where suffix != "ُوا" || key != "قرأ" {
+                add(Verb(past + suffix, .past, objects, subject: true, root: key))
+            }
+            let middle: String
+            switch key {
+            case "كتب", "طلب", "رسم", "شكر", "نصر", "درس", "أكل", "أخذ": middle = "ُ"
+            case "حفظ": middle = "َ"
+            case "كسر": middle = "ِ"
+            default: middle = vowel
+            }
+            for prefix in ["ي", "ت", "ن", "أ"] where prefix != "أ" || a != "أ" {
+                let stem = "\(prefix)َ\(a)ْ\(b)\(middle)\(c)"
+                let pp: String? = objects == 0 ? nil : "\(prefix)ُ\(a)ْ\(b)َ\(c)"
+                add(
+                    Verb(
+                        stem + "ُ", .present, objects, subject: prefix == "أ" || prefix == "ن",
+                        passive: pp.map { $0 + "ُ" }, root: key, pattern: "يَفْع" + middle + "لُ"))
+                if prefix == "ي" || prefix == "ت" {
+                    for (suffix, type) in [
+                        ("ُونَ", Ending.five), ("َانِ", .five), ("ِينَ", .five),
+                        ("ُوا", .shortened), ("َا", .shortened), ("ِي", .shortened),
+                    ] {
+                        if prefix == "ي" && suffix.hasPrefix("ِ") { continue }
+                        if key == "قرأ" && suffix.hasPrefix("ُ") { continue }
+                        add(
+                            Verb(
+                                stem + suffix, .present, objects, subject: true,
+                                passive: pp.map { $0 + suffix }, ending: type, root: key))
+                    }
+                }
+            }
+        }
+    }
+    register(
+        "جَاءَ جَاءَتْ حَضَرَ حَضَرَتْ قَامَ قَامَتْ عَادَ وَصَلَ وَصَلَتْ سَافَرَ مَرَّ نَامَ وَقَفَ فَازَ مَاتَ ظَهَرَ غَابَ سَقَطَ سَارَ زَادَ ازْدَادَ امْتَلَأَ انْطَلَقَ اجْتَهَدَ", .past, 0)
+    register("مَرَرْتُ ذَهَبْتُ جِئْتُ سَافَرْتُ سِرْتُ وَقَفْتُ جَلَسْتُ", .past, 0, true)
+    register("رَأَيْتُ رَأَيْنَا شَاهَدْتُ أَحْبَبْتُ اشْتَرَيْتُ زُرْتُ قَابَلْتُ وَجَدْتُ بَعْتُ قَرَؤُوا", .past, 1, true)
+    register("رَأَى شَاهَدَ قَابَلَ زَارَ بَاعَ قَالَ أَحَبَّ أَخْبَرَ", .past, 1)
+    register("ظَنَّ أَعْطَى مَنَحَ حَسِبَ جَعَلَ كَسَا", .past, 2)
+    register("ظَنَنْتُ أَعْطَيْتُ مَنَحْتُ حَسِبْتُ جَعَلْتُ عَلَّمْتُ", .past, 2, true)
+    register("يَجِيءُ يَقُومُ يَعُودُ يَحْضُرُ يُسَافِرُ يَجْتَهِدُ تَجْتَهِدُ", .present, 0)
+    register("يَرَى يَدْعُو يَرْمِي يَبْنِي يَخْشَى يَقْضِي", .present, 1, false, .weak)
+    register("يَسْعَى يَمْشِي يَجْرِي يَأْتِي يَبْقَى", .present, 0, false, .weak)
+    register("يَدْعُ يَرْمِ يَبْنِ يَخْشَ يَقْضِ", .present, 1, false, .deleted)
+    register("يَسْعَ يَمْشِ يَجْرِ يَأْتِ يَبْقَ", .present, 0, false, .deleted)
+    register("اُكْتُبْ اِقْرَأْ اِفْتَحْ اِحْفَظْ اِفْهَمْ اُطْلُبْ خُذْ كُلْ", .command, 1, true)
+    register("اِذْهَبْ اِجْلِسْ اِجْتَهِدْ اُخْرُجْ", .command, 0, true)
+    register("اُكْتُبُوا اُكْتُبَا اُكْتُبِي", .command, 1, true, .shortened)
+    register("اُدْعُ اِرْمِ اِسْعَ", .command, 1, true, .deleted)
+    for (active, passive, root) in [
+        ("أَكْرَمَ", "أُكْرِمَ", "كرم"), ("أَرْسَلَ", "أُرْسِلَ", "رسل"),
+        ("أَغْلَقَ", "أُغْلِقَ", "غلق"),
+        ("اِسْتَخْرَجَ", "اُسْتُخْرِجَ", "خرج"),
+    ] {
+        add(Verb(active, .past, 1, passive: passive, root: root))
+    }
+    register("أَكْرَمْتُ أَرْسَلْتُ أَغْلَقْتُ", .past, 1, true)
+    add(Verb("قِيلَ", .past, 1, passive: "قِيلَ", root: "قول"))
+    return result
+}()
+
+private func knownNoun(_ key: String) -> Bool {
+    nominalForms[key] != nil || adjectives[key] != nil || properNames.contains(key) || fiveNouns.contains(key)
+}
+
+private func known(_ key: String) -> Bool {
+    knownNoun(key) || verbs[key] != nil || key.hasPrefix("ال") || prepositions[key] != nil
+        || accusatives[key] != nil || copulas[key] != nil || conjunctions[key] != nil
+        || subjunctives[key] != nil || jussives[key] != nil || particles[key] != nil
+        || demonstratives[key] != nil || pronouns[key] != nil || relatives[key] != nil || questions[key] != nil
+}
+
+private func hasHost(_ key: String) -> Bool {
+    if known(key) { return true }
+    return suffixes.contains { key.hasSuffix($0) && known(String(key.dropLast($0.count))) }
+}
+
+private enum NumberForm { case simple, dual, masculine, feminine, fiveNoun }
+private struct Token {
+    let raw: String
+    let source: Spelling
+    let base: Spelling
+    var conjunction = false
+    var attachedPrep = false
+    var article = false
+    var suffix = ""
+    var key: String
+    var stem: String
+    var number = NumberForm.simple
+    var support = false
+    var start = 0
+    var end: Int
+    var verb: Verb?
+    var adjective: Bool { adjectives[stem] != nil || adjectives[key] != nil }
+    var proper: Bool { properNames.contains(key) && !article }
+    var definite: Bool { article || !suffix.isEmpty || proper || demonstratives[key] != nil || pronouns[key] != nil }
+    var nominal: Bool {
+        article || attachedPrep || knownNoun(stem) || number != .simple || support || !suffix.isEmpty
+            || key.hasSuffix("ة") || key.hasSuffix("ى")
+    }
+    var manual: Mark? { source.vowel(end) }
+    var tanwin: Bool { manual == dammatan || manual == fathatan || manual == kasratan }
+    var canPossess: Bool {
+        !article && suffix.isEmpty && !proper && !support && !tanwin && !adjective
+            && (number == .simple || number == .feminine || number == .fiveNoun || !key.hasSuffix("ن"))
+    }
+
+    init(_ raw: String, baseline: String) {
+        self.raw = raw
+        source = Spelling(raw)
+        base = Spelling(baseline)
+        key = source.bare
+        stem = key
+        end = source.marks.count - 1
+        guard source.valid, end < 128 else { return }
+
+        let rest = String(key.dropFirst())
+        if (key.first == "و" || key.first == "ف") && !known(key)
+            && (hasHost(rest) || rest.hasPrefix("بال") || rest.hasPrefix("لل")
+                || (rest.first == "ب" && hasHost(String(rest.dropFirst()))))
+        {
+            key = rest
+            conjunction = true
+            start += 1
+        }
+        let host = String(key.dropFirst())
+        if !known(key) && (key.first == "ب" || key.first == "ك" || key.first == "ل")
+            && (host.hasPrefix("ال") || key.hasPrefix("لل") || hasHost(host) && verbs[host] == nil)
+        {
+            attachedPrep = true
+            start += 1
+            if key.hasPrefix("لل") {
+                key = String(host.dropFirst())
+                article = true
+                start += 1
+            } else {
+                key = host
+            }
+        }
+        if key.hasPrefix("ال"), key.count > 2, relatives[key] == nil, key != "الله" {
+            article = true
+            key = String(key.dropFirst(2))
+            start += 2
+        }
+        if !article && !known(key) {
+            for ending in suffixes where key.hasSuffix(ending) {
+                let candidate = String(key.dropLast(ending.count))
+                if knownNoun(candidate) || verbs[candidate] != nil || accusatives[candidate] != nil
+                    || prepositions[candidate] != nil || ["علي", "إلي", "لدي"].contains(candidate)
+                    || (candidate.count >= 3 && ["هما", "هم", "هن", "كما", "كم", "كن", "ها", "ه"].contains(ending)
+                        && (candidate.hasSuffix("ات") || candidate.hasSuffix("ت") || candidate.hasSuffix("ون")
+                            || knownNoun(String(candidate.dropLast()))))
+                {
+                    suffix = ending
+                    end -= ending.count
+                    key = candidate
+                    break
+                }
+            }
+        }
+        if !article && !attachedPrep {
+            verb = verbs[key]
+            // For an unlisted regular triliteral require *both* distinctive
+            // vowels. A single initial ḍamma is also common on nouns.
+            if verb == nil && !knownNoun(key) && key.count == 3 && source.vowel(start) == damma
+                && source.vowel(start + 1) == kasra && source.vowel(end) == fatha
+            {
+                let r = Array(key).map(String.init)
+                let form = r[0] + "ُ" + r[1] + "ِ" + r[2] + "َ"
+                verb = Verb(form, .past, 1, passive: form, root: key, pattern: "فُعِلَ")
+            }
+            // The final tāʾ may itself be the subject, or mark agreement
+            // with a feminine subject. Its explicit sukūn distinguishes them.
+            if key.hasSuffix("ت"), let stemVerb = verbs[String(key.dropLast())], stemVerb.tense == .past,
+                source.vowel(end) == sukun || source.vowel(end - 1) == fatha || source.vowel(start) == damma
+            {
+                verb = Verb(
+                    stemVerb.form + "تْ", .past, stemVerb.objects,
+                    passive: stemVerb.passive.map { $0 + "تْ" }, root: stemVerb.root)
+            }
+            if ["علم", "كسر"].contains(key) && source.marks[start + 1].contains(shadda) {
+                verb =
+                    key == "علم"
+                    ? Verb("عَلَّمَ", .past, 2, passive: "عُلِّمَ", root: "علم", pattern: "فَعَّلَ")
+                    : Verb("كَسَّرَ", .past, 1, passive: "كُسِّرَ", root: "كسر", pattern: "فَعَّلَ")
+            }
+        }
+        stem = key
+        if !article && key.hasSuffix("ا") && key.count > 2 && !known(key) && suffix.isEmpty
+            && source.vowel(end) == nil
+        {
+            support = true
+            end -= 1
+            stem = String(key.dropLast())
+        }
+        if fiveNouns.contains(key) && !article && key != "في" {
+            number = .fiveNoun
+        } else if key.count > 3 && !knownNoun(key) && (key.hasSuffix("ان") || key.hasSuffix("ون") || key.hasSuffix("ين")) {
+            let candidate = String(key.dropLast(2))
+            if knownNoun(candidate) || candidate.hasSuffix("ت") || key.hasSuffix("ون")
+                || ["عشر", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثمان", "تسع"].contains(candidate)
+            {
+                stem = candidate
+                let plural =
+                    key.hasSuffix("ون")
+                    || key.hasSuffix("ين") && source.vowel(end) != kasra
+                        && source.vowel(end - 1) != sukun && source.vowel(end - 2) != fatha
+                        && (source.vowel(end) == fatha || source.vowel(end - 2) == kasra
+                            || base.vowel(end) == fatha || !candidate.hasSuffix("ت"))
+                number = plural ? .masculine : .dual
+            }
+        } else if key.hasSuffix("ات") && key.count > 3 && !brokenAT.contains(key) {
+            number = .feminine
+            stem = String(key.dropLast(2))
+        } else if !suffix.isEmpty && key.count > 3 && ["ا", "و", "ي"].contains(String(key.suffix(1)))
+            && knownNoun(String(key.dropLast()))
+        {
+            stem = String(key.dropLast())
+            number = key.hasSuffix("ا") || source.vowel(end - 1) == fatha ? .dual : .masculine
+        }
+        if stem.hasSuffix("ة") && adjectives[String(stem.dropLast())] != nil { stem.removeLast() }
+    }
+
+    var surface: Surface {
+        var s = Surface(source, base)
+        if conjunction { s.set(0, fatha) }
+        if attachedPrep {
+            let i = conjunction ? 1 : 0
+            s.set(i, source.bare.dropFirst(i).first == "ك" ? fatha : kasra)
+        }
+        if article {
+            let solar = key.first.map { sun.contains($0) } ?? false
+            s.set(start - 1, solar ? nil : sukun)
+            if !attachedPrep || !source.bare.dropFirst(conjunction ? 1 : 0).hasPrefix("لل") {
+                if source.vowel(start - 2) == nil { s.set(start - 2, nil) }
+            }
+        }
+        return s
+    }
+
+    func attachSuffix(_ s: inout Surface) {
+        guard !suffix.isEmpty else { return }
+        let vowel = source.vowel(end) ?? s.marks[end].first(where: vowels.contains)
+        let front = vowel == kasra || (key.hasSuffix("ي") && (vowel == nil || vowel == sukun))
+        let form: String
+        switch suffix {
+        case "ه": form = front ? "هِ" : "هُ"
+        case "هما": form = front ? "هِمَا" : "هُمَا"
+        case "هم": form = front ? "هِمْ" : "هُمْ"
+        case "هن": form = front ? "هِنَّ" : "هُنَّ"
+        case "ها": form = "هَا"
+        case "ك": form = source.vowel(end + 1) == kasra ? "كِ" : "كَ"
+        case "كم": form = "كُمْ"
+        case "كما": form = "كُمَا"
+        case "كن": form = "كُنَّ"
+        case "نا": form = "نَا"
+        default: form = "ي"
+        }
+        s.apply(form, at: end + 1)
+    }
+}
+
+private typealias Decision = ArabicGrammar.Decision
+private enum Case {
+    case nominative, accusative, genitive, jussive
+    var label: Label {
+        switch self {
+        case .nominative: return ("مرفوع", "Nominative")
+        case .accusative: return ("منصوب", "Accusative")
+        case .genitive: return ("مجرور", "Genitive")
+        case .jussive: return ("مجزوم", "Jussive")
+        }
+    }
+    var vowel: Mark {
+        switch self {
+        case .nominative: return damma
+        case .accusative: return fatha
+        case .genitive: return kasra
+        case .jussive: return sukun
+        }
+    }
+}
+
+private func signOf(_ mark: Mark) -> Label {
+    switch mark {
+    case damma, dammatan: return ("الضمة الظاهرة", "Visible ḍamma")
+    case kasra, kasratan: return ("الكسرة الظاهرة", "Visible kasra")
+    case fatha, fathatan: return ("الفتحة الظاهرة", "Visible fatḥa")
+    default: return ("السكون", "Sukūn")
+    }
+}
+
+private let alifSign: Label = ("الألف", "Alif")
+private let wawSign: Label = ("الواو", "Wāw")
+private let yaSign: Label = ("الياء", "Yāʾ")
+private let deletion: Label = ("حذف حرف العلة", "Deletion of the weak final letter")
+private let dropNun: Label = ("حذف النون", "Deletion of nūn")
+private let spellingWarning: Label = (
+    "لا يوافق الرسم العلامة المطلوبة. راجع الحروف قبل قبول القراءة.",
+    "The spelling does not fit this inflection. Check the letters before accepting."
+)
+private let doubleEnding = words("حق صف أم شر علي ذكي قوي كل رب نص جد فن حب حد عم حي محل بر خط شاب")
+
+private struct Assignment {
+    var role: Label
+    var state: Case
+    var governor: Int?
+    var reason: Label
+    var uncertain = false
+    var local = false
+
+    init(
+        _ role: Label, _ state: Case, _ governor: Int?, _ reason: Label,
+        uncertain: Bool = false, local: Bool = false
+    ) {
+        self.role = role
+        self.state = state
+        self.governor = governor
+        self.reason = reason
+        self.uncertain = uncertain
+        self.local = local
+    }
+}
+
+private extension Token {
+    func noun(_ assignment: Assignment, construct: Bool) -> Decision {
+        let state = assignment.state
+        var s = surface
+        let solar = article && key.first.map({ sun.contains($0) }) == true
+        let lexical = nominalForms[stem] ?? adjectives[stem]
+        if let lexical {
+            s.apply(lexical, at: start, inflected: true, solar: solar)
+            if stem.count < key.count && key.hasSuffix("ة") { s.set(end - 1, fatha) }
+        }
+        if solar { s.double(start) }
+        if doubleEnding.contains(stem) { s.double(start + stem.count - 1) }
+
+        var reason = assignment.reason
+        var label = state.label
+        var carrier: Int? = end
+        var sign = signOf(state.vowel)
+        var spellingMismatch = false
+        let indefinite = !article && !construct && suffix.isEmpty && !assignment.local
+        let diptote = diptotes.contains(key) || isBrokenDiptote
+        let ambiguousNumber =
+            key.hasSuffix("ين") && source.vowel(end) == nil && source.vowel(end - 1) == nil
+            && source.vowel(end - 2) == nil && (number == .dual || number == .masculine)
+        if assignment.local {
+            label = ("مبني في محل نصب", "Indeclinable in accusative position")
+        }
+        switch number {
+        case .dual, .masculine:
+            let dual = number == .dual
+            let hasNun = key.hasSuffix("ن")
+            let letter = end - (hasNun ? 1 : 0)
+            let nominative = state == .nominative || assignment.role.ar == "منادى" && assignment.local
+            carrier = letter
+            sign = nominative ? (dual ? alifSign : wawSign) : yaSign
+            let expected: Character = nominative ? (dual ? "ا" : "و") : "ي"
+            spellingMismatch = key.dropLast(hasNun ? 1 : 0).last != expected
+            if !spellingMismatch {
+                s.set(letter - 1, dual ? fatha : (nominative ? damma : kasra))
+                s.set(letter, dual && !nominative ? sukun : nil)
+                if hasNun { s.set(end, dual ? kasra : fatha) }
+            }
+            reason.ar += dual ? " علامة المثنى حرف، وليست حركة النون." : " علامة جمع المذكر السالم حرف، وليست حركة النون."
+            reason.en +=
+                dual
+                ? " The dual is marked by a letter, independently of the nūn vowel."
+                : " The sound masculine plural is marked by a letter, independently of the nūn vowel."
+        case .fiveNoun where construct || !suffix.isEmpty:
+            let expected: Character = state == .nominative ? "و" : state == .accusative ? "ا" : "ي"
+            sign = state == .nominative ? wawSign : state == .accusative ? alifSign : yaSign
+            spellingMismatch = key.last != expected
+            if !spellingMismatch {
+                s.set(end - 1, state.vowel)
+                s.set(end, nil)
+            }
+            reason.ar += " يعرب هذا الاسم بالحروف لإضافته."
+            reason.en += " As one of the five nouns in construct, it takes a letter as its sign."
+        case .simple, .feminine, .fiveNoun:
+            if number == .feminine { s.set(end - 2, fatha); s.set(end - 1, nil) }
+            if key.hasSuffix("ى") || (key.hasSuffix("ا") && !support) || suffix == "ي" {
+                carrier = nil
+                sign = (
+                    sign.ar.replacingOccurrences(of: "الظاهرة", with: "المقدرة"),
+                    sign.en.replacingOccurrences(of: "Visible", with: "Estimated")
+                )
+                if suffix == "ي" {
+                    s.set(end, kasra)
+                } else {
+                    s.set(end, nil)
+                    if key.hasSuffix("ى") { s.set(end - 1, indefinite && !proper ? fathatan : fatha) }
+                }
+            } else if key.hasSuffix("ي") && !doubleEnding.contains(key) && state != .accusative
+                && ["قاضي", "داعي", "راعي", "ساعي", "محامي", "وادي", "هادي"].contains(key)
+            {
+                carrier = nil
+                sign = state == .nominative ? ("الضمة المقدرة", "Estimated ḍamma") : ("الكسرة المقدرة", "Estimated kasra")
+                s.set(end - 1, kasra)
+                s.set(end, nil)
+            } else if indefinite && ["قاض", "داع", "ساع", "راع", "محام", "واد"].contains(key) && state != .accusative {
+                carrier = nil
+                sign = state == .nominative ? ("الضمة المقدرة", "Estimated ḍamma") : ("الكسرة المقدرة", "Estimated kasra")
+                s.set(end, kasratan)
+            } else {
+                var mark = state.vowel
+                if assignment.local { mark = assignment.role.ar == "منادى" ? damma : fatha }
+                if number == .feminine && state == .accusative {
+                    mark = kasra
+                    reason.ar += " ينصب جمع المؤنث السالم بالكسرة نيابة عن الفتحة."
+                    reason.en += " The sound feminine plural takes kasra in the accusative."
+                } else if state == .genitive && diptote && indefinite {
+                    mark = fatha
+                    reason.ar += " يجر الممنوع من الصرف بالفتحة إذا تجرد من أل والإضافة."
+                    reason.en += " A diptote without the article or a construct complement takes fatḥa in the genitive."
+                }
+                sign = signOf(mark)
+                if indefinite && !diptote {
+                    if mark == damma {
+                        mark = dammatan
+                    } else if mark == kasra {
+                        mark = kasratan
+                    } else if support || key.hasSuffix("ة") || key.hasSuffix("اء") || key.hasSuffix("أ") || manual == fathatan {
+                        mark = fathatan
+                    } else if manual == nil {
+                        // Most accusative nunation needs a written alif. Never add it here.
+                        spellingMismatch = true
+                    }
+                }
+                if support {
+                    spellingMismatch = state != .accusative
+                    s.set(end + 1, nil)
+                }
+                if !spellingMismatch { s.set(end, mark) }
+            }
+        }
+        if construct {
+            reason.ar += " وهو مضاف فلا ينوّن."
+            reason.en += " As the head of a construct, it takes no nunation."
+        }
+        attachSuffix(&s)
+        let pos: Label = adjective ? ("صفة", "Adjective") : proper ? ("اسم علم", "Proper noun") : nounPOS
+        var decision = Decision(
+            s, pos, assignment.role, label, sign, spellingMismatch ? spellingWarning : reason,
+            governor: assignment.governor, carrier: carrier,
+            uncertain: assignment.uncertain || spellingMismatch || ambiguousNumber)
+        if let analysis = analyses[stem] {
+            decision.root = analysis.0
+            decision.pattern = analysis.1
+        } else if adjective, stem.count == 4, stem.dropFirst().first == "ا" {
+            decision.root = String(stem.prefix(1)) + String(stem.suffix(2))
+            decision.pattern = "فَاعِل"
+        }
+        if ambiguousNumber && !spellingMismatch {
+            var other = s
+            other.set(end - 2, number == .dual ? kasra : fatha)
+            other.set(end - 1, number == .dual ? nil : sukun)
+            other.set(end, number == .dual ? fatha : kasra)
+            if !other.conflict { decision.alternatives = [other.reading] }
+        }
+        return decision
+    }
+
+    var isBrokenDiptote: Bool {
+        let chars = Array(key)
+        // Plural patterns with medial alif and two consonants, or three
+        // separated by a long yāʾ. Restrict this to attested plural stems.
+        guard chars.count >= 5 && chars[2] == "ا" else { return false }
+        return [
+            "مساجد", "مدارس", "مصابيح", "مفاتيح", "مكاتب", "حدائق", "رسائل", "مسائل",
+            "منازل", "دراهم", "دنانير", "شوارع", "قواعد", "مقاعد", "تماثيل",
+        ].contains(key)
+    }
+
+    func finite(_ verb: Verb, mood: Case, governor: Int?, connected: Bool) -> (Decision, Bool) {
+        let voice = verb.voice(self)
+        var s = surface
+        s.apply(voice.form, at: start, inflected: verb.tense == .present && verb.ending != .five)
+        var reason: Label =
+            voice.passive
+            ? ("حُذف الفاعل وناب عنه المرفوع.", "The passive takes a nominative deputy subject.")
+            : ("يدل الفعل على حدث مضى.", "The perfect describes a past event.")
+        var sign = noSign
+        var carrier: Int?
+        var state = fixed
+        var mismatch = false
+        let pos: Label
+        switch verb.tense {
+        case .past:
+            pos = voice.passive ? ("فعل ماض مبني للمجهول", "Passive perfect") : ("فعل ماض", "Perfect verb")
+            sign = signOf(source.vowel(end) ?? Spelling(voice.form).vowel(end - start) ?? fatha)
+            if key.hasSuffix("ت") && verb.subject {
+                if let supplied = manual, [fatha, kasra, damma].contains(supplied) {
+                    s = surface
+                    s.apply(String(voice.form.dropLast()) + "ت" + String(supplied), at: start)
+                }
+                sign = signOf(sukun)
+            }
+            if key.hasSuffix("ت") && !verb.subject { sign = signOf(fatha) }
+            if key.hasSuffix("وا") { sign = signOf(damma) }
+            if key.hasSuffix("ى") { sign = ("الفتح المقدر", "Estimated fatḥa") }
+        case .command:
+            pos = ("فعل أمر", "Imperative")
+            reason = ("طلب الفعل من المخاطب.", "The command addresses an understood or attached subject.")
+            sign = verb.ending == .deleted ? deletion : verb.ending == .shortened ? dropNun : signOf(sukun)
+            if verb.ending == .regular { carrier = end }
+        case .present:
+            pos = voice.passive ? ("فعل مضارع مبني للمجهول", "Passive imperfect") : ("فعل مضارع", "Imperfect verb")
+            state = mood.label
+            if mood == .accusative {
+                state.en = "Subjunctive"
+                reason = ("سبق المضارعَ ناصبٌ.", "A preceding particle puts the imperfect in the subjunctive.")
+            } else if mood == .jussive {
+                reason = ("وقع المضارع في نطاق جازم.", "The imperfect falls under a jussive governor.")
+            } else {
+                state.en = "Indicative"
+                reason = ("تجرّد المضارع من الناصب والجازم.", "No subjunctive or jussive governor applies.")
+            }
+            switch verb.ending {
+            case .five, .shortened:
+                sign = mood == .nominative ? ("ثبوت النون", "Retention of nūn") : dropNun
+                mismatch = (verb.ending == .five) != (mood == .nominative)
+                if verb.ending == .five { carrier = end }
+            case .deleted:
+                sign = deletion
+                mismatch = mood != .jussive
+            case .weak:
+                mismatch = mood == .jussive
+                if mood == .accusative && !key.hasSuffix("ى") {
+                    s.set(end, fatha)
+                    carrier = end
+                    sign = signOf(fatha)
+                } else {
+                    sign =
+                        mismatch
+                        ? deletion
+                        : mood == .nominative
+                            ? ("الضمة المقدرة", "Estimated ḍamma")
+                            : ("الفتحة المقدرة", "Estimated fatḥa")
+                }
+            case .regular:
+                carrier = end
+                sign = signOf(mood.vowel)
+                if mood == .jussive && connected {
+                    s.set(end, manual == sukun ? sukun : kasra)
+                    reason.ar += " ويُكسر الساكن وصلاً للتخلص من التقاء الساكنين."
+                    reason.en += " A linking kasra avoids two adjacent vowelless consonants in connected speech."
+                } else {
+                    s.set(end, mood.vowel)
+                }
+            }
+        }
+        attachSuffix(&s)
+        var result = Decision(
+            s, pos, pos, state, sign, mismatch ? spellingWarning : reason,
+            governor: governor, carrier: carrier, uncertain: voice.uncertain || mismatch)
+        result.root = verb.root
+        result.pattern = voice.passive && verb.tense == .past && key.count == 3 ? "فُعِلَ" : verb.pattern
+        return (result, voice.passive)
+    }
+}
+
+private let subjectRole: Label = ("فاعل", "Subject")
+private let deputyRole: Label = ("نائب فاعل", "Passive subject")
+private let objectRole: Label = ("مفعول به", "Direct object")
+private let topicRole: Label = ("مبتدأ", "Topic")
+private let predicateRole: Label = ("خبر", "Predicate")
+private let adjectiveRole: Label = ("نعت", "Attributive adjective")
+private let genitiveRole: Label = ("اسم مجرور", "Object of a preposition")
+private let topicReason: Label = ("ابتدئ به الكلام للإخبار عنه.", "The nominal clause starts with its topic.")
+private let prepReason: Label = ("جرّه حرف الجر.", "A preposition governs the genitive.")
+private let possessionReason: Label = ("أضيف إليه الاسم السابق.", "It completes the preceding construct.")
+private let deputyReason: Label = (
+    "ناب عن الفاعل بعد الفعل المبني للمجهول.", "It takes the subject position after a passive verb."
+)
+private let objectReason: Label = ("وقع عليه فعل الفاعل.", "It receives the action of the transitive verb.")
+private let adverbs = words("عند فوق تحت بين قبل بعد أمام خلف مع")
+private let quantities = words("عشر عشرون عشرين ثلاثون ثلاثين أربعون أربعين خمسون خمسين مئة ألف كم")
+private let homographs: [String: [String]] = [
+    "كتب": ["كَتَبَ", "كُتُبٌ", "كُتِبَ"],
+    "علم": ["عِلْمٌ", "عَلَمٌ", "عَلِمَ", "عَلَّمَ", "عُلِمَ"],
+    "من": ["مَنْ", "مِنْ"],
+    "طلب": ["طَلَبَ", "طَلَبُ", "طُلِبَ"],
+]
+
+private struct Frame {
+    let index: Int
+    let passive: Bool
+    var needsSubject: Bool
+    var objects: Int
+    let total: Int
+}
+
+private struct Clause {
+    var frame: Frame?
+    var topic: Int?
+    var operatorIndex: Int?
+    var particle = ""
+    var predicatePending = false
+    var prep: Int?
+    var possessor: Int?
+    var mood: (Case, Int)?
+    var conditional: Int?
+    var conditionVerbs = 0
+    var pendingCoordination: Int?
+    var vocative: Int?
+    var exception: Int?
+    var negated = false
+    var fronted: Int?
+    var existential: Int?
+}
+
+private struct Parser {
+    let tokens: [Token]
+    var results = [Decision]()
+    var assignments = [Int: Assignment]()
+    var clause = Clause()
+    var relativeParent: Clause?
+    var lastNoun: Int?
+
+    mutating func run() -> [Decision] {
+        results.reserveCapacity(tokens.count)
+        for (i, token) in tokens.enumerated() {
+            guard token.source.valid, token.source.marks.count <= 128 else {
+                var untouched = Decision(token.surface, unknown, unknown, unknown, unknown, review, uncertain: true)
+                untouched.reading = token.raw
+                results.append(untouched)
+                clause = Clause()
+                lastNoun = nil
+                relativeParent = nil
+                continue
+            }
+            let next = i + 1 < tokens.count ? tokens[i + 1] : nil
+            let after = i + 2 < tokens.count ? tokens[i + 2] : nil
+            let result = analyze(i, token, next: next, after: after)
+            results.append(result)
+        }
+        return results
+    }
+
+    func isVerb(_ token: Token, at i: Int) -> Bool {
+        guard let verb = token.verb else { return false }
+        if let passive = verb.passive, token.source.matches(Spelling(passive), at: token.start),
+            !token.source.matches(Spelling(verb.form), at: token.start)
+        {
+            return true
+        }
+        if token.tanwin || clause.prep != nil || clause.possessor != nil { return false }
+        if let nominal = nominalForms[token.key], token.source.vowel(token.start) != nil,
+            token.source.matches(Spelling(nominal), at: token.start, ignoringLast: true),
+            !token.source.matches(Spelling(verb.form), at: token.start)
+        {
+            return false
+        }
+        if token.key == "علم" && token.source.vowel(token.start + 1) == sukun { return false }
+        if token.key == "كتب" && token.source.vowel(token.start + 1) == damma { return false }
+        if ["علم", "كتب", "طلب", "درس"].contains(token.key), token.source.vowel(token.start) == nil,
+            i + 1 < tokens.count, tokens[i + 1].adjective && !tokens[i + 1].article
+        {
+            return false
+        }
+        return true
+    }
+
+    func constructHead(_ t: Token, next: Token?, after: Token?) -> Bool {
+        guard t.canPossess, let next, !next.conjunction, !next.attachedPrep, next.source.valid else { return false }
+        if next.article { return !t.proper && (t.nominal || adverbs.contains(t.key)) }
+        if next.proper { return t.nominal && !t.adjective }
+        if next.verb != nil && !next.tanwin { return false }
+        guard next.nominal, !next.adjective, demonstratives[next.key] == nil, pronouns[next.key] == nil else { return false }
+        return t.number == .fiveNoun || adverbs.contains(t.key) || next.manual == kasratan
+            || next.manual == kasra || !next.suffix.isEmpty || after?.article == true
+            || ["كل", "بعض", "ابن", "صاحب", "مدير", "باب", "كتاب", "طالب", "قلم", "بيت"].contains(t.key)
+    }
+
+    func fixedWord(
+        _ token: Token, _ form: String, _ role: Label, pos: Label = particlePOS,
+        state: Label = noRole, reason: Label = fixed, governor: Int? = nil
+    ) -> Decision {
+        var s = token.surface
+        s.apply(form, at: token.start)
+        token.attachSuffix(&s)
+        return Decision(s, pos, role, state, noSign, reason, governor: governor)
+    }
+
+    func ambiguous(_ t: Token, choices: [String]) -> Decision {
+        var readings = [String]()
+        for choice in choices where t.source.matches(Spelling(choice), at: t.start) {
+            var s = t.surface
+            s.apply(choice, at: t.start)
+            if !s.conflict { readings.append(s.reading) }
+        }
+        var d = Decision(t.surface, unknown, unknown, unknown, unknown, review, uncertain: true)
+        if let first = readings.first { d.reading = first }
+        d.alternatives = readings.filter { $0 != d.reading }
+        return d
+    }
+
+    mutating func analyze(_ i: Int, _ t: Token, next: Token?, after: Token?) -> Decision {
+        let key = t.key
+        let independent = !t.article && !t.attachedPrep
+        if independent && t.suffix.isEmpty, let choices = homographs[key], tokens.count == 1 {
+            let compatible = choices.filter { t.source.matches(Spelling($0), at: t.start) }
+            if compatible.count != 1 { return ambiguous(t, choices: choices) }
+        }
+        if t.conjunction { clause.pendingCoordination = lastNoun }
+        if independent {
+            if let conjunction = conjunctions[key] {
+                clause.pendingCoordination = lastNoun
+                if next?.verb != nil || next.flatMap({ copulas[$0.key] ?? accusatives[$0.key] }) != nil {
+                    clause = Clause()
+                    lastNoun = nil
+                }
+                return fixedWord(t, conjunction, ("حرف عطف", "Coordinating conjunction"))
+            }
+            let conditionalIn =
+                key == "إن" && t.suffix.isEmpty
+                && (t.manual == sukun || (next?.verb != nil && !t.source.marks[t.end].contains(shadda)))
+            if conditionalIn
+                || key == "من" && t.source.vowel(t.start) != kasra
+                    && (next?.verb != nil || t.source.vowel(t.start) == fatha)
+            {
+                let conditional =
+                    conditionalIn || next?.verb != nil && tokens[(i + 1)...].prefix(10).filter { $0.verb != nil }.count >= 2
+                if conditional { clause.conditional = i }
+                let role: Label =
+                    conditionalIn
+                    ? ("حرف شرط جازم", "Conditional particle")
+                    : conditional
+                        ? ("اسم شرط جازم", "Conditional pronoun")
+                        : ("اسم استفهام أو اسم موصول", "Interrogative or relative pronoun")
+                if !conditionalIn { clause.topic = i }
+                var d = fixedWord(
+                    t, conditionalIn ? "إِنْ" : "مَنْ", role, pos: conditionalIn ? particlePOS : nounPOS,
+                    state: conditionalIn ? noRole : fixed,
+                    reason: conditional ? ("يربط الشرط بجوابه.", "It links condition and consequence.") : review)
+                if !conditional {
+                    d.uncertain = true
+                    if t.source.vowel(t.start) == nil { d.alternatives = ["مِنْ"] }
+                }
+                return d
+            }
+            if ["علي", "إلي", "لدي"].contains(key) && !t.suffix.isEmpty {
+                let form = key == "علي" ? "عَلَيْ" : key == "إلي" ? "إِلَيْ" : "لَدَيْ"
+                return fixedWord(
+                    t, form, key == "لدي" ? ("ظرف", "Adverbial") : ("حرف جر", "Preposition"),
+                    pos: key == "لدي" ? nounPOS : particlePOS,
+                    reason: ("وقع الضمير المتصل في محل جر.", "The attached pronoun is in genitive position."))
+            }
+            if let form = prepositions[key], key != "حتى" || next?.verb == nil {
+                if t.suffix.isEmpty { clause.prep = i }
+                if clause.frame == nil && clause.topic == nil && clause.operatorIndex == nil { clause.fronted = i }
+                return fixedWord(
+                    t, form, ("حرف جر", "Preposition"),
+                    reason: ("يجر الاسم الذي يليه أو الضمير المتصل به.", "It governs the following noun or attached pronoun."))
+            }
+            let lightAn =
+                key == "أن" && t.suffix.isEmpty
+                && (t.manual == sukun || (next?.verb?.tense == .present && !t.source.marks[t.end].contains(shadda)))
+            if lightAn || key == "حتى" || subjunctives[key] != nil && key != "أن" {
+                clause.mood = (.accusative, i)
+                return fixedWord(t, subjunctives[key] ?? "حَتَّى", ("حرف نصب", "Subjunctive particle"))
+            }
+            let prohibition =
+                key == "لا" && next?.verb?.tense == .present
+                && (next?.manual == sukun || next?.verb?.ending == .shortened || next?.verb?.ending == .deleted)
+            if let form = prohibition ? "لَا" : jussives[key] {
+                clause.mood = (.jussive, i)
+                clause.negated = true
+                return fixedWord(
+                    t, form, prohibition ? ("لا الناهية", "Prohibitive particle") : ("حرف نفي وجزم", "Negative jussive particle"))
+            }
+            if let form = accusatives[key] ?? copulas[key] {
+                clause = Clause()
+                clause.operatorIndex = i
+                clause.particle = key
+                clause.predicatePending = !t.suffix.isEmpty
+                let copula = copulas[key] != nil
+                let role: Label = copula ? ("فعل ناسخ", "Copular verb") : ("حرف ناسخ", "Accusative particle")
+                return fixedWord(
+                    t, form, role, pos: copula ? ("فعل ماض", "Perfect verb") : particlePOS,
+                    state: copula ? fixed : noRole,
+                    reason: copula
+                        ? ("يرفع اسمه وينصب خبره.", "Its subject is nominative and predicate accusative.")
+                        : ("ينصب اسمه ويرفع خبره.", "Its subject is accusative and predicate nominative."))
+            }
+            if let form = relatives[key] {
+                let head = lastNoun
+                relativeParent = clause
+                clause = Clause()
+                clause.topic = i
+                return fixedWord(
+                    t, form, ("اسم موصول", "Relative pronoun"), pos: nounPOS, state: fixed,
+                    reason: ("تُتمّ صلة الموصول معناه.", "A relative clause completes its meaning."), governor: head)
+            }
+            if let form = demonstratives[key] ?? pronouns[key] {
+                let pos: Label =
+                    demonstratives[key] != nil ? ("اسم إشارة", "Demonstrative") : ("ضمير منفصل", "Independent pronoun")
+                let assignment = assign(i, t, construct: false, next: next)
+                assignments[i] = assignment
+                lastNoun = i
+                let state: Label
+                switch assignment.state {
+                case .nominative: state = ("مبني في محل رفع", "Indeclinable in nominative position")
+                case .accusative: state = ("مبني في محل نصب", "Indeclinable in accusative position")
+                default: state = ("مبني في محل جر", "Indeclinable in genitive position")
+                }
+                return fixedWord(
+                    t, form, assignment.role, pos: pos, state: state, reason: assignment.reason, governor: assignment.governor)
+            }
+            if let form = questions[key] {
+                return fixedWord(
+                    t, form, key == "هل" ? ("حرف استفهام", "Question particle") : ("اسم استفهام", "Interrogative"),
+                    pos: key == "هل" ? particlePOS : nounPOS, state: key == "هل" ? noRole : fixed)
+            }
+            if let form = particles[key] {
+                var role: Label = ("حرف", "Particle")
+                switch key {
+                case "يا": clause.vocative = i; role = ("حرف نداء", "Vocative particle")
+                case "إلا": clause.exception = i; role = ("أداة استثناء", "Exception particle")
+                case "لا", "ما":
+                    clause.negated = true
+                    if key == "لا", let next, !next.definite, next.verb == nil {
+                        clause.existential = i
+                        role = ("لا النافية للجنس", "Categorical negation")
+                    } else {
+                        role = ("حرف نفي", "Negation particle")
+                    }
+                case "قد": role = ("حرف تحقيق أو تقليل", "Aspect particle")
+                case "سوف": role = ("حرف استقبال", "Future particle")
+                case "إذا", "لو": role = ("أداة شرط غير جازمة", "Non-jussive conditional")
+                default: break
+                }
+                return fixedWord(t, form, role)
+            }
+        }
+        if let verb = t.verb, isVerb(t, at: i) {
+            if t.conjunction { clause = Clause() }
+            let conditional = clause.conditionVerbs < 2 ? clause.conditional : nil
+            let governor = clause.mood?.1 ?? conditional
+            let mood = clause.mood?.0 ?? (conditional != nil ? .jussive : .nominative)
+            clause.mood = nil
+            if conditional != nil { clause.conditionVerbs += 1 }
+            let connected =
+                next?.article == true && next?.attachedPrep == false && next?.conjunction == false
+                && t.suffix.isEmpty
+            let (finite, passive) = t.finite(verb, mood: mood, governor: governor, connected: connected)
+            var decision = finite
+            let topic = clause.topic != nil && clause.frame == nil
+            let hasSubject = verb.subject || topic || (conditional != nil && clause.conditionVerbs == 2)
+            let count = max(0, verb.objects - (passive ? 1 : 0) - (t.suffix.isEmpty ? 0 : 1))
+            clause.frame = Frame(index: i, passive: passive, needsSubject: !hasSubject, objects: count, total: verb.objects)
+            clause.predicatePending = false
+            clause.pendingCoordination = nil
+            if !passive && !hasSubject && count > 0 && next != nil && after == nil && next?.manual == nil {
+                decision.uncertain = true
+            }
+            if key == "طلب" && i > 0 && results[i - 1].uncertain && tokens[i - 1].key == "من" {
+                decision.uncertain = true
+                if t.source.vowel(t.start + 1) == nil && t.manual == nil { decision.alternatives = ["طَلَبِ"] }
+            }
+            return decision
+        }
+        if !t.nominal && !t.tanwin && t.manual == nil && !t.isBrokenDiptote && !adverbs.contains(key) {
+            // A word we cannot classify is an attachment barrier. Do not
+            // silently promote a later noun to subject or object across it.
+            clause = Clause()
+            relativeParent = nil
+            lastNoun = nil
+            return Decision(t.surface, unknown, unknown, unknown, unknown, review, uncertain: true)
+        }
+        if let parent = relativeParent, clause.frame != nil && t.adjective && !t.definite {
+            clause = parent
+            relativeParent = nil
+        }
+        let construct = constructHead(t, next: next, after: after)
+        let a = assign(i, t, construct: construct, next: next)
+        if construct { clause.possessor = i }
+        assignments[i] = a
+        lastNoun = i
+        return t.noun(a, construct: construct)
+    }
+
+    mutating func assign(_ i: Int, _ t: Token, construct: Bool, next: Token?) -> Assignment {
+        if t.attachedPrep {
+            clause.pendingCoordination = nil
+            return Assignment(
+                genitiveRole, .genitive, nil, ("جرّه حرف الجر المتصل به.", "The prefixed preposition governs this noun."))
+        }
+        if let prep = clause.prep {
+            clause.prep = nil
+            return Assignment(genitiveRole, .genitive, prep, prepReason)
+        }
+        if let host = clause.possessor {
+            clause.possessor = nil
+            return Assignment(("مضاف إليه", "Construct complement"), .genitive, host, possessionReason)
+        }
+        if let vocative = clause.vocative {
+            clause.vocative = nil
+            let local = !construct && !t.support && !t.tanwin
+            return Assignment(
+                ("منادى", "Vocative"), .accusative, vocative,
+                local
+                    ? ("بني المنادى المفرد المقصود على ما يرفع به.", "A specific simple vocative takes its nominative form.")
+                    : ("نُصب المنادى المضاف أو غير المقصود.", "A construct or non-specific vocative is accusative."),
+                uncertain: local && !t.proper, local: local)
+        }
+        if let negative = clause.existential {
+            clause.existential = nil
+            clause.operatorIndex = negative
+            clause.particle = "لا"
+            clause.predicatePending = true
+            return Assignment(
+                ("اسم لا", "Subject of categorical negation"), .accusative, negative,
+                (
+                    "تنفي لا الجنس كله، ويُبنى اسمها المفرد على ما ينصب به.",
+                    "Categorical negation gives its simple noun the form of the accusative."
+                ), local: !construct)
+        }
+        if let exception = clause.exception {
+            clause.exception = nil
+            if !clause.negated || lastNoun != nil {
+                return Assignment(
+                    ("مستثنى", "Exception"), .accusative, exception,
+                    ("نُصب المستثنى بعد إلا في الاستثناء التام.", "The exception follows a complete construction with illā."),
+                    uncertain: clause.negated)
+            }
+        }
+        if let head = clause.pendingCoordination, let a = assignments[head] {
+            clause.pendingCoordination = nil
+            return Assignment(
+                ("معطوف", "Coordinated noun"), a.state, head,
+                ("يتبع المعطوفُ المعطوفَ عليه في الإعراب.", "It shares the case of the coordinated noun."))
+        }
+        if let head = lastNoun, head == i - 1, let a = assignments[head] {
+            let prior = tokens[head]
+            if demonstratives[prior.key] != nil && t.article {
+                return Assignment(
+                    ("بدل", "Apposition"), a.state, head,
+                    ("يوضح المشار إليه ويتبعه في الإعراب.", "It identifies the demonstrative and shares its case."))
+            }
+            if t.proper && prior.article && !t.adjective && (clause.frame?.objects ?? 0) == 0 {
+                return Assignment(
+                    ("بدل", "Apposition"), a.state, head,
+                    ("يبيّن الاسم السابق ويتبعه في الإعراب.", "The name identifies the preceding noun and shares its case."),
+                    uncertain: true)
+            }
+            if t.adjective && (t.article == prior.definite || t.article && a.role.ar == "مضاف إليه")
+                && (!clause.predicatePending || t.article) && !prior.proper
+            {
+                var target = head
+                var ambiguousScope = false
+                if a.role.ar == "مضاف إليه", let host = a.governor, let parent = assignments[host], t.article {
+                    ambiguousScope = true
+                    if t.manual == parent.state.vowel && t.manual != a.state.vowel {
+                        target = host
+                        ambiguousScope = false
+                    } else if t.manual == a.state.vowel && t.manual != parent.state.vowel {
+                        ambiguousScope = false
+                    }
+                }
+                return Assignment(
+                    adjectiveRole, assignments[target]?.state ?? a.state, target,
+                    ("يتبع النعت منعوته في الإعراب.", "The adjective agrees in case with its head."),
+                    uncertain: ambiguousScope)
+            }
+        }
+        if i > 0 && (quantities.contains(tokens[i - 1].key) || ["ازداد", "امتلأ"].contains(tokens[i - 1].key))
+            && !t.definite
+        {
+            return Assignment(
+                ("تمييز", "Specification"), .accusative, i - 1,
+                ("يفسر إبهام المقدار أو النسبة.", "It specifies a quantity or clarifies a degree."))
+        }
+        if adverbs.contains(t.key) {
+            return Assignment(
+                ("ظرف", "Adverbial"), .accusative, clause.frame?.index,
+                ("يدل على زمان الحدث أو مكانه.", "It situates the event in time or place."))
+        }
+        if let op = clause.operatorIndex {
+            let copula = copulas[clause.particle] != nil
+            let name = clause.particle
+            if !clause.predicatePending {
+                clause.predicatePending = true
+                clause.topic = i
+                return Assignment(
+                    ("اسم " + name, copula ? "Subject of the copular verb" : "Subject of the accusative particle"),
+                    copula ? .nominative : .accusative, op,
+                    copula
+                        ? ("يرفع الفعل الناسخ اسمه.", "The copular verb takes a nominative subject.")
+                        : ("ينصب الحرف الناسخ اسمه.", "The particle takes an accusative subject."))
+            }
+            clause.operatorIndex = nil
+            clause.predicatePending = false
+            return Assignment(
+                ("خبر " + name, copula ? "Copular predicate" : "Predicate of the particle"),
+                copula ? .accusative : .nominative, op,
+                copula
+                    ? ("ينصب الفعل الناسخ خبره.", "The copular predicate is accusative.")
+                    : ("يرفع الحرف الناسخ خبره.", "The predicate of this particle is nominative."))
+        }
+        if var frame = clause.frame {
+            let explicitObject =
+                t.manual == fatha || t.manual == fathatan || t.support
+                || (t.manual == kasra && t.number == .feminine)
+            let delayed =
+                frame.needsSubject && !frame.passive && frame.objects > 0
+                && (explicitObject || next?.manual == damma && t.manual == nil && next?.adjective != true)
+            if frame.needsSubject && !delayed {
+                frame.needsSubject = false
+                clause.frame = frame
+                if frame.passive { return Assignment(deputyRole, .nominative, frame.index, deputyReason) }
+                return Assignment(
+                    subjectRole, .nominative, frame.index,
+                    ("أُسند إليه الفعل المبني للمعلوم.", "The active verb is predicated of this subject."),
+                    uncertain: frame.objects > 0 && next == nil && t.manual == nil)
+            }
+            if frame.objects > 0 {
+                let role: Label =
+                    frame.total < 2
+                    ? objectRole
+                    : frame.objects == 2 ? ("مفعول به أول", "First object") : ("مفعول به ثان", "Second object")
+                frame.objects -= 1
+                clause.frame = frame
+                return Assignment(role, .accusative, frame.index, objectReason)
+            }
+            if ["ازداد", "امتلأ"].contains(tokens[frame.index].key) {
+                return Assignment(
+                    ("تمييز", "Specification"), .accusative, frame.index,
+                    ("يوضح النسبة المبهمة.", "It specifies the respect in which the change occurred."))
+            }
+            if (t.adjective || t.support) && !t.definite {
+                return Assignment(
+                    ("حال", "Circumstantial qualifier"), .accusative, frame.index,
+                    ("يبيّن هيئة صاحبه وقت وقوع الفعل.", "It describes a participant at the time of the action."))
+            }
+            return Assignment(unknown, .nominative, nil, review, uncertain: true)
+        }
+        if let topic = clause.topic {
+            return Assignment(
+                predicateRole, .nominative, topic,
+                ("أتمّ معنى المبتدأ.", "It completes the statement about the topic."))
+        }
+        if next?.verb != nil && (t.manual == fatha || t.manual == fathatan || t.support) {
+            return Assignment(("مفعول به مقدم", "Fronted direct object"), .accusative, i + 1, objectReason)
+        }
+        clause.topic = i
+        if let front = clause.fronted {
+            return Assignment(
+                ("مبتدأ مؤخر", "Delayed topic"), .nominative, front,
+                ("تقدّم الخبر شبه الجملة على المبتدأ.", "A prepositional predicate precedes its topic."))
+        }
+        return Assignment(topicRole, .nominative, nil, topicReason, uncertain: next == nil)
+    }
+}
