@@ -104,4 +104,48 @@ final class SentenceTests: XCTestCase {
         data[9] = 0x7c
         XCTAssertNil(try open(data))
     }
+
+    func testIncompleteLongClauseRechecksSoftGenitivesAndHostVowels() throws {
+        let noun = try XCTUnwrap(ArabicGrammar.analyze(["في", "المعلم"], baseline: []).last)
+        XCTAssertEqual(noun.role, "اسم مجرور")
+        let alternative = ArabicSentence.Reading(full: "الْمُعَلِّمُ", probabilities: Array(repeating: 0.98, count: 6), next: nil)
+        let genitive = "الْمُعَلِّمِ"
+        XCTAssertEqual(alternative.select(local: genitive, decision: noun, words: 12, allLabeled: false),
+                       alternative.full)
+        XCTAssertEqual(alternative.select(local: genitive, decision: noun, words: 12, allLabeled: false,
+                                          fixedContext: true), genitive)
+        XCTAssertEqual(alternative.select(local: genitive, decision: noun, words: 12, allLabeled: true), genitive)
+        XCTAssertEqual(alternative.select(local: genitive, decision: noun, words: 3, allLabeled: false), genitive)
+        XCTAssertEqual(alternative.select(local: genitive, decision: noun, words: 3, allLabeled: true, pending: true), genitive)
+        var locked = noun
+        locked.linkedReading = true
+        XCTAssertEqual(alternative.select(local: genitive, decision: locked, words: 12, allLabeled: false), genitive)
+        let weak = ArabicSentence.Reading(full: alternative.full, probabilities: Array(repeating: 0.15, count: 6), next: nil)
+        XCTAssertEqual(weak.select(local: genitive, decision: noun, words: 12, allLabeled: false), genitive)
+        let withSuffix = try XCTUnwrap(ArabicGrammar.analyze(["في", "كتابه"], baseline: []).last)
+        let lexical = ArabicSentence.Reading(full: "كِتَابِهِ", probabilities: Array(repeating: 0.97, count: 5), next: nil)
+        let local = "كُتَّابِهِ"
+        XCTAssertEqual(lexical.select(local: local, decision: withSuffix, words: 10, allLabeled: false), lexical.full)
+    }
+
+    func testPrefixChoiceComparesOnlyExistingCompatibleReadings() throws {
+        let actor = try XCTUnwrap(ArabicGrammar.analyze(["جاء","الباحث"], baseline: []).last)
+        let noun = ArabicSentence.Reading(full: "الْبَاحِثُ", probabilities: Array(repeating: 0.97, count: 6), next: nil)
+        XCTAssertEqual(noun.select(local: "الْبَاحَثُ", decision: actor, words: 2, allLabeled: true, pending: true),
+                       noun.full)
+        let weak = ArabicSentence.Reading(full: "عِلْمِ", probabilities: [0.99,0.99,0.53], next: "عِلْمٌ")
+        let isolated = try XCTUnwrap(ArabicGrammar.analyze(["علم"], baseline: []).first)
+        XCTAssertEqual(weak.select(local: weak.full, decision: isolated, words: 1, allLabeled: false, pending: true),
+                       "عِلْمٌ")
+        let genitive = try XCTUnwrap(ArabicGrammar.analyze(["في","علم"], baseline: []).last)
+        XCTAssertEqual(weak.select(local: weak.full, decision: genitive, words: 2, allLabeled: true, pending: true),
+                       weak.full)
+        let otherStem = ArabicSentence.Reading(full: weak.full, probabilities: weak.probabilities, next: "عَلَمٌ")
+        XCTAssertEqual(otherStem.select(local: weak.full, decision: isolated, words: 1, allLabeled: false, pending: true),
+                       weak.full)
+        let speaker = try XCTUnwrap(ArabicGrammar.analyze(["قرأت"], baseline: []).first)
+        let feminine = ArabicSentence.Reading(full: "قَرَأَتْ", probabilities: [1,1,1,1], next: nil)
+        XCTAssertEqual(feminine.select(local: "قَرَأْتُ", decision: speaker, words: 1, allLabeled: true, pending: true),
+                       "قَرَأْتُ")
+    }
 }

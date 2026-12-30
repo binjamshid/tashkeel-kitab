@@ -137,7 +137,11 @@ final class JudgmentTests: XCTestCase {
         let keys = ArabicProviders.keyboard()
         XCTAssertEqual(keys != nil, ArabicProviders.keyboardPin != nil)
         for (text, final) in [("رأيت العامل", "لَ"), ("رأيت الطالبات", "تِ"), ("قرأت كتابه", "بَهُ"),
+                              ("رأيت المعلمات", "تِ"), ("رأيت طالبات", "تٍ"),
                               ("لن يكتب", "بَ"), ("لم يكتب", "بْ"), ("كُتِبَ الدرس", "سُ")] {
+            // The host may contain unmarked context typed with another keyboard.
+            let direct = try XCTUnwrap(engine.keyboardForms(for: text, scorer: scorer, predictor: keys))
+            XCTAssertTrue(direct.full.hasSuffix(final), direct.full)
             var accepted = [String]()
             for raw in text.split(separator: " ") {
                 let input = (Array(accepted.suffix(2)) + [String(raw)]).joined(separator: " ")

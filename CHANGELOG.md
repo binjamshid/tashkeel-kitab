@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Let readers compare local font proofs in a self-contained Arabic and English specimen. Distinguish في مساجدَ from في مساجدِ المدينةِ and preserve the connecting vowel in لم يكنِ الطالبُ.
+- Check the keyboard on both unmarked text and accepted suggestions. Preserve the accusative kasra in رأيتُ الطالباتِ, the genitive before a suffix, and an explicitly marked predicate.
 - Preserve cross-word shaping in the browser demo and check canvas output, page text and editable text against the original marked face. Keep intentionally repeated spaces intact.
 - Offer optional half-line scansion and repeated final consonant checks using common patterns across sixteen classical meters. Preserve ambiguous matches and original spelling.
 - Distinguish both exclamation patterns, quantities and questions, praise and blame, vocatives, emphatic pronouns, exceptions, copular mood and temporal expressions. Keep contextually linked readings together.

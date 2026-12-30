@@ -241,7 +241,7 @@ extension TashkeelEngine {
                 // only for the pending word, never accepted history.
                 let proposals: [ArabicSentence.Reading?]?
                 let eligible = keyboard ? range.upperBound == spans.count && stop == end
-                                        : evidence?.verbatimVerse != true && references.isEmpty && bounded.count > 1
+                                        : evidence?.verbatimVerse != true && references.isEmpty && !bounded.isEmpty
                 if let sentence, sentence.keyboardOnly == keyboard, eligible {
                     guard let predictions = sentence.predict(bounded) else { return nil }
                     proposals = predictions
@@ -311,7 +311,8 @@ extension TashkeelEngine {
                         selected = decision.reading
                     }
                     let proposal = proposals?[i]
-                    let allowSentence = !changedAnalysis && !constrained
+                    let allowSentence = !changedAnalysis && !constrained &&
+                        (keyboard || bounded.count > 1 || (!decision.hasResolvedRole && decision.alternatives.isEmpty))
                     var proposed: String?
                     if allowSentence, let proposal, locked == nil, override == nil {
                         if (selection != nil || observe != nil),
@@ -324,8 +325,22 @@ extension TashkeelEngine {
                             }
                         }
                         if proposed == nil {
-                            proposed = proposal.select(local: selected, decision: decision,
-                                                       words: bounded.count, allLabeled: allLabeled, pending: keyboard)
+                            let constrainedByContext = decision.governor.map { j -> Bool in
+                                guard bounded.indices.contains(j) else { return true }
+                                let cue = bounded[j]
+                                if cue.unicodeScalars.contains(where: EngineGlyph.isMark) { return true }
+                                if decision.role == "اسم مجرور",
+                                   ["في", "على", "إلى", "عن", "منذ"].contains(cue),
+                                   decision.carrier == original.count - 1 {
+                                    let ending = proposal.full.last?.unicodeScalars.first(where: ArabicMarks.short)
+                                    return ending != "ِ" && ending != "ٍ"
+                                }
+                                return false
+                            } ?? false
+                            proposed = proposal.select(local: selected, decision: decision, words: bounded.count,
+                                                       allLabeled: allLabeled, pending: keyboard,
+                                                       fixedContext: constrainedByContext ||
+                                                          original.unicodeScalars.contains(where: EngineGlyph.isMark))
                         }
                     }
                     let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : proposed ?? selected)
@@ -349,7 +364,10 @@ extension TashkeelEngine {
                         var fallback = decision.linkedReading ? [] : [decision.reading, baseline[i]]
                         if allowSentence, let proposal {
                             if chosen != selected { fallback.append(selected) }
-                            if let next = proposal.next, proposed == proposal.full { fallback.append(next) }
+                            if let next = proposal.next {
+                                if proposed == proposal.full { fallback.append(next) }
+                                if proposed == next { fallback.append(proposal.full) }
+                            }
                         }
                         for alternative in decision.alternatives + fallback {
                             guard let value = ArabicMarks.merge(original, alternative, carrier: decision.carrier)?.full,

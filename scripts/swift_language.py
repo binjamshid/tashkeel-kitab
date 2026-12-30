@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ("EngineTests", "ArabicGrammarTests", "InflectionTests", "SenseTests", "NumberGrammarTests",
-          "ConstructionTests", "ProsodyTests", "JudgmentTests", "SentenceTests", "SyntaxTests", "AnalysisTests", "WitnessTests")
+          "ConstructionTests", "ProsodyTests", "JudgmentTests", "SentenceTests", "SyntaxTests", "AnalysisTests", "WitnessTests",
+          "FontWorkshopTests")
 
 
 def resources(ios, folder):
@@ -32,7 +33,8 @@ def verify(ios=ROOT / "ios"):
                         "-whole-module-optimization", "-F", framework, "-I", library, "-L", library,
                         "-Xlinker", "-rpath", "-Xlinker", framework,
                         "-Xlinker", "-rpath", "-Xlinker", library,
-                        *sorted(shared.glob("Arabic*.swift")), shared / "EngineGlyph.swift",
+                        *sorted(shared.glob("Arabic*.swift")), *sorted(shared.glob("FontWorkshop*.swift")),
+                        shared / "EngineGlyph.swift",
                         shared / "TashkeelEngine.swift", *(ios / f"Tests/{suite}.swift" for suite in SUITES),
                         ios / "Tools/check_language.swift", "-o", binary], cwd=ROOT, check=True)
         subprocess.run([binary], cwd=ROOT, check=True)

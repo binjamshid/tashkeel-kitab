@@ -13,7 +13,47 @@ struct ArabicSentence: Sendable {
         /// Prefer explicit grammar where the context actually resolves it.
         /// Otherwise select a complete reading, retaining the other for review.
         func select(local: String, decision: ArabicGrammar.Decision, words: Int, allLabeled: Bool,
-                    pending: Bool = false) -> String {
+                    pending: Bool = false, fixedContext: Bool = false) -> String {
+            // In a governed sound feminine plural the kasra marks the
+            // accusative, even without a written vowel on the preceding verb.
+            // Keep nunation and the host together, including before a suffix.
+            if pending, decision.state == "منصوب", decision.sign.contains("الكسرة"),
+               decision.governor != nil, let carrier = decision.carrier,
+               let units = ArabicMarks.units(local), units.indices.contains(carrier),
+               units[carrier].contains(where: { $0 == "ِ" || $0 == "ٍ" }) {
+                return local
+            }
+            if pending, !fixedContext, !decision.linkedReading {
+                let best = ArabicSelection.labels(full)
+                let current = ArabicSelection.labels(local)
+                let speaker = decision.pos.hasPrefix("فعل ماض") && full.last?.unicodeScalars.first == "ت"
+                if !speaker, best.count == probabilities.count, current.count == best.count, !best.isEmpty {
+                    if allLabeled && !decision.uncertain && decision.state == "مجرور",
+                       let index = decision.carrier, current.indices.contains(index),
+                       (current[index] & 7) != (best[index] & 7) { return local }
+                    // Only consider an actual runner-up for the pending word.
+                    // Genitives, substitute kasras and attached pronouns retain
+                    // their own evidence. Do not exchange just a suffix mark.
+                    if let confidence = probabilities.last, confidence < 0.60,
+                       best.last.map({ $0 & 7 == 6 }) == true, let next,
+                       decision.state != "مجرور", !decision.sign.contains("الكسرة"),
+                       decision.carrier.map({ $0 == best.count-1 }) ?? true,
+                       decision.role != "اسم مجرور", decision.role != "مضاف إليه",
+                       decision.pos != "حرف", let alternative = ArabicMarks.units(next),
+                       alternative.count == best.count,
+                       next.dropLast() == full.dropLast(),
+                       alternative.last?.first == full.last?.unicodeScalars.first,
+                       !alternative[best.count-1].contains("ِ") {
+                        return next
+                    }
+                    // A cropped prefix frequently starts inside a clause. Use
+                    // the full predicted reading when all disputed positions
+                    // are supported. Linked grammar has already taken priority.
+                    if current != best && best.indices.allSatisfy({
+                        current[$0] == best[$0] || probabilities[$0] >= 0.65
+                    }) { return full }
+                }
+            }
             guard local != full else { return local }
             if pending {
                 // A three-word suffix often begins inside a longer clause.
@@ -31,6 +71,26 @@ struct ArabicSentence: Sendable {
                     return local
                 }
                 return full
+            }
+            // Compare the positions that actually distinguish the readings.
+            // Strong lexical evidence can repair a stem even if the sentence
+            // has a plausible first parse. Never splice two vocalizations.
+            if !fixedContext && !decision.linkedReading && decision.role != "نائب فاعل" {
+                let prior = ArabicSelection.labels(local)
+                let candidate = ArabicSelection.labels(full)
+                if !prior.isEmpty, prior.count == candidate.count, candidate.count == probabilities.count {
+                    let disputed = prior.indices.filter { prior[$0] != candidate[$0] }
+                    // Strong internal evidence does not change a settled
+                    // genitive, including the carrier before a pronoun.
+                    if allLabeled && !decision.uncertain && decision.state == "مجرور",
+                       let index = decision.carrier, prior.indices.contains(index),
+                       (prior[index] & 7) != (candidate[index] & 7) { return local }
+                    let threshold: Float = (!allLabeled && words > 6) ? 0.5 : 0.85
+                    if !disputed.isEmpty && disputed.allSatisfy({ probabilities[$0] > threshold })
+                        && (words >= 4 || (!allLabeled && !decision.hasResolvedRole)) {
+                        return full
+                    }
+                }
             }
             if allLabeled && words <= 6 && !decision.uncertain { return local }
             if decision.hasResolvedRole && !decision.uncertain &&
