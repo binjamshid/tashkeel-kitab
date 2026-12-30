@@ -83,6 +83,7 @@ def main():
         controls(ROOT / "scripts", "test_neural_compare.py", 10)
         controls(ROOT / "scripts", "test_workshop.py", 14)
         controls(ROOT / "scripts", "test_font_trial.py", 3)
+        controls(ROOT / "scripts", "test_pdf.py", 3)
         controls(ROOT / "scripts", "export_workshop_test.py", 2)
         subprocess.run([sys.executable, "-B", ROOT / "scripts/witness_check.py",
                         "--verses", ROOT / "ios/Resources/tanzil-plain.txt"], check=True)

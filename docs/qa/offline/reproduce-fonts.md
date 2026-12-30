@@ -103,3 +103,16 @@ python -B scripts/check_web_fonts.py base/Kitab-Regular.woff2 "$BAYAN_WOFF2" --e
 ```
 
 For a host that uses the automatic canvas default, add `--automatic-canvas` to run and strictly compare that path as well. On the development Mac an unconfigured Chromium canvas rendered only 14 of 80 contextual examples identically. Setting normal font kerning and optimizing legibility fixed the canvas. WebKit's preformatted layout still shaped words separately with `pre`, `pre-wrap` and `break-spaces`. It preserved context in these examples with `pre-line`, which retains line breaks but can collapse runs of spaces. The demo switches back to preserving whitespace when there are tabs, indentation, repeated spaces or an unfinished trailing space. The underlying text remains intact. A host that cannot shape the complete run still needs the Unicode output for those contexts.
+
+### Separate PDF drawing and copying
+
+The [native writer](../../../ios/Tools/check_pdf.swift) and [comparison script](../../../scripts/check_pdf.py) exercise the fixed Kitab cases on macOS. Install Poppler on the test host for its raster and text readers. The two local Kitab files must be the approved faces. Keep the generated test pages private. Omit `--senses` for the 19-case public proof.
+
+```sh
+python -B scripts/check_pdf.py "$BAYAN_TTF" --sha256 "$BAYAN_SHA" --senses \
+    --keep "$RUN/pdf-probe" > "$RUN/pdf.json"
+```
+
+Each page contains one synthetic line. Both native PDF and a separate test-only source layer compare the visual output of the unmarked candidate with the original font showing explicit marks. Each visual measurement compares every pixel of nonblank, unclipped page rasters. A repeated-word control must look different in the original unmarked face. It is counted in the copy checks but has no reference reading. The source-layer experiment draws the original shaped paths and supplies selectable characters from the input, limited to the BMP fixtures. It does not change the font or how third-party applications produce PDFs.
+
+For the display font, copied Unicode must match the text that was actually supplied. Check Apple PDFKit and Poppler separately. Exclude only directional embeddings and page separators that Poppler generates for these fixtures. Do not normalize a supplied mark or an internal space. A single copy or rendering difference exits nonzero even if the page looks right. If a reader changes the text, keep the original editable document or Unicode text alongside the exported PDF.
