@@ -21,7 +21,7 @@ final class WitnessTests: XCTestCase {
         let report = Self.index.lookup("")
         XCTAssertTrue(report.hasNotes)
         XCTAssertTrue(report.hasQuran)
-        XCTAssertEqual(report.rules.count, 25)
+        XCTAssertEqual(report.rules.count, 41)
         for passage in report.rules {
             let note = try XCTUnwrap(passage.note)
             XCTAssertFalse(note.argument.ar.isEmpty)
@@ -179,6 +179,11 @@ final class WitnessTests: XCTestCase {
     }
 
     func testExceptionsNeverApplyToOrdinaryProse() throws {
+        let competing = try XCTUnwrap(rule("3:7").note)
+        XCTAssertEqual(competing.scope, .disputed)
+        XCTAssertNotNil(competing.alternative)
+        XCTAssertTrue(competing.argument.ar.contains("مبتدأ"))
+        XCTAssertTrue(competing.alternative?.ar.contains("معطوفةً مرفوعةً") == true)
         XCTAssertEqual(try rule("sibawayh.poetry").note?.scope, .poetic)
         XCTAssertNotNil(try rule("sibawayh.poetry").note?.alternative)
         XCTAssertNotNil(try rule("ajurrum.opening").note?.alternative)

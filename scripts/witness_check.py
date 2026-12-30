@@ -42,6 +42,22 @@ LOCI = {
     "95:4": "في أحسن تقويم",
     "112:3": "لم يلد ولم يولد",
     "mubarrad.exclamation": "ما أحسن زيدا",
+    "2:17": "مثلهم كمثل الذي استوقد نارا",
+    "2:21": "يا أيها الناس",
+    "2:44": "أتأمرون الناس بالبر وتنسون أنفسكم",
+    "2:216": "وعسى أن تكرهوا شيئا",
+    "2:249": "كم من فئة قليلة غلبت فئة كثيرة",
+    "3:7": "وما يعلم تأويله إلا الله والراسخون في العلم يقولون",
+    "7:11": "فسجدوا إلا إبليس",
+    "15:30": "فسجد الملائكة كلهم أجمعون",
+    "15:99": "حتى يأتيك اليقين",
+    "17:23": "وبالوالدين إحسانا",
+    "18:29": "بئس الشراب",
+    "19:38": "أسمع بهم وأبصر",
+    "21:35": "كل نفس ذائقة الموت",
+    "38:30": "نعم العبد",
+    "98:1": "لم يكن الذين كفروا من أهل الكتاب والمشركين منفكين",
+    "99:7": "فمن يعمل مثقال ذرة خيرا يره",
 }
 
 ANALYSIS_SOURCES = {
@@ -56,7 +72,23 @@ ANALYSIS_SOURCES = {
     "55:19": "https://shamela.ws/book/2163/5085",
     "94:6": "https://shamela.ws/book/2163/5675",
     "95:4": "https://shamela.ws/book/2163/5682",
-    "112:3": "https://corpus.quran.com/wordmorphology.jsp?location=(112:3:4)"
+    "112:3": "https://corpus.quran.com/wordmorphology.jsp?location=(112:3:4)",
+    "2:17": "https://shamela.ws/book/2163/38",
+    "2:21": "https://shamela.ws/book/9617/32",
+    "2:44": "https://shamela.ws/book/22916/109",
+    "2:216": "https://shamela.ws/book/9617/219",
+    "2:249": "https://shamela.ws/book/9617/250",
+    "3:7": "https://shamela.ws/book/2163/455",
+    "7:11": "https://shamela.ws/book/2163/1412",
+    "15:30": "https://shamela.ws/book/9617/1791",
+    "15:99": "https://shamela.ws/book/2163/2442",
+    "17:23": "https://shamela.ws/book/9617/2009",
+    "18:29": "https://shamela.ws/book/2163/2765",
+    "19:38": "https://shamela.ws/book/9617/2242",
+    "21:35": "https://shamela.ws/book/9617/2470",
+    "38:30": "https://shamela.ws/book/9617/3949",
+    "98:1": "https://shamela.ws/book/22916/5868",
+    "99:7": "https://shamela.ws/book/22916/5876",
 }
 
 
@@ -112,6 +144,8 @@ def validate(pack, quran):
         words = WORDS.findall(text)
         require(0 <= start < end <= len(words), f"{key} span")
         require(MARKS.sub("", " ".join(words[start:end])) == LOCI[key], f"{key} locus")
+    require(entries["3:7"]["scope"] == "disputed" and entries["3:7"].get("alternative"),
+            "3:7 competing analyses")
     require(entries["sibawayh.poetry"]["scope"] == "poetic", "poetic licence")
     require(entries["maydani.2725"]["scope"] == "fixed", "fixed address")
     for key in ("labid.line", "sibawayh.poetry"):
@@ -132,10 +166,16 @@ def controls(pack_bytes, verse_bytes):
     quran = verses(verse_bytes)
     pack = json.loads(pack_bytes)
     pack["entries"][0]["locus"][0] += 1
+    mislinked = json.loads(pack_bytes)
+    next(n for n in mislinked["entries"] if n["id"] == "19:38")["analysisReference"] = ANALYSIS_SOURCES["2:21"]
+    erased = json.loads(pack_bytes)
+    del next(n for n in erased["entries"] if n["id"] == "3:7")["alternative"]
     for label, probe in [
         ("witness pack digest", lambda: check(pack_bytes + b" ", verse_bytes)),
         ("numbered verse digest", lambda: check(pack_bytes, verse_bytes.replace(b"35|28|", b"35|29|", 1))),
         ("35:28 locus", lambda: validate(pack, quran)),
+        ("19:38 analysis locator", lambda: validate(mislinked, quran)),
+        ("3:7 competing analyses", lambda: validate(erased, quran)),
         ("coverage or duplicate", lambda: validate({"version": 1, "entries": []}, quran)),
     ]:
         try:
@@ -154,4 +194,4 @@ if __name__ == "__main__":
     reference = args.verses.read_bytes()
     check(source, reference)
     controls(source, reference)
-    print(f"{len(LOCI)} loci, 6236 verses, 77800 words, 4 negative controls passed")
+    print(f"{len(LOCI)} loci, 6236 verses, 77800 words, 6 negative controls passed")

@@ -76,7 +76,7 @@ python -B scripts/quality_ci.py --swift --stage "$STAGE"
 python -B ios/Tools/verify_offline.py "$APP"
 ```
 
-The Swift job runs the actual language XCTest classes and refuses missing, skipped or failed tests. It replays the 28 ending decisions in four modes and verifies both the index and editor against all 6,236 numbered verses. The synthetic contrast matrix varies word order, voice, argument identity, suffix, noun class and case. It checks both the grammatical carrier and the visible output, including the endings-only form. It is deliberately excluded from accuracy estimates.
+The Swift job runs the actual language XCTest classes and refuses missing, skipped or failed tests. It replays the 28 ending decisions in four modes and verifies both the index and editor against all 6,236 numbered verses. It also requires exact reproduction after an explicit user choice for each withheld reading that needs marks. A choice cannot turn a fragment or a competing reference into a confirmed attribution. The synthetic contrast matrix varies word order, voice, argument identity, suffix, noun class and case. It checks both the grammatical carrier and the visible output, including the endings-only form. It is deliberately excluded from accuracy estimates.
 
 For private diagnostics compile [measure_corpus.swift](../../../ios/Tools/measure_corpus.swift), [measure_keyboard.swift](../../../ios/Tools/measure_keyboard.swift) and [compare_sentence.swift](../../../ios/Tools/compare_sentence.swift) as separate executables. Include the local resources for witness and policy checking alongside the corpus probe.
 

@@ -268,7 +268,7 @@ struct WitnessExplorer: View {
             case .poetic:
                 warning(l("رخصة شعرية في هذا الشاهد", "Poetic licence in this citation"))
             case .disputed:
-                Text(l("توجيه مختلف فيه ولغة منقولة", "Disputed analysis and recorded dialect"))
+                Text(l("أوجه في الإعراب", "Competing grammatical analyses"))
             case .fixed:
                 warning(l("صيغة محفوظة للمثل", "Fixed proverbial wording"))
             }

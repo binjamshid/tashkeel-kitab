@@ -529,6 +529,490 @@
         "en": "Mā is an indefinite pronoun in topic position. The fixed verb has an implicit subject referring to mā and takes زيدًا as its object. The verbal clause supplies the predicate."
       },
       "scope": "regular"
+    },
+    {
+      "id": "19:38",
+      "source": {
+        "ar": "القرآن الكريم · مريم ٣٨",
+        "en": "Quran · Maryam 19:38"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#19:38",
+      "analysisReference": "https://shamela.ws/book/9617/2242",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "صيغة أفعِلْ به في التعجّب",
+        "en": "Wonder expressed with afʿil bi-"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "«أسمعْ» على صورة الأمر، والمقصود التعجّب. الباء زائدة والضمير بعدها في محل رفع فاعل. دلّ المذكور على المحذوف بعد «أبصرْ».",
+        "en": "The imperative shape expresses wonder. The pronoun after bāʾ occupies the subject position. The first expression supplies the missing argument of the second."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "15:30",
+      "source": {
+        "ar": "القرآن الكريم · الحجر ٣٠",
+        "en": "Quran · al-Ḥijr 15:30"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#15:30",
+      "analysisReference": "https://shamela.ws/book/9617/1791",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "تتابع التوكيد المعنوي",
+        "en": "Successive emphatic dependents"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "تعود الهاء والميم في «كلُّهم» على الملائكة. جاء «أجمعون» لتقوية التوكيد، وعلامة رفعه الواو.",
+        "en": "The pronoun in كلُّهم refers to the angels. A second emphatic expression follows. Its nominative sign is wāw."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "21:35",
+      "source": {
+        "ar": "القرآن الكريم · الأنبياء ٣٥",
+        "en": "Quran · al-Anbiyāʾ 21:35"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#21:35",
+      "analysisReference": "https://shamela.ws/book/9617/2470",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "الخبر الفاصل بين إضافتين",
+        "en": "Two constructs separated by a predicate boundary"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "«كلُّ» مبتدأ أضيف إلى «نفسٍ». تبتدئ الإضافة الثانية بالخبر المرفوع «ذائقةُ» ويجرّ ما بعده. فلا تُجرّ «ذائقة» بتتابع الأسماء.",
+        "en": "The first construct forms the topic. The second starts with the nominative predicate ذائقةُ, which governs its own genitive complement."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "38:30",
+      "source": {
+        "ar": "القرآن الكريم · ص ٣٠",
+        "en": "Quran · Ṣād 38:30"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#38:30",
+      "analysisReference": "https://shamela.ws/book/9617/3949",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "حذف المخصوص بالمدح",
+        "en": "An omitted referent of praise"
+      },
+      "locus": [
+        3,
+        5
+      ],
+      "argument": {
+        "ar": "«نِعْمَ» فعل مدح، و«العبدُ» فاعله. لم يُذكر المخصوص بالمدح بعد الفاعل. يقدّره الشارح بسليمان المذكور قبل هذا الموضع.",
+        "en": "The marked verb expresses praise. العبدُ is its subject. On this analysis the one praised is understood from the preceding mention of Solomon."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "18:29",
+      "source": {
+        "ar": "القرآن الكريم · الكهف ٢٩",
+        "en": "Quran · al-Kahf 18:29"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#18:29",
+      "analysisReference": "https://shamela.ws/book/2163/2765",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "فاعل بئس والمخصوص بالذم",
+        "en": "The subject of biʾsa and the referent of blame"
+      },
+      "locus": [
+        24,
+        26
+      ],
+      "argument": {
+        "ar": "«بِئْسَ» فعل ماضٍ جامد للذم. «الشرابُ» هو الفاعل المرفوع. يدل السياق على المخصوص بالذم المحذوف.",
+        "en": "The fixed verb expresses blame. الشرابُ is its nominative subject. Context supplies the omitted referent of blame."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:249",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ٢٤٩",
+        "en": "Quran · al-Baqarah 2:249"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:249",
+      "analysisReference": "https://shamela.ws/book/9617/250",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "كم الخبرية وخبرها",
+        "en": "Declarative kam and its predicate"
+      },
+      "locus": [
+        48,
+        55
+      ],
+      "argument": {
+        "ar": "«كم» للتكثير في محل رفع مبتدأ. «فئةٍ» الأولى مجرورة بمن، والجملة الفعلية «غلبت فئةً كثيرةً» خبر. «فئةً» الثانية مفعول به.",
+        "en": "Declarative kam is the topic. The first فئةٍ is genitive after min. The following verbal clause is the predicate. Its second فئةً is an accusative object."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:21",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ٢١",
+        "en": "Quran · al-Baqarah 2:21"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:21",
+      "analysisReference": "https://shamela.ws/book/9617/32",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "النداء بأيّها",
+        "en": "Address through ayyuhā"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "«أيُّ» منادى مبني على الضم في محل نصب، و«ها» للتنبيه. يعرب الشارح «الناسُ» عطف بيان مرفوعًا.",
+        "en": "The vocative ayy takes a fixed damma in accusative position. Hā draws attention. The cited analysis treats الناسُ as a nominative explanatory apposition."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "98:1",
+      "source": {
+        "ar": "القرآن الكريم · البينة ١",
+        "en": "Quran · al-Bayyinah 98:1"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#98:1",
+      "analysisReference": "https://shamela.ws/book/22916/5868",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "الجزم مع كسرة الوصل وعمل كان",
+        "en": "Jussive copula with a linking kasra"
+      },
+      "locus": [
+        0,
+        9
+      ],
+      "argument": {
+        "ar": "جزمت «لم» الفعل الناقص «يكن». كُسرت نونه لالتقاء الساكنين. الموصول في محل رفع اسم يكن، و«منفكِّين» خبرها منصوب بالياء.",
+        "en": "Lam puts the copula in the jussive. The linking kasra avoids two vowelless consonants. The relative pronoun occupies the subject position. The predicate takes accusative yāʾ."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:44",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ٤٤",
+        "en": "Quran · al-Baqarah 2:44"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:44",
+      "analysisReference": "https://shamela.ws/book/22916/109",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "الاستفهام وثبوت النون",
+        "en": "Interrogation and retention of nūn"
+      },
+      "locus": [
+        0,
+        5
+      ],
+      "argument": {
+        "ar": "همزة الاستفهام لا تنصب الفعل. «تأمرون» مضارع مرفوع بثبوت النون، والواو فاعل و«الناسَ» مفعول به. «أنفسكم» مفعول به للفعل الثاني.",
+        "en": "The question prefix leaves the verb indicative. Its retained nūn marks that mood. Wāw is the subject and الناسَ the object. أنفسكم is the object of the second verb."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "7:11",
+      "source": {
+        "ar": "القرآن الكريم · الأعراف ١١",
+        "en": "Quran · al-Aʿrāf 7:11"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#7:11",
+      "analysisReference": "https://shamela.ws/book/2163/1412",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "الاستثناء بعد كلام تام مثبت",
+        "en": "An exception after a complete affirmative clause"
+      },
+      "locus": [
+        9,
+        12
+      ],
+      "argument": {
+        "ar": "تمّ إسناد الفعل إلى واو الجماعة، ثم جاء الاستثناء. «إبليسَ» مستثنى منصوب بالفتحة.",
+        "en": "The plural subject pronoun already completes the verb's subject slot. The noun after illā is an exception with accusative fatha."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "99:7",
+      "source": {
+        "ar": "القرآن الكريم · الزلزلة ٧",
+        "en": "Quran · al-Zalzalah 99:7"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#99:7",
+      "analysisReference": "https://shamela.ws/book/22916/5876",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "الشرط والجواب والتمييز",
+        "en": "A conditional, its result and specification"
+      },
+      "locus": [
+        0,
+        6
+      ],
+      "argument": {
+        "ar": "«مَن» شرطية تجزم فعلين. «يعملْ» فعل الشرط و«يرَهُ» جوابه. الجزم في الثاني بحذف حرف العلة، والضمة الظاهرة على الهاء للضمير. «خيرًا» تمييز في هذا الوجه.",
+        "en": "The conditional governs two verbs. The second loses its final weak letter. The damma on hāʾ belongs to the pronoun. The cited analysis takes خيرًا as a specification."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:216",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ٢١٦",
+        "en": "Quran · al-Baqarah 2:216"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:216",
+      "analysisReference": "https://shamela.ws/book/9617/219",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "عسى التامة والمصدر المؤول",
+        "en": "Complete ʿasā and a clausal subject"
+      },
+      "locus": [
+        6,
+        10
+      ],
+      "argument": {
+        "ar": "في هذا التوجيه «عسى» فعل تام. المصدر المؤوّل من «أن» وما بعدها فاعله. «تكرهوا» منصوب بحذف النون.",
+        "en": "Here ʿasā is analyzed as a complete verb. The clause headed by an supplies its subject. The subjunctive in تكرهوا is marked by loss of nūn."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "15:99",
+      "source": {
+        "ar": "القرآن الكريم · الحجر ٩٩",
+        "en": "Quran · al-Ḥijr 15:99"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#15:99",
+      "analysisReference": "https://shamela.ws/book/2163/2442",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "النصب بعد حتى قبل الضمير",
+        "en": "Subjunctive before an attached pronoun"
+      },
+      "locus": [
+        2,
+        5
+      ],
+      "argument": {
+        "ar": "تفيد «حتى» الغاية، وينتصب «يأتيَ» بأن مضمرة بعدها. تظهر الفتحة على الياء قبل كاف المفعول، و«اليقينُ» فاعل مؤخر عن الضمير.",
+        "en": "Ḥattā marks the limit of the action. An implicit an gives the verb subjunctive fatha on yāʾ before the object pronoun. The subject follows."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "17:23",
+      "source": {
+        "ar": "القرآن الكريم · الإسراء ٢٣",
+        "en": "Quran · al-Isrāʾ 17:23"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#17:23",
+      "analysisReference": "https://shamela.ws/book/9617/2009",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "المفعول المطلق لفعل مقدّر",
+        "en": "A cognate accusative with an implicit verb"
+      },
+      "locus": [
+        6,
+        8
+      ],
+      "argument": {
+        "ar": "تتعلّق الباء بفعل أمر مقدّر من لفظ الإحسان. «إحسانًا» مفعول مطلق له، فلا يُجعل تابعًا للاسم المجرور.",
+        "en": "The prepositional phrase attaches to an understood imperative. إحسانًا is its cognate accusative and does not follow the preceding noun in case."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:17",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ١٧",
+        "en": "Quran · al-Baqarah 2:17"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:17",
+      "analysisReference": "https://shamela.ws/book/2163/38",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "موضع الموصول وحدود صلته",
+        "en": "The relative pronoun and the limits of its clause"
+      },
+      "locus": [
+        0,
+        5
+      ],
+      "argument": {
+        "ar": "الموصول في محل جر بالإضافة. «استوقد» فعل الصلة وفاعله مستتر، و«نارًا» مفعول به. لا يمتد جرّ الموصول إلى الصلة.",
+        "en": "The relative pronoun is a genitive complement. The following verb has an implied subject and takes نارًا as its object. The genitive does not extend into that clause."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "3:7",
+      "source": {
+        "ar": "القرآن الكريم · آل عمران ٧",
+        "en": "Quran · Āl ʿImrān 3:7"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#3:7",
+      "analysisReference": "https://shamela.ws/book/2163/455",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "اختلاف الإعراب مع ثبات الضبط",
+        "en": "Different attachments with the same written ending"
+      },
+      "locus": [
+        26,
+        35
+      ],
+      "argument": {
+        "ar": "على وجه الاستئناف بعد الوقف على لفظ الجلالة تكون «الراسخون» مبتدأ مرفوعًا بالواو، وجملة «يقولون» خبره.",
+        "en": "With a new clause after the divine name, الراسخون is a nominative topic marked by wāw. The clause starting with يقولون is its predicate."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "وعلى وجه العطف تكون «الراسخون» معطوفةً مرفوعةً، وجملة «يقولون» حالًا. لا تفصل علامة الرفع وحدها بين الوجهين، ولا ترجيح هنا.",
+        "en": "On the coordinated analysis the noun is also nominative and the following clause is circumstantial. Its ending alone cannot decide between the readings. Neither is selected here."
+      }
     }
   ]
 }

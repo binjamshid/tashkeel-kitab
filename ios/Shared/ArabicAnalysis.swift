@@ -30,7 +30,25 @@ struct ArabicAnalysis: Sendable {
             let d = decision
             let bare = String(full.unicodeScalars.filter { !EngineGlyph.isMark($0) })
             let ids: [String]
-            if d.role == "نائب فاعل" || d.role == "حال" {
+            if (d.role == "فعل التعجب" && d.pattern == "أَفْعِلْ") || d.state == "مجرور لفظًا مرفوع محلًّا" {
+                ids = ["19:38"]
+            } else if d.role == "توكيد معنوي" {
+                ids = ["15:30"]
+            } else if d.role == "أسلوب مدح" && bare == "نعم" {
+                ids = ["38:30"]
+            } else if d.role == "أسلوب ذم" && bare == "بئس" {
+                ids = ["18:29"]
+            } else if d.role == "كم الخبرية" {
+                ids = ["2:249"]
+            } else if d.role == "تابع المنادى" || (d.role == "منادى" && ["أيها", "أيتها"].contains(bare)) {
+                ids = ["2:21"]
+            } else if d.role == "مستثنى" && !["غير", "سوى"].contains(bare) {
+                ids = ["7:11"]
+            } else if d.role == "اسم شرط جازم" {
+                ids = ["99:7"]
+            } else if d.role == "فعل ناسخ" && d.state == "مجزوم" {
+                ids = ["98:1"]
+            } else if d.role == "نائب فاعل" || d.role == "حال" {
                 ids = ["4:28"]
             } else if d.role == "ما التعجبية" || d.role == "فعل التعجب" {
                 ids = ["mubarrad.exclamation"]
