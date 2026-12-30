@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VFrf6625GWypFopiVJbtH3dn5N1tSI4fA/iVBNDyAS4='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>مراجعة الضبط والإعراب · Kitab</title>
+<style>
+:root{color-scheme:light dark;--paper:#f6f4ed;--sheet:#fffefa;--ink:#182d29;--muted:#475e57;--line:#d5dbd1;--pine:#075943;--tint:#e5f1e9;--on:#fff;--clay:#934228;--focus:#bd6419}
+@media(prefers-color-scheme:dark){:root{--paper:#111b19;--sheet:#1a2723;--ink:#f7f5eb;--muted:#b4ccc4;--line:#3e554c;--pine:#a1e4c5;--tint:#283e35;--on:#0f211a;--clay:#f7b692;--focus:#ecbf70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{margin-inline:auto;max-width:1040px;padding:clamp(12px,3vw,36px);padding-block-end:64px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-block-end:1px solid var(--line);padding-block-end:16px;margin-block-end:18px}
+h1,h2,p{margin:0}h1{font-size:clamp(1.5rem,4vw,2.35rem);font-family:Georgia,"Geeza Pro",serif}h2{font-size:1.14rem}
+small,.meta,p.hint{color:var(--muted);font-size:.93rem}
+p{max-width:72ch}small{font-weight:650}
+button,label.file,select,input,textarea{border:1px solid var(--line);border-radius:8px;min-block-size:44px;padding:.55rem .86rem;background:var(--sheet);color:var(--ink);font:inherit;max-width:100%;min-width:0}
+button,label.file,summary{cursor:pointer}
+input,select,textarea{inline-size:100%}
+input[dir=ltr],textarea{font-size:.95rem}
+button:hover,label.file:hover{border-color:var(--pine);background:var(--tint)}
+button:focus-visible,label:focus-within,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button:disabled{opacity:.54;cursor:default}
+button.primary,.file.primary,button[aria-pressed=true]{background:var(--pine);color:var(--on);border-color:var(--pine)}
+.file{position:relative;display:inline-flex;align-items:center;gap:.5rem}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+section,fieldset{min-inline-size:0;margin:0;margin-block-start:15px;padding:clamp(14px,2.2vw,24px);border-radius:14px;background:var(--sheet);border:1px solid var(--line)}
+section.hero{padding-block:clamp(22px,4vw,49px)}
+.hero .arabic{font-size:clamp(1.8rem,4.4vw,2.8rem);margin-block:12px 20px;line-height:2.1;color:var(--pine)}
+.group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.spaced{margin-block-start:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(187px,100%),1fr));gap:14px;margin-block-start:14px;align-items:end}
+.grid label{display:flex;gap:4px;flex-flow:column;color:var(--muted);font-size:.92rem}
+.grid label input,.grid label select{color:var(--ink)}
+#passage,#heroLine,.arabic{font-family:"Geeza Pro","Noto Naskh Arabic","Traditional Arabic",serif}
+#passage{font-size:clamp(1.45rem,3.3vw,2rem);line-height:2.1;overflow-wrap:anywhere;white-space:pre-wrap;margin-block:10px}
+mark{color:var(--pine);background:var(--tint);border-block-end:3px solid var(--pine);padding-inline:.1em}
+.form{font-family:"Geeza Pro",serif;font-size:1.8rem;line-height:1.8}
+#refs button{font:inherit;text-align:center;line-height:1.45}
+#refs bdi{display:block;font-size:.78rem}
+#refs button small{color:inherit;display:block}
+#status:empty{display:none}
+#status{min-block-size:1.75rem;font-weight:600;overflow-wrap:anywhere;color:var(--clay);margin-block-start:12px}
+#progress{min-inline-size:130px;max-inline-size:100%;accent-color:var(--pine)}
+#jump{inline-size:7em}
+legend{font-weight:700;padding-inline:5px}
+details{margin-block-start:16px}summary{min-height:44px;padding-block:8px;color:var(--pine);font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font: .86rem/1.5 ui-monospace,monospace}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+#actions{border-block-start:1px solid var(--line);margin-block-start:20px;padding-block-start:16px}
+#commit{font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:540px){.grid{gap:9px}.row>.group{inline-size:100%}button,label.file{flex-grow:1;padding-inline:.6rem}header button{flex-grow:0}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small data-k="strap"></small><h1 data-k="title"></h1></div><button id="lang" type="button">English</button></header>
+<section id="welcome" class="hero">
+<h2 data-k="start"></h2>
+<p data-k="intro" class="spaced"></p>
+<div dir="rtl" lang="ar" class="arabic">كِتَابُهُ &nbsp;·&nbsp; كِتَابَهُ &nbsp;·&nbsp; كِتَابِهِ</div>
+<div class="group"><label class="file primary"><span data-k="open"></span><input id="packet" type="file" accept=".json" aria-label="فتح ملف المراجعة"></label><button id="try" data-k="practice"></button></div>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="review" hidden>
+<section>
+<div class="row"><h2 id="mode"></h2><div class="group"><bdi dir="ltr" id="count"></bdi><progress id="progress"></progress></div></div>
+<div class="grid"><label><span data-k="reviewer"></span><input dir="ltr" id="reviewer" maxlength="100" autocomplete="off" spellcheck="false"></label>
+<label class="file"><span data-k="restore"></span><input id="resume" type="file" accept=".json"></label><button id="draft" data-k="draft"></button><button id="home" data-k="openAnother"></button></div>
+<p class="hint spaced" data-k="privacy"></p>
+</section>
+<div id="current">
+<section id="position">
+<div class="row"><div class="group"><button id="prev" data-k="prev"></button><button id="next" data-k="next"></button><button id="todo" data-k="todo"></button></div>
+<div class="group"><label for="jump" data-k="jump"></label><input type="number" id="jump" min="1"><button id="go" data-k="go"></button></div></div>
+<p id="passage" dir="rtl" lang="ar" tabindex="-1"></p>
+<p class="meta" id="where"></p>
+<details><summary data-k="ids"></summary><div id="refs" class="group" dir="rtl"></div></details>
+<div id="choices" class="choices"></div>
+</section>
+<section>
+<h2 data-k="entry"></h2>
+<p data-k="conventions" class="hint spaced"></p>
+<div class="grid" id="attributes"></div>
+<div id="readings"></div>
+<div class="group spaced"><button id="another" data-k="another"></button></div>
+<details id="witnessBox"><summary data-k="source"></summary>
+<p class="hint" data-k="sourceHint"></p>
+<div class="grid" id="witness"></div><div class="grid" id="evidence"></div>
+</details>
+<div class="row" id="actions"><button id="commit" class="primary" data-k="commit"></button><bdi id="saved"></bdi></div>
+</section>
+</div>
+<section>
+<h2 data-k="return"></h2>
+<p class="hint spaced" data-k="returnHint"></p>
+<div class="group spaced"><button id="export" class="primary" disabled data-k="export"></button></div>
+</section>
+</div>
+<details><summary data-k="guide"></summary>
+<p data-k="guideText"></p><p class="spaced" data-k="local"></p>
+</details>
+</main>
+<script>
+"use strict";
+const strings={
+strap:["كتاب · مراجعة لغوية محلية","Kitab · Independent reading"],
+title:["مراجعة الضبط والإعراب","Vowels and grammatical analysis"],
+start:["مراجعة مستقلة","Independent review"],
+intro:["افتح ملف المراجعة من جهازك. حدّد الضبط المقبول لكل كلمة وموضع الإعراب فيها، وسجّل ما يحتمل أكثر من وجه. لا تعرض الصفحة تنبؤات البرنامج.","Open a review packet from your device. Record acceptable readings and the letter carrying the grammatical sign. Mark genuine ambiguity. The engine’s predictions are hidden."],
+openAnother:["فتح ملف آخر","Open another packet"],open:["فتح ملف المراجعة","Open packet"],practice:["تجربة على مثال","Try a practice sentence"],
+review:["المراجعة المستقلة","Independent review"],resolve:["الفصل في مواضع الخلاف","Resolve disagreements"],practiceMode:["تجربة دون تصدير","Practice only"],
+reviewer:["رمز المراجع أو قرار الفصل","Reviewer or adjudication ID"],restore:["استئناف من مسوّدة","Resume a draft"],draft:["حفظ مسوّدة","Save draft"],
+privacy:["استخدم الرمز المتّفق عليه ولا تُدخل اسمك. لا تحفظ الصفحة شيئًا في المتصفح. احفظ مسوّدة قبل إغلاقها.","Use the agreed code and leave out your name. This page keeps no browser storage. Save a draft before closing."],
+prev:["السابق","Previous"],next:["التالي","Next"],todo:["أول كلمة لم تُراجع","First unreviewed"],jump:["رقم الموضع","Item"],go:["انتقل","Go"],ids:["رموز كلمات الجملة","Sentence word IDs"],
+entry:["ضبط الكلمة وتحليلها","Reading and analysis"],conventions:["رقّم الحروف من الصفر من غير الحركات. عيّن الحرف الحامل للعلامة ولو كان قبل ضمير. في التقدير والحذف استعمل موضع الدليل بحسب تعليمات المراجعة.","Count base letters from zero. Locate the grammatical sign even before a suffix. For an estimated or deleted sign, follow the agreed anchor convention."],
+construction:["رمز التركيب","Construction code"],suffix:["بداية الضمير أو اللاحقة","Suffix start"],oov:["خارج المعجم","Out of vocabulary"],mandatory:["شاهد أو اختبار إلزامي","Mandatory item"],unresolved:["لا يُحسم من السياق","Unresolved in context"],yes:["نعم","Yes"],no:["لا","No"],none:["لا يوجد","None"],pick:["اختر","Choose"],
+reading:["الوجه","Reading"],form:["الضبط الكامل","Fully marked word"],carrier:["حامل العلامة","Carrier letter"],role:["الموقع الإعرابي","Role"],state:["الحالة","Case or mood"],sign:["العلامة","Sign"],status:["ظهور العلامة","Realization"],head:["رمز الرأس","Head ID"],governor:["رمز العامل","Governor ID"],cause:["رمز السبب","Cause code"],rationale:["رمز التعليل","Rationale code"],segmentation:["الفواصل بين أجزاء الكلمة","Clitic cuts"],
+visible:["ظاهرة","Visible"],estimated:["مقدّرة","Estimated"],local:["تُفتح الصفحة محليًّا، ولا ترسل شيئًا. ملفات الإجابات والمسوّدات تحتوي على النص. احفظها في مجلد خاص.","This file works offline and sends nothing. Response and draft files contain text. Keep them in a private folder."],localStatus:["محلّية","In position"],
+another:["إضافة وجه مقبول","Add an accepted reading"],remove:["إزالة هذا الوجه","Remove this reading"],source:["شاهد أو نسبة","Witness or attribution"],sourceHint:["اترك الشاهد فارغًا للنثر العادي. اكتب موضعي البداية والنهاية لكل نطاق بالعدّ من الصفر شاملاً الحركات. لا يدخل حدّ النهاية في النطاق.","Leave ordinary prose unlinked. Offsets count Unicode code points from zero, including combining marks. End positions are exclusive."],
+kind:["نوع المطابقة","Match class"],verified:["موثّق","Verified"],partial:["مقتطف","Partial"],possible:["محتمل","Possible"],outside:["خارج المجموعة","Outside pack"],conflict:["ضبط متعارض","Conflict"],unavailable:["غير متاح","Unavailable"],illustrative:["للاستشهاد بالقاعدة","Illustrative"],
+sourceCode:["رمز المصدر","Source ID"],edition:["الطبعة","Edition"],locator:["الموضع المرجعي","Locator"],argument:["رمز وجه الاستشهاد","Argument code"],span:["نطاق الشاهد","Passage span"],locus:["موضع الاستشهاد","Locus span"],variants:["رموز الروايات المقبولة","Accepted variant IDs"],
+commit:["اعتماد الموضع والمتابعة","Record and continue"],saved:["اعتُمد الموضع","Recorded"],missing:["لم يُعتمد بعد","Unreviewed"],return:["ملف الإجابات","Response file"],
+returnHint:["لا يتاح الملف النهائي إلا عند اكتمال المواضع وتسجيل الرمز. بعد الحفظ سلّمه إلى مسؤول المراجعة بالطريقة الخاصة المتّفق عليها.","The final file is available after all items are recorded and an ID is supplied. Use the agreed private handoff."],
+export:["حفظ ملف الإجابات","Save response"],guide:["دليل سريع","Quick guide"],
+guideText:["حدّد الحرف من الكلمة ثم اضغط الحركة المناسبة، أو اكتب الكلمة مضبوطة. لا تُغيّر الحروف ولا الحركات الأصلية. استخدم رموز الدليل المعتمد للموقع والحالة والعلامة والتعليل. افصل الأرقام أو الرموز بفاصلة. أدخل الرمز المتّفق عليه للعامل المقدّر.","Select a letter and a mark or type the vocalized word. Keep every original letter and supplied mark. Use the approved rubric codes for the grammatical fields. Separate numbers or IDs with commas. Use the agreed implicit-element code for a missing governor."],
+loadError:["تعذّر فتح الملف. تحقّق من أنه الملف الموافق لهذه المراجعة.","Could not open the file. Check that it belongs to this review."],
+inputError:["راجع الحقول والرموز ونطاق الشاهد. تحقق من الحامل والفواصل والحركات الأصلية.","Check the fields, codes, witness spans, carrier, cuts, and original marks."],
+marks:[["فتحة","ضمة","كسرة","سكون","تنوين فتح","تنوين ضم","تنوين كسر","شدة","ألف خنجرية"],["Fatḥa","Ḍamma","Kasra","Sukūn","Fatḥatan","Ḍammatan","Kasratan","Shadda","Dagger alif"]],letter:["الحرف","Letter"],resetMark:["إعادة ضبط الحرف","Restore letter"],A:["رأي المراجع الأول","First reading"],B:["رأي المراجع الثاني","Second reading"],use:["اختيار وتحرير","Use and edit"],all:["اكتملت المراجعة. احفظ ملف الإجابات.","All items recorded. Save your response."],agreement:["توافقت المراجعتان في جميع المواضع. سجّل رمز قرار الفصل لحفظ النتيجة.","The two reviews agree throughout. Enter the adjudication ID to finalize."],
+point:["موضع الكلمة","Word span"],stage:["موضع","Item"],replace:["ستحلّ المسوّدة محل التعديلات الظاهرة. هل تريد المتابعة؟","Replace your current edits with the loaded draft?"]
+};
+const $=id=>document.getElementById(id), code=/^[A-Za-z0-9_.:-]{1,100}$/;
+let language=0, packet=null, items=[], n=0, practice=false, records={}, edited={}, dirty=false;
+const t=k=>strings[k][language], notify=k=>{$("status").textContent=k?t(k):""};
+function make(parent,tag,text){
+  const e=document.createElement(tag);
+  if(text!==undefined)e.textContent=text;
+  parent.append(e);return e;
+}
+function check(x){if(!x)throw Error()}
+function slice(input,span){return [...input].slice(...span).join("")}
+function letters(word){
+  const units=word.match(/[ء-غف-يٱ][ً-ْٰ]*/gu)||[];
+  check(units.length&&units.join("")===word);
+  return units;
+}
+function validWord(word,original){
+  const units=letters(word), src=letters(original);
+  check(src.length===units.length);
+  units.forEach((u,i)=>{
+    const marks=[...u.slice(1)];
+    check(new Set(marks).size===marks.length&&marks.filter(x=>"ًٌٍَُِْ".includes(x)).length<=1);
+    let k=0;for(const c of u)if(c===src[i][k])k++;
+    check(k===src[i].length);
+  });
+}
+function field(parent,id,key,value,change,options=null,rtl=false){
+  const label=make(parent,"label");
+  make(label,"span",t(key));
+  const e=make(label,options?"select":"input");
+  e.id=id;
+  if(options)for(const pair of options){
+    const opt=make(e,"option",pair[1]);opt.value=pair[0];
+  }
+  if(!options||rtl)e.dir=rtl?"rtl":"ltr";
+  e.value=value??"";e.spellcheck=false;e.autocomplete="off";
+  e.addEventListener(options?"change":"input",()=>{change(e.value);invalidate()});
+  return e;
+}
+function invalidate(){
+  if(items[n])delete records[items[n].id];
+  dirty=true;notify("");progress();
+}
+const blank=word=>({form:word,carrier:"",role:"",state:"",sign:"",status:"",head:"",governor:"",cause:"",rationale:"",segmentation:""});
+function expand(answer,word){
+  if(!answer)return {oov:"",mandatory:"",unresolved:"",construction:"",suffix:"",readings:[blank(word)],witness:{}};
+  const w=answer.witness;
+  const doc=structuredClone(answer);
+  for(const key of ["oov","unresolved","mandatory"])doc[key]=String(doc[key]);
+  doc.suffix=String(doc.suffix??"");
+  doc.readings.forEach(r=>{r.carrier=String(r.carrier);r.segmentation=r.segmentation.join(",")});
+  doc.witness=w?Object.fromEntries(Object.entries(w).map(([k,v])=>[k,Array.isArray(v)?v.join(","):v])):{};
+  return doc;
+}
+function splitList(raw){
+  return raw.trim()===""?[]:raw.split(/[،,]/u).map(x=>x.trim());
+}
+function integer(raw){
+  const value=String(raw).replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c)));
+  check(/^(0|[1-9]\d*)$/.test(value)&&Number.isSafeInteger(Number(value)));return Number(value);
+}
+function rubric(value){check(typeof value==="string"&&code.test(value.trim()));return value.trim()}
+function complete(at,doc){
+  const word=at.word, units=letters(word), size=units.length;
+  const answer={construction:rubric(doc.construction),suffix:doc.suffix===""?null:integer(doc.suffix),witness:null};
+  for(const key of ["mandatory","unresolved","oov"]){
+    check(["true","false"].includes(doc[key]));answer[key]=doc[key]==="true";
+  }
+  check(doc.readings.length);
+  const unique=new Set();
+  answer.readings=doc.readings.map(r=>{
+    validWord(r.form,word);
+    const carrier=integer(r.carrier),segmentation=splitList(r.segmentation).map(integer);
+    check(carrier<size&&segmentation.every((x,i)=>x>0&&x<size&&(!i||x>segmentation[i-1])));
+    check(answer.suffix===null||(answer.suffix>carrier&&segmentation.includes(answer.suffix)));
+    check(["visible","estimated","local","none"].includes(r.status));
+    const result={form:r.form,carrier,segmentation};
+    for(const key of ["role","state","sign","status","head","governor","cause","rationale"])result[key]=rubric(r[key]);
+    const fingerprint=JSON.stringify(result).normalize("NFD");check(!unique.has(fingerprint));unique.add(fingerprint);
+    return result;
+  });
+  const w=doc.witness;
+  if(w.class){
+    check(matchKinds.includes(w.class));const value={class:w.class};
+    if(detailed.includes(w.class)){
+      for(const key of ["source","edition","locator","argument"])value[key]=rubric(w[key]);
+      for(const key of ["span","locus"]){
+        const pair=splitList(w[key]).map(integer);
+        check(pair.length===2&&pair[0]<pair[1]&&pair[1]<=[...at.sentence.text].length);
+        value[key]=pair;
+      }
+      check(value.span[0]<=at.span[0]&&at.span[1]<=value.span[1]&&value.span[0]<=value.locus[0]&&value.locus[1]<=value.span[1]);
+      value.variants=splitList(w.variants).map(rubric).sort();
+      check(value.variants.length&&new Set(value.variants).size===value.variants.length);
+    }
+    answer.witness=value;
+  }
+  return answer;
+}
+const detailed=["verified","partial","possible"],matchKinds=[...detailed,"outside","conflict","unavailable","illustrative"];
+function drawWitness(doc){
+  const parent=$("witness"), panel=$("evidence"),w=doc.witness;
+  parent.replaceChildren();panel.replaceChildren();
+  field(parent,"kind","kind",w.class,x=>{w.class=x;drawWitness(doc)},
+    [["",t("none")],...matchKinds.map(k=>[k,t(k)])]);
+  if(detailed.includes(w.class)){
+    for(const k of ["source","edition","locator","argument","span","locus","variants"]){
+      const entry=field(panel,k,k==="source"?"sourceCode":k,w[k],x=>w[k]=x);
+      if(k==="span"||k==="locus")entry.placeholder="0, 4";
+    }
+  }
+}
+function readingForm(parent,r,i,at,doc){
+  const fs=make(parent,"fieldset");make(fs,"legend",t("reading")+" "+(i+1));
+  const wrap=make(fs,"div");wrap.className="grid";
+  const name="r"+i+"-";
+  const input=field(wrap,name+"form","form",r.form,x=>{r.form=x;showLetters()},null,true);
+  input.className="form";input.lang="ar";
+  const base=letters(at.word);
+  const choices=[["",t("pick")],...base.map((s,j)=>[String(j),String(j)+" · "+s])];
+  field(wrap,name+"carrier","carrier",r.carrier,x=>r.carrier=x,choices,true);
+  let cursor=0;
+  const buttons=make(fs,"div");buttons.className="group spaced";buttons.dir="rtl";
+  function showLetters(){
+    buttons.replaceChildren();let units;
+    try{validWord(r.form,at.word);units=letters(r.form)}catch{return}
+    units.forEach((u,j)=>{
+      const b=make(buttons,"button",u);b.className="arabic";
+      b.setAttribute("aria-pressed",String(j===cursor));b.setAttribute("aria-label",t("letter")+" "+j+" · "+u);
+      b.onclick=()=>{cursor=j;showLetters();buttons.children[j].focus({preventScroll:true})};
+    });
+  }
+  showLetters();
+  const pad=make(fs,"div");pad.className="group spaced";pad.dir="rtl";
+  for(const mark of [..."ًٌٍَُِّْٰ",""]){
+    const b=make(pad,"button",mark?"◌"+mark:t("resetMark"));b.dataset.mark=mark;
+    if(mark){b.style.fontSize="1.35rem";b.setAttribute("aria-label",t("marks")["ًٌٍَُِّْٰ".indexOf(mark)]);b.title=b.getAttribute("aria-label")}
+    b.onclick=()=>{
+      try{
+        const units=letters(r.form), raw=base[cursor];let u=units[cursor];
+        if(!mark)u=raw;
+        else if(!u.includes(mark)){
+          if("ًٌٍَُِْ".includes(mark))u=u.replace(/[ًٌٍَُِْ]/gu,"");
+          u+=mark;
+        }
+        units[cursor]=u;const v=units.join("");validWord(v,at.word);
+        r.form=v;input.value=v;showLetters();invalidate();
+      }catch{notify("inputError")}
+    };
+  }
+  const data=make(fs,"div");data.className="grid";
+  for(const k of ["role","state","sign","status","head","governor","cause","rationale","segmentation"]){
+    const options=k==="status"?[["",t("pick")],...["visible","estimated","local","none"].map(v=>[v,t(v==="local"?"localStatus":v)])]:null;
+    const e=field(data,name+k,k,r[k],x=>r[k]=x,options);
+    if(k==="segmentation")e.placeholder="1, 4";
+  }
+  if(doc.readings.length>1){
+    const remove=make(fs,"button",t("remove"));remove.className="spaced";
+    remove.onclick=()=>{doc.readings.splice(i,1);invalidate();show()};
+  }
+}
+function progress(){
+  const done=Object.keys(records).length;
+  $("count").textContent=done+" / "+items.length;
+  $("progress").max=items.length||1;$("progress").value=items.length?done:1;
+  $("export").disabled=practice||done!==items.length||!code.test($("reviewer").value.trim());
+  $("saved").textContent=items[n]&&records[items[n].id]?t("saved"):t("missing");
+}
+function show(){
+  if(!packet)return;
+  $("mode").textContent=t(practice?"practiceMode":packet.stage);
+  $("current").hidden=!items.length;
+  $("draft").disabled=practice;
+  progress();
+  if(!items.length){notify("agreement");return}
+  const at=items[n],s=at.sentence,word=at.word;
+  const doc=edited[at.id]??=expand(records[at.id],word);
+  const p=$("passage");p.replaceChildren();
+  p.append(slice(s.text,[0,at.span[0]]));make(p,"mark",word);p.append(slice(s.text,[at.span[1]]));
+  $("where").textContent=t("stage")+" \u2066"+(n+1)+" / "+items.length+"\u2069 · \u2066"+at.id+"\u2069 · "+t("point")+" \u2066["+at.span.join(", ")+")\u2069";
+  $("refs").replaceChildren();
+  s.words.forEach(w=>{
+    const b=make($("refs"),"button",slice(s.text,w.span));const id=make(b,"bdi",w.id);id.dir="ltr";
+    b.disabled=!positions.has(w.id);b.onclick=()=>move(positions.get(w.id));
+    b.setAttribute("aria-pressed",String(w.id===at.id));
+  });
+  $("jump").max=items.length;$("jump").value=n+1;$("prev").disabled=n===0;$("next").disabled=n+1===items.length;
+  $("choices").replaceChildren();
+  if(packet.stage==="resolve"){
+    packet.differences[at.id].forEach((proposal,j)=>{
+      const box=make($("choices"),"fieldset");make(box,"legend",t(j?"B":"A"));
+      const pre=make(box,"pre",JSON.stringify(proposal,null,2));pre.dir="ltr";
+      make(box,"button",t("use")).onclick=()=>{
+        edited[at.id]=expand(proposal,word);invalidate();show();$("entryFocus").focus();
+      };
+    });
+  }
+  const fields=$("attributes");fields.replaceChildren();
+  field(fields,"entryFocus","construction",doc.construction,x=>doc.construction=x);
+  field(fields,"suffix","suffix",doc.suffix,x=>doc.suffix=x,[["",t("none")],...letters(word).slice(1).map((u,j)=>[String(j+1),(j+1)+" · "+u])],true);
+  for(const k of ["oov","mandatory","unresolved"]){
+    field(fields,k,k,doc[k],x=>doc[k]=x,[["",t("pick")],["true",t("yes")],["false",t("no")]]);
+  }
+  $("readings").replaceChildren();
+  doc.readings.forEach((r,i)=>readingForm($("readings"),r,i,at,doc));
+  $("another").onclick=()=>{doc.readings.push(blank(word));invalidate();show()};
+  $("witnessBox").open=!!doc.witness.class;drawWitness(doc);
+}
+function move(i){
+  if(!Number.isInteger(i)||i<0||i>=items.length)return;
+  n=i;notify("");show();$("position").scrollIntoView();$("passage").focus({preventScroll:true});
+}
+function pending(){
+  const i=items.findIndex(w=>!records[w.id]);
+  if(i<0){notify("all");$("actions").scrollIntoView()}else move(i);
+}
+let positions=new Map();
+function start(data,demo=false){
+  check(data?.schema===1&&["review","resolve"].includes(data.stage)&&/^[0-9a-f]{64}$/.test(data.packet));
+  check(Array.isArray(data.sentences)&&data.sentences.length>0);
+  const all=[],used=new Set();
+  for(const [si,s] of data.sentences.entries()){
+    check(typeof s.text==="string"&&Array.isArray(s.words)&&s.words.length>0);
+    let end=0;
+    for(const [wi,w] of s.words.entries()){
+      check(w.id==="s"+(si+1)+".w"+(wi+1)&&Array.isArray(w.span)&&w.span.length===2&&w.span.every(Number.isSafeInteger));
+      check(w.span[0]>=end&&w.span[0]<w.span[1]&&w.span[1]<=[...s.text].length);
+      end=w.span[1];const word=slice(s.text,w.span);letters(word);
+      const at={id:w.id,word,span:w.span,sentence:s};
+      used.add(w.id);
+      if(data.stage==="resolve"){
+        if(!Object.hasOwn(data.differences,w.id))continue;
+        const options=data.differences[w.id];check(Array.isArray(options)&&options.length===2);
+        for(const option of options)complete(at,expand(option,word));
+      }
+      all.push(at);
+    }
+  }
+  if(data.stage==="resolve")check(Object.keys(data.differences).every(k=>used.has(k)));
+  items=all;packet=data;practice=demo;
+  positions=new Map(items.map((a,i)=>[a.id,i]));
+  n=0;records={};edited={};dirty=false;$("reviewer").value="";
+  $("welcome").hidden=true;$("review").hidden=false;notify("");show();
+}
+function restore(data){
+  check(!practice&&data.schema===1&&data.stage==="draft"&&data.packet===packet.packet&&typeof data.reviewer==="string");
+  const answers={},once={};
+  for(const [key,form] of Object.entries(data.edited)){
+    check(positions.has(key)&&Array.isArray(form.readings)&&form.readings.length>0&&form.witness);
+    once[key]=form;
+  }
+  for(const key of data.recorded){
+    check(positions.has(key)&&once[key]);
+    answers[key]=complete(items[positions.get(key)],once[key]);
+  }
+  if(dirty&&!confirm(t("replace")))return;
+  records=answers;edited=once;$("reviewer").value=data.reviewer;dirty=false;
+  n=positions.get(data.active)??0;notify("");show();
+}
+function load(id,action){
+  $(id).onchange=async e=>{
+    const f=e.target.files[0];e.target.value="";
+    if(!f)return;
+    try{check(f.size>0&&f.size<=64*1024*1024);action(JSON.parse(await f.text()))}
+    catch{notify("loadError")}
+  };
+}
+function save(draft){
+  if(practice||!packet)return;
+  const reviewer=$("reviewer").value.trim();
+  let result;
+  if(draft)result={schema:1,stage:"draft",packet:packet.packet,reviewer,edited,recorded:Object.keys(records),active:items[n]?.id};
+  else{
+    if(!code.test(reviewer)||Object.keys(records).length!==items.length)return;
+    result={schema:1,stage:packet.stage,packet:packet.packet,reviewer,answers:records};
+  }
+  const url=URL.createObjectURL(new Blob([JSON.stringify(result)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="Kitab-"+result.stage+"-"+packet.packet.slice(0,10)+".json";
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);dirty=false;
+}
+function translate(){
+  const lang=language?"en":"ar";
+  document.documentElement.lang=lang;document.documentElement.dir=language?"ltr":"rtl";
+  document.title=t("title")+" · "+t("strap");
+  document.querySelectorAll("[data-k]").forEach(e=>e.textContent=t(e.dataset.k));
+  $("lang").textContent=language?"العربية":"English";$("lang").lang=language?"ar":"en";
+  $("packet").setAttribute("aria-label",t("open"));$("resume").setAttribute("aria-label",t("restore"));
+  $("progress").setAttribute("aria-label",t("saved"));notify("");show();
+}
+load("packet",data=>start(data));load("resume",restore);
+$("home").onclick=()=>location.reload();
+$("lang").onclick=()=>{language=1-language;translate()};
+$("try").onclick=()=>start({schema:1,stage:"review",packet:"0".repeat(64),sentences:[
+ {text:"قرأت كتابه",words:[{id:"s1.w1",span:[0,4]},{id:"s1.w2",span:[5,10]}]}
+]},true);
+$("prev").onclick=()=>move(n-1);$("next").onclick=()=>move(n+1);
+$("go").onclick=()=>move(Number($("jump").value)-1);$("todo").onclick=pending;
+$("reviewer").oninput=()=>{dirty=true;progress()};
+$("draft").onclick=()=>save(true);$("export").onclick=()=>save(false);
+$("commit").onclick=()=>{
+  const at=items[n];
+  try{
+    records[at.id]=complete(at,edited[at.id]);dirty=true;progress();
+    if(n+1<items.length)move(n+1);else pending();
+  }catch{invalidate();notify("inputError");$("status").scrollIntoView()}
+};
+window.addEventListener("beforeunload",event=>{if(dirty&&!practice){event.preventDefault();event.returnValue=""}});
+translate();
+</script>
+</body>
+</html>

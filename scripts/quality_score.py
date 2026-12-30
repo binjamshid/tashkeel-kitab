@@ -96,11 +96,8 @@ def witness_scores(expected, actual):
     return result
 
 
-def evaluate(gold, pred, source, surface):
-    """Return additive numerator/denominator pairs. A missing denominator is never a pass."""
-    editor = surface == "editor"
-    original = clusters(source)
-    require(surface in SURFACES, "unknown surface")
+def reviewed_readings(gold, original):
+    """Validate a reference independently of any system prediction."""
     require(type(gold["mandatory"]) is type(gold["unresolved"]) is type(gold["oov"]) is bool,
             "expected boolean flags")
     suffix = gold["suffix"]
@@ -112,6 +109,17 @@ def evaluate(gold, pred, source, surface):
     if suffix is not None:
         require(all(r["carrier"] < suffix and suffix in r["segmentation"] for r in allowed),
                 "carrier must precede attached suffix")
+    return allowed
+
+
+def evaluate(gold, pred, source, surface):
+    """Return additive numerator/denominator pairs. A missing denominator is never a pass."""
+    editor = surface == "editor"
+    original = clusters(source)
+    require(surface in SURFACES, "unknown surface")
+    allowed = reviewed_readings(gold, original)
+    options = gold["readings"]
+    suffix = gold["suffix"]
     if not editor:
         allowed = [{k: r[k] for k in ("form", "carrier")} for r in allowed]
 

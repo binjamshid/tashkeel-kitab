@@ -15,7 +15,7 @@ uv run --offline --no-project --python 3.12 --no-build \
 uv run --offline --no-project --python 3.12 python -B scripts/quality_ci.py --swift
 ```
 
-The Python lane requires all 130 controls, including diagnostics, ingestion, grammar, quality, scorer, neural, font trial, desktop conversion and package tests. The macOS lane includes the four workshop tests. It reopens desktop and web output and compares every transient class in GDEF with the rule pack. For TKP2 both the sequence and sense modes must carry exactly two transient marks. It also replays 28 targeted decisions for rules, hybrid, selected text and incremental typing. The large synthetic control uses generated strings and checks the join and arithmetic only. Both jobs require the immutable report checksum, original font digest, exact Full output for 21 inputs and the same failed targets. The 15 known failures remain visible. The existing strict diagnostic, real font port checks, 49,217-case comparison, XCTest and simulator work remain separate. Review test-count or baseline changes explicitly.
+The Python lane requires all 141 controls, including diagnostics, ingestion, grammar, quality, scorer, neural, font trial, desktop conversion and package tests. The macOS lane includes the four workshop tests. It reopens desktop and web output and compares every transient class in GDEF with the rule pack. For TKP2 both the sequence and sense modes must carry exactly two transient marks. It also replays 28 targeted decisions for rules, hybrid, selected text and incremental typing. The large synthetic control uses generated strings and checks the join and arithmetic only. Both jobs require the immutable report checksum, original font digest, exact Full output for 21 inputs and the same failed targets. The 15 known failures remain visible. The existing strict diagnostic, real font port checks, 49,217-case comparison, XCTest and simulator work remain separate. Review test-count or baseline changes explicitly.
 
 ## Local evaluation
 
@@ -30,6 +30,23 @@ python -B scripts/quality_evidence.py "$QA/gates.tsv" --commit "$(git rev-parse 
 ```
 
 Each command writes a JSON object to stdout. Inspect `failures` even when retaining reports from a failed run. Exit 0 means the specified check passed, 1 means unmet gates and 2 means invalid input or usage. Missing dependencies are infrastructure failures. No public job uploads reports. IDs use 1–100 ASCII letters, digits or `_.:-`. Use UTF-8 JSON Lines, one object per line, no blank lines, duplicate keys or duplicate IDs. All positions below count from zero. Spans are half-open Unicode scalar ranges in the unchanged source sentence. Convert UTF-16 ranges before emitting the inputs.
+
+### Independent review without showing predictions
+
+Open [review.html](review.html) directly from disk. **Try a practice sentence** uses artificial text and cannot export answers. No service, browser storage or font download is involved. The CI browser job uses a separate, artificial two-word packet to exercise review, invalid marks, saving and restoring drafts, disagreement resolution and rejection of that tiny corpus. A passing software check supplies no human evidence.
+
+Prepare the private input following the corpus schema below. Leave `reviewers` and `adjudication` absent until the specialists have actually reviewed the passages. Preserve every split and its original order. Keep the agreed rubric, license records and the mapping from opaque IDs to people under separate control.
+
+```sh
+python -B scripts/quality_review.py prepare "$QA/unreviewed.jsonl" --out "$QA/review.json"
+python -B scripts/quality_review.py compare "$QA/unreviewed.jsonl" "$QA/one.json" "$QA/two.json" --out "$QA/resolve.json"
+python -B scripts/quality_review.py finish "$QA/unreviewed.jsonl" "$QA/one.json" "$QA/two.json" "$QA/decision.json" --out "$QA/reconciled"
+```
+
+1. Give each specialist the same review packet and the agreed codebook. Keep their sessions and response files separate. They see the evaluation passages, anonymous occurrence IDs and offsets. The source catalog, register, split, training text, model output and the other person's answers are omitted. A passage can identify its own author. Apply access and privacy restrictions to every copy, including drafts.
+2. For each word, select a letter and vowel or type the accepted reading. Use **Sentence word IDs** for overt heads and governors. Preserve the original letters, marks and their order. Record every accepted alternative. A change revokes confirmation. A draft contains incomplete text and cannot be submitted as a finished review.
+3. Compare both responses against the original input. The comparison file contains both opinions only where the responses differ. An adjudicator opens it in the same page, reviews the disagreements and supplies a decision record ID. The decision is bound to both response digests and is required even for complete agreement. These digests detect mismatched files. They cannot verify identity, expertise or independence.
+4. Finish in a new directory. The tool writes `corpus.jsonl`, `gold.jsonl` and `review.json` with digests and the corpus audit. A structurally valid but incomplete corpus is preserved and returns status 1. Invalid input returns 2. Source changes require fresh packets. Do not edit the generated assignments to force a pass.
 
 ### Corpus and gold
 
@@ -71,3 +88,17 @@ Each JSON receipt contains `schema` equal to 1, `gate, commit, artifact, fixture
 * PERF proof is a JSON list of target records. Each needs `target, surface, cold_ms, warm_ms` with at least 30 cold and 1,000 warm positive measurements. Editor requires `words` equal to 250. Font requires a paired `baseline_ms` array. The validator checks nearest-rank warm p95 against 50 ms, 1,000 ms or 1.25 times baseline p95 respectively. Retain raw load, memory, energy and sustained-run traces for review.
 
 The validator checks structure, local file integrity, declared counts and the stated replay checks. It cannot establish who ran a command, inspect a device from a receipt, independently license a work, or authenticate an attestation. Review raw records and all required platform combinations before closing a gate. A clean register confers no approval to publish.
+
+### Paired development comparisons
+
+Use [paired_readings.py](../../../scripts/paired_readings.py) on the local diagnostic files. The reference is the original face. For text modes the reference uses the same Swift executable and tables with its optional providers absent. This isolates the effect of the optional assets at a given code revision. Rebuild a prior revision separately for a historical product comparison.
+
+```sh
+python -B scripts/paired_readings.py "$DATA/news-test.diac" --news --mode font --font "$FONT"
+python -B scripts/paired_readings.py "$DATA/news-test.diac" --news --mode editor --probe "$RUN/measure_corpus" \
+    --font "$FONT" --sentence "$EDITOR" --syntax "$SYNTAX"
+python -B scripts/paired_readings.py "$DATA/fadel-test.txt" --mode direct --probe "$RUN/measure_keyboard" --keys "$KEYS"
+python -B scripts/paired_readings.py "$DATA/fadel-test.txt" --mode committed --probe "$RUN/measure_keyboard" --keys "$KEYS"
+```
+
+Run each surface separately on both registers. News accepts any complete aligned alternative. The classical measurement ignores dagger alif, matching the corresponding diagnostic. Compare both-correct, both-wrong, recovered and lost final clusters. Include null targets, required marks and an additional check of fatḥatan before a support alif. A support alif can be correct even when the consonant has lost its vowel. The internal metrics omit the written final cluster. Neither those metrics nor the last-cluster results identify the complete grammatical carrier. The two corpora lack independent document IDs for these comparisons. The paired 95% intervals use 2,000 resamples of whole original input lines with the fixed seed, retaining every segment on its original line. Only the reviewed, document-level scorer above can qualify a release.
