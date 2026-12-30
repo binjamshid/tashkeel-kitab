@@ -13,6 +13,24 @@ The editor distinguishes a spelling decision from a grammatical explanation. A h
 
 For conventional pausal reading the panel describes the sound without altering the text. See the account of [nunation at a pause](https://shamela.ws/book/11750/131) and [the feminine ending](https://shamela.ws/book/11750/132). This is prose guidance. It does not provide a separate Quranic recitation.
 
+### Tests for competing constructions
+
+Each pair checks the complete interpretation. A matching final glyph alone earns no credit when the grammatical role is wrong.
+
+| Contrast | Structural check | Reference for the reading |
+|---|---|---|
+| ما أحسن زيدًا / ما أحسنُ زيدٍ / ما أحسنَ زيدٌ | Exclamatory object, elative in construct, or negated predicate with an overt subject. Typed endings outrank punctuation. | [Ibn al-Nāẓim, p. 326](https://shamela.ws/book/18115/324) and [al-ʿUkbarī](https://shamela.ws/book/13786/46) |
+| أَكْرِمْ زيدًا / أَكْرِمْ بزيدٍ | The imperative addresses a listener. In the exclamation the bāʾ marks the grammatical subject with a surface genitive. | [Ibn al-Nāẓim, p. 327](https://shamela.ws/book/18115/325) |
+| ما أجملها / ما أجملُها | Rank the attached pronoun as an object or a genitive. The carrier stays on the stem. | [Ibn al-Nāẓim on pronominal attachment](https://shamela.ws/book/18115/324) |
+| كم صفحةً / كم صفحةٍ | Interrogative and declarative readings have different specifications. Keep both where feasible. | [Ibn al-Nāẓim, pp. 526–527](https://shamela.ws/book/18115/524) |
+| يا طالب العلم / يا أيها الطالب | A construct vocative differs from the nominative noun following أيّ. | [Ibn ʿAqīl, 3/269](https://shamela.ws/book/9904/942) |
+| المدير نفسه / المعلمة نفسها / الطلاب كلهم | Require a definite antecedent, a matching attached pronoun and agreement in case. Distinguish جميعًا without an attached pronoun. | [Al-Taṭbīq al-Naḥwī, p. 378](https://shamela.ws/book/9976/368) and [p. 379](https://shamela.ws/book/9976/369) |
+| ما جاء إلا زيد / ما جاء القوم إلا زيدٌ / جاء القوم غير زيد | An open argument slot, apposition in a complete negative sentence and the genitive following غير are separate decisions. | [Ibn al-Nāẓim on exceptions](https://shamela.ws/book/18115/208) and [Ibn ʿAqīl on غير](https://shamela.ws/book/9904/612) |
+| نَعَمْ / نِعْمَ / حَبَّذَا | A direct answer cannot be silently changed into praise. The compound form contains a verb and a demonstrative on the reading shown. | [Ibn al-Nāẓim, p. 339](https://shamela.ws/book/18115/337) |
+| كُلْ / كُلَّ يومٍ | In a time expression the quantifier can bear the accusative before its genitive complement. | [Al-Taṭbīq al-Naḥwī, p. 233](https://shamela.ws/book/9976/223) |
+
+These limits matter in fresh text. A nominal dictionary entry does not exclude a fully evidenced verbal homograph. The last tāʾ of نَبَتَ is part of the root. The feminine tāʾ of حَضَرَتْ can take a linking kasra. In لم يكنِ الطالبُ غائبًا the verbal mood, connecting mark, copular subject and predicate must agree. No spelling correction may add or remove the medial wāw.
+
 ## Input rights and evaluation boundaries
 
 Use locally authorized files, outside the checkout. Keep training inputs, traces, raw examples and experimental weights out of the public distribution until cleared. The reference app keeps its pinned assets. Private staging can add the verified contextual font, sentence weights, optional selector, syntax estimates and smaller prefix model. An absent optional provider selects the fallback. A present mismatched resource fails verification.

@@ -8,7 +8,7 @@ struct CheckLanguage {
     static func main() {
         let suites: [(XCTestCase.Type, Int)] = [
             (ArabicGrammarTests.self, 21), (InflectionTests.self, 8), (SenseTests.self, 6),
-            (NumberGrammarTests.self, 7), (ConstructionTests.self, 5), (JudgmentTests.self, 7),
+            (NumberGrammarTests.self, 7), (ConstructionTests.self, 5), (JudgmentTests.self, 18),
             (SentenceTests.self, 4), (SyntaxTests.self, 3), (AnalysisTests.self, 12), (WitnessTests.self, 11)
         ]
         let tests = XCTestSuite(name: "Arabic language checks")

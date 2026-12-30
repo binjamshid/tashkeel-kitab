@@ -275,14 +275,14 @@ extension TashkeelEngine {
                     let directed = head?.role == "لا الناهية" || decision.role == "لا الناهية"
                     let pairedArgument = decision.governor.map { paired.contains($0) } == true
                         && (decision.role == "فاعل" || decision.role.hasPrefix("مفعول به"))
-                    let constrained = directed || pairedArgument || (!decision.uncertain && (
+                    let constrained = decision.linkedReading || directed || pairedArgument || (!decision.uncertain && (
                         (decision.role == "نائب فاعل" && head?.pos.contains("للمجهول") == true)
                         || ["الألف", "الواو", "الياء"].contains(decision.sign)
                         || (decision.state == "مجرور" && decision.sign.contains("الفتحة"))
                         || decision.pos == "فعل أمر" || head?.pos == "فعل أمر"
                         || (decision.pos.hasPrefix("فعل مضارع") && decision.governor != nil)
                         || (decision.role == "تمييز" && decision.carrier != nil)))
-                    if construction != nil || changedAnalysis || constrained {
+                    if changedAnalysis || constrained {
                         selected = decision.reading
                     } else if useSelector, !bounded[i].isEmpty, let policy = ReadingPolicy.bundled {
                         selected = policy.select(decision, original: original, prior: baseline[i],
@@ -293,7 +293,7 @@ extension TashkeelEngine {
                         selected = decision.reading
                     }
                     let proposal = proposals?[i]
-                    let allowSentence = construction == nil && !changedAnalysis && !constrained
+                    let allowSentence = !changedAnalysis && !constrained
                     var proposed: String?
                     if allowSentence, let proposal, locked == nil, override == nil {
                         if (selection != nil || observe != nil),
@@ -327,7 +327,7 @@ extension TashkeelEngine {
                     completion += span.prefix + String(filled)
                     var alternatives: [String] = []
                     if locked == nil && !tooLong {
-                        var fallback = construction == nil ? [decision.reading, baseline[i]] : []
+                        var fallback = decision.linkedReading ? [] : [decision.reading, baseline[i]]
                         if allowSentence, let proposal {
                             if chosen != selected { fallback.append(selected) }
                             if let next = proposal.next, proposed == proposal.full { fallback.append(next) }
