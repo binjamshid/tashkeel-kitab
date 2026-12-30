@@ -127,6 +127,9 @@ struct ArabicAnalysis: Sendable {
     let referenceAvailable: Bool
     let partial: Bool
     var matchedLocus: ArabicWitness.Match? = nil
+    /// Only established by the independent exact-source matcher. No reference
+    /// label participates in scoring, selecting or mutating a reading.
+    var protectedVerse: ArabicWitness.Passage? = nil
 
     /// A complete protected quotation can carry a note for only some of
     /// its words. A similar construction in ordinary prose has no such note.
@@ -565,13 +568,17 @@ extension TashkeelEngine {
         endings += trailing
         let output = VocalizedForms(raw: text, full: full, internalOnly: inner, endings: endings,
                                     alternatives: words.last?.alternatives ?? [])
+        let protectedVerse = references.isEmpty ? nil : evidence?.matches.first {
+            $0.confirmed && !$0.embedded && $0.passage.isVerse &&
+                $0.passage.words.count == words.count && references.count == words.count
+        }?.passage
         let match = references.isEmpty ? nil : evidence?.matches.first {
             $0.confirmed && !$0.embedded && $0.inputLocus != nil &&
                 ($0.passage.isVerse || $0.passage.note?.fullyMarked == true)
         }
         return ArabicAnalysis(forms: output, words: words, completion: completion + trailing, modelAvailable: scorer != nil && (keyboard || ReadingPolicy.bundled != nil),
                               referenceAvailable: evidence?.hasQuran == true && evidence?.hasNotes == true,
-                              partial: partial, matchedLocus: match)
+                              partial: partial, matchedLocus: match, protectedVerse: protectedVerse)
     }
 }
 

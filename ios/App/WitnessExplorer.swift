@@ -11,6 +11,8 @@ struct WitnessExplorer: View {
     @Environment(\.locale) private var locale
     @State private var byRule = false
     @State private var query = ""
+    private enum NumberField: Hashable { case chapter, verse }
+    @FocusState private var numberField: NumberField?
     @State private var chapter = ""
     @State private var number = ""
     @State private var result: ArabicWitness.Report?
@@ -70,9 +72,18 @@ struct WitnessExplorer: View {
         Section {
             DisclosureGroup(l("التحقق برقم السورة والآية", "Verify by surah and verse")) {
                 TextField(l("رقم السورة", "Surah number"), text: $chapter)
+                    .focused($numberField, equals: .chapter)
+                    .accessibilityIdentifier("verse.chapter")
                     .keyboardType(.numberPad).frame(minHeight: 44)
                 TextField(l("رقم الآية", "Verse number"), text: $number)
+                    .focused($numberField, equals: .verse)
+                    .accessibilityIdentifier("verse.number")
                     .keyboardType(.numberPad).frame(minHeight: 44)
+                if numberField != nil {
+                    Button("verse.finishNumbers") { numberField = nil }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("verse.finish")
+                }
                 if !chapter.isEmpty && !number.isEmpty {
                     if let chapter = numeric(chapter), let number = numeric(number),
                        let verse = ArabicWitness.shared.verse(chapter: chapter, number: number) {
@@ -267,6 +278,15 @@ struct WitnessExplorer: View {
             .font(.caption).foregroundStyle(.secondary)
         excerpt(passage.text, range: NSRange(location: 0, length: passage.text.utf16.count), locus: passage.locus)
             .textSelection(.enabled)
+        if passage.isVerse {
+            NavigationLink {
+                VerseGrammarView(passage: passage)
+            } label: {
+                Label("verse.browse", systemImage: "text.book.closed")
+                    .frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("verse.open.\(passage.id)")
+        }
         if let note = passage.note {
             Text(l("مصدر النص", "Text source")).font(.subheadline.bold())
             locator(note.reference)

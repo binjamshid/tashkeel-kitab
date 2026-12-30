@@ -12,7 +12,7 @@ SUITES = ("EngineTests", "ArabicGrammarTests", "InflectionTests", "SenseTests", 
 
 def resources(ios, folder):
     for name in ("ArabicScorer.bin", "Witnesses.json", "tanzil-plain.txt", "ArabicScorer-policy.json",
-                 "OFL.txt", "LICENSE.txt"):
+                 "OFL.txt", "LICENSE.txt", "VerseGrammar.json", "MASAQ-LICENSE.txt"):
         shutil.copyfile(ios / "Resources" / name, folder / name)
     for name in ("KitabBayan-Regular.ttf", "ArabicSentence.bin", "ArabicSelection.json",
                  "ArabicSyntax.bin", "ArabicKeys.bin"):

@@ -381,9 +381,82 @@ extension WriterUITests {
         XCTAssertTrue(note.isHittable)
         XCTAssertFalse(app.buttons["analysis.choice.0.0"].exists)
         capture("Attributed word locus " + language)
+        let role = app.staticTexts["verse.role.0"]
+        for _ in 0..<5 {
+            if role.exists && role.isHittable { break }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(role.isHittable)
+        XCTAssertEqual(role.label, language == "ar" ? "مفعول به" : "Direct object")
+        capture("Verified verse annotation " + language)
         XCTAssertEqual(editor.value as? String, text)
     }
 
     func testArabicSourceRule() { checkSourceRule("ar") }
     func testEnglishSourceRule() { checkSourceRule("en") }
+}
+
+extension WriterUITests {
+    private func checkVerseGrammar(_ language: String) {
+        let app = launch(language)
+        let arabic = language == "ar"
+        let editor = app.textViews["tashkeel.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        let original = editor.value as? String
+        func reveal(_ item: XCUIElement) {
+            for _ in 0..<7 {
+                if item.exists && item.isHittable { return }
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(item.isHittable, item.identifier)
+        }
+        let sources = app.buttons["tashkeel.witnesses"]
+        reveal(sources)
+        sources.tap()
+        let byNumber = app.buttons[arabic ? "التحقق برقم السورة والآية" : "Verify by surah and verse"]
+        XCTAssertTrue(byNumber.waitForExistence(timeout: 40))
+        reveal(byNumber)
+        byNumber.tap()
+        for key in ["verse.chapter", "verse.number"] {
+            let field = app.textFields[key]
+            reveal(field)
+            field.tap()
+            field.typeText("1")
+        }
+        let dismiss = app.buttons["verse.finish"]
+        if dismiss.exists {
+            reveal(dismiss)
+            dismiss.tap()
+        }
+        let link = app.buttons["verse.open.1:1"]
+        reveal(link)
+        link.tap()
+        let first = app.buttons["verse.word.0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        reveal(first)
+        first.tap()
+        let role = app.staticTexts["verse.role.0"]
+        reveal(role)
+        XCTAssertEqual(role.label, arabic ? "اسم مجرور" : "Object of a preposition")
+        let pieces = app.buttons[arabic ? "تفصيل المقاطع والأوجه" : "Segments and additional readings"]
+        reveal(pieces)
+        pieces.tap()
+        let prefix = app.descendants(matching: .any).matching(identifier: "verse.segment.0.0").firstMatch
+        reveal(prefix)
+        XCTAssertTrue(app.staticTexts[arabic ? "حرف جر" : "Preposition"].firstMatch.exists)
+        capture("Numbered source study " + language)
+        let bar = app.navigationBars[arabic ? "إعراب الآية في مساق" : "Verse grammar in MASAQ"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 8))
+        let back = bar.buttons.firstMatch
+        XCTAssertTrue(back.isHittable)
+        back.tap()
+        let close = app.navigationBars[arabic ? "شواهد" : "Textual evidence"].buttons[arabic ? "تم" : "Done"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        close.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, original)
+    }
+
+    func testArabicVerseGrammar() { checkVerseGrammar("ar") }
+    func testEnglishVerseGrammar() { checkVerseGrammar("en") }
 }

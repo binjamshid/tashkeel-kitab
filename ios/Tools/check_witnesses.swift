@@ -7,7 +7,8 @@ struct CheckWitnesses {
 
     static func main() throws {
         let index = ArabicWitness.shared
-        guard let providers = ArabicProviders() else { throw Failure.missingResources }
+        guard let providers = ArabicProviders(), let grammar = ArabicVerseGrammar.bundled
+        else { throw Failure.missingResources }
         let data = try Data(contentsOf: URL(fileURLWithPath: "ios/Resources/tanzil-plain.txt"))
         let status = index.lookup("")
         let args = CommandLine.arguments
@@ -18,13 +19,17 @@ struct CheckWitnesses {
         guard let engine = TashkeelEngine(fontURL: url) ?? TashkeelEngine.contextual(url: url),
               ReadingPolicy.bundled != nil else { throw Failure.missingResources }
         var ids = Set<String>()
+        var indexed = 0, attributed = 0
         var restored = 0, withheld = 0, selected = 0, literal = 0, words = 0
         for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
             where line.first?.isNumber == true {
             let fields = line.split(separator: "|")
             guard fields.count == 3, let chapter = Int(fields[0]), let number = Int(fields[1]),
                   let source = index.verse(chapter: chapter, number: number),
-                  ids.insert(source.id).inserted else { throw Failure.coverage }
+                  ids.insert(source.id).inserted, let reference = grammar.words(in: source),
+                  reference.count == source.words.count else { throw Failure.coverage }
+            let assigned = reference.compactMap { $0 }.count
+            indexed += assigned
             try autoreleasepool {
                 guard let result = engine.analyze(source.text, scorer: scorer, sentence: providers.sentence,
                                                       selection: providers.selection, syntax: providers.syntax),
@@ -55,7 +60,8 @@ struct CheckWitnesses {
                                                            syntax: providers.syntax),
                               preview.forms.raw.utf8.elementsEqual(bare.utf8),
                               preview.forms.full.utf8.elementsEqual(source.text.utf8),
-                              preview.words.allSatisfy({ !$0.protected }) else { throw Failure.changedReading(source.id) }
+                              preview.words.allSatisfy({ !$0.protected }),
+                              grammar.entries(in: preview) == nil else { throw Failure.changedReading(source.id) }
                     }
                     selected += 1
                 }
@@ -70,15 +76,26 @@ struct CheckWitnesses {
                 try autoreleasepool {
                     guard let result = engine.analyze(bare, scorer: scorer, sentence: providers.sentence,
                                                       selection: providers.selection, syntax: providers.syntax),
-                          result.forms.full.utf8.elementsEqual(source.text.utf8)
+                          result.forms.full.utf8.elementsEqual(source.text.utf8),
+                          result.protectedVerse?.id == source.id,
+                          let notes = grammar.entries(in: result), notes.count == assigned,
+                          result.words.count == reference.count
                     else { throw Failure.changedReading(source.id) }
+                    for i in result.words.indices {
+                        let occurrence = notes[result.words[i].id]
+                        guard occurrence?.sourceID == reference[i]?.sourceID,
+                              occurrence?.position == reference[i]?.position else { throw Failure.changedReading(source.id) }
+                    }
+                    attributed += notes.count
                 }
                 restored += 1
             }
             words += source.words.count
         }
-        guard ids.count == 6236, words == 77800, restored + withheld == ids.count,
+        guard ids.count == 6236, words == 77800, indexed == 77797, attributed > 0,
+              restored + withheld == ids.count,
               restored == 5381, withheld == 855, selected > 0, selected + literal == withheld else { throw Failure.coverage }
+        print("Indexed \(indexed) cited word positions. Verified \(attributed) exact editor joins.")
         print("Explicit reading checks \(selected), already literal \(literal).")
         print("Located \(ids.count) verses, \(words) words. Restored \(restored), withheld \(withheld) short or competing readings.")
     }

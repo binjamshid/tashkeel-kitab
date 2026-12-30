@@ -1,0 +1,168 @@
+code	ar	en
+Prefix	سابقة	Prefix
+Stem	أصل الكلمة	Stem
+Suffix	لاحقة	Suffix
+Other_i3rab	بيان إضافي في المصدر	Additional source annotation
+PREP	حرف جر	Preposition
+PREP_OBJ	اسم مجرور	Object of a preposition
+GEN_CONS	مضاف إليه	Construct complement
+ADJ	نعت	Adjective
+SUBJ	مبتدأ	Nominal topic
+OBJ	مفعول به	Direct object
+IV	فعل مضارع	Imperfect verb
+CONJ	حرف عطف	Coordinating particle
+CV	فعل أمر	Imperative
+APPOS	تابع على البدل أو البيان	Appositive
+AGNT	فاعل	Verb subject
+NON_INFLECT	لا محلّ له من الإعراب	No syntactic position
+CONJ_N	معطوف	Coordinated dependent
+ACRON	حروف مقطعة	Disjoint opening letters
+PRED	خبر	Predicate
+NEG_CAT	لا النافية للجنس	Categorical negation
+SUBJ_NEG_CAT	اسم لا النافية للجنس	Subject of categorical negation
+NEG_CAT_PRED	خبر لا النافية للجنس	Predicate of categorical negation
+SUBJ_COP_PART	اسم حرف ناسخ	Subject of an accusative particle
+PART_COP_PRED	خبر حرف ناسخ	Predicate of an accusative particle
+PART_JUSSIVE	حرف جزم	Jussive particle
+NEG_MAA	ما النافية	Negative mā
+SUBJ_COP_V	اسم فعل ناسخ	Subject of a copular verb
+V_COP_PRED	خبر فعل ناسخ	Predicate of a copular verb
+COMPL	متمّم	Complement
+ADV_TIME	ظرف زمان	Adverb of time
+ANNUL_PART	حرف ناسخ	Accusative particle
+ADV_PLCE	ظرف مكان	Adverb of place
+PURP	مفعول لأجله	Accusative of purpose
+IV_COP	فعل مضارع ناسخ	Imperfect copula
+PART_CONDITION	أداة شرط	Conditional particle
+VOC_PART	حرف نداء	Vocative particle
+VOC	منادى	Vocative
+SUBJUNC_PART	حرف نصب	Subjunctive particle
+SUBOR_ANN_CONJ	حرف مصدري ناسخ	Nominalizing accusative particle
+PASS_SUBJ	نائب فاعل	Passive subject
+CIRCUM	حال	Circumstantial accusative
+SUBOR_CONJ	حرف مصدري	Nominalizing particle
+ACC_SPECIF	تمييز	Specification
+IV_PASS	مضارع مبني للمجهول	Passive imperfect
+EXPLET	عنصر فاصل أو متمّم	Expletive or separating element
+INTENCIF	توكيد	Emphatic dependent
+COGN	مفعول مطلق	Cognate accusative
+PART_EXCEPT	أداة استثناء	Exception particle
+EXCP	مستثنى	Excepted term
+SUBS_COG_ACC	نائب عن المفعول المطلق	Substitute for a cognate accusative
+CV_COP	فعل أمر ناسخ	Imperative copula
+INTERJ_CV	اسم فعل أمر	Imperative verb noun
+INTERJ_PV	اسم فعل ماض	Perfect verb noun
+INTERJ_IV	اسم فعل مضارع	Imperfect verb noun
+SUBJ_DELA	مبتدأ مؤخر	Delayed topic
+PART_PREV	حرف كافّ	Particle blocking government
+NEG	حرف نفي	Negative particle
+CERT_PART	حرف تحقيق	Particle of affirmation
+PART_INTERROG	حرف استفهام	Interrogative particle
+NOUN_CONS	اسم في تركيب إضافي	Noun in a construct
+COMIT	مفعول معه	Comitative accusative
+PART_INHIB	أداة تعليق	Suspending particle
+NEG_PROH	لا الناهية	Prohibitive lā
+NUM_COMP	جزء من عدد مركّب	Part of a compound numeral
+DECLN	معرب	Inflected
+INVAR	مبني	Indeclinable
+JONT_PRON	ضمير متّصل	Attached pronoun
+DISJ_INV_PRON	ضمير منفصل مبني	Independent indeclinable pronoun
+REL_PRON	اسم موصول	Relative pronoun
+DEM_NOUN	اسم إشارة	Demonstrative
+COND_NOUN	اسم شرط	Conditional noun
+INV_NUM_COMP	عدد مركّب مبني	Indeclinable compound numeral
+INTROG_NOUN	اسم استفهام	Interrogative noun
+DISJ_PRON	ضمير منفصل	Independent pronoun
+DEF_ART	أداة تعريف	Definite article
+INVARIABLE	مبني	Indeclinable
+NOMINATIVE	مرفوع	Nominative
+GENITIVE	مجرور	Genitive
+ACCUSATIVE	منصوب	Accusative
+JUSSIVE	مجزوم	Jussive
+IND	مرفوع	Indicative
+SUBJUNCTIVE	منصوب	Subjunctive
+LOCAL_NOMINATIVE	في محل رفع	In nominative position
+LOCAL_ACCUSATIVE	في محل نصب	In accusative position
+LOCAL_GENITIVE	في محل جر	In genitive position
+LOCAL_JUSSIVE	في محل جزم	In jussive position
+KASRA	الكسرة	Kasra
+DHAMMA	الضمة	Damma
+YAA	الياء	Yāʾ
+FATHA	الفتحة	Fatḥa
+DEL_VOWEL	حذف حرف العلة	Deletion of a weak final
+SUKUN	السكون	Sukūn
+IMP_DHAMMA	الضمة المقدرة	Estimated damma
+NUN	ثبوت النون	Retention of nūn
+DEL_NUN	حذف النون	Deletion of nūn
+IMP_FATHA	الفتحة المقدرة	Estimated fatḥa
+WAW	الواو	Wāw
+IMP_KASRA	الكسرة المقدرة	Estimated kasra
+FATHA_DIPTOTE	الفتحة في الممنوع من الصرف	Fatḥa on a diptote
+ALIF	الألف	Alif
+CONSTRUCT	مضاف	Construct head
+PHRASE	شبه جملة	Prepositional or adverbial phrase
+VERB_SNT	جملة فعلية	Verbal clause
+NOM_SNT	جملة اسمية	Nominal clause
+NON_GOV_REL_CLS	صلة لا محل لها	Relative clause without syntactic position
+DER_GERND_CLS	مصدر مؤوّل	Nominalized clause
+COND_SNT	جملة شرطية	Conditional clause
+NON_GOV_SNT	جملة لا محل لها	Clause without syntactic position
+PV	فعل ماض	Perfect verb
+PV_PASS	فعل ماض مبني للمجهول	Passive perfect
+UNINFLECTED_VERB	فعل جامد	Non-conjugating verb
+NOUN	اسم	Noun
+NOUN_CONCRETE	اسم ذات	Concrete noun
+NOUN_ABSTRACT	اسم معنى	Abstract noun
+NOUN_PROP	اسم علم	Proper noun
+NOUN_PROP_FOREIGN	علم أعجمي	Foreign proper noun
+NOUN_FIVE	من الأسماء الخمسة	One of the five nouns
+NOUN_TIME_PLACE	اسم زمان أو مكان	Noun of time or place
+NOUN_NUM	اسم عدد	Numeral
+NOUN_DIMINUTIVE	اسم مصغّر	Diminutive
+NOUN_INSTRUMENT	اسم آلة	Instrument noun
+NOUN_ACTIVE_PART	اسم فاعل	Active participle
+NOUN_PASSIVE_PART	اسم مفعول	Passive participle
+NOUN_VERB_LIKE	اسم فعل	Verb noun
+NOUN_RELATIVE	اسم منسوب	Relational noun
+ADJ_COMP	اسم تفضيل	Elative
+ADJ_INTENS	صيغة مبالغة	Intensive form
+ADJ_QUALIT	صفة	Qualifying adjective
+ADV	ظرف	Adverb
+GERUND	مصدر	Verbal noun
+GERUND_INSTANT	مصدر مرّة	Noun of a single occurrence
+GERUND_MEEM	مصدر ميمي	Mīm verbal noun
+GERUND_PROFESSION	مصدر دال على حرفة	Verbal noun of a profession
+GERUND_STATE	مصدر هيئة	Verbal noun of manner
+COND	أداة شرط	Conditional
+PRON	ضمير	Pronoun
+OBJ_PRON	ضمير مفعول به	Object pronoun
+POSS_PRON	ضمير في تركيب إضافي	Possessive pronoun
+SUBJ_PRON	ضمير رفع	Subject pronoun
+PROTECT_NUN	نون الوقاية	Protective nūn
+EMPHATIC_NUN	نون التوكيد	Emphatic nūn
+NOON_V5	نون الأفعال الخمسة	Nūn of the five verbs
+RELATIVE_YA	ياء النسب	Nisba yāʾ
+IMPERF_PREF	حرف المضارعة	Imperfect prefix
+CV_PREF	سابقة الأمر	Imperative prefix
+NEG_PART	حرف نفي	Negation particle
+PART	حرف	Particle
+KAAFA_MAKFOUFA	كافّة ومكفوفة	Particle with blocking mā
+FUTURE_PART	حرف استقبال	Future particle
+INF_SUBJUNC_PART	حرف مصدري ناصب	Nominalizing subjunctive particle
+INTERROG_PRON	اسم استفهام	Interrogative pronoun
+DEM_PRON	اسم إشارة	Demonstrative
+EXCEPT_NOUN	اسم استثناء	Exception noun
+EXCEPT_PART	حرف استثناء	Exception particle
+REL_ADV	ظرف موصول	Relative adverb
+SUFF_FEM_TA	تاء التأنيث	Feminine tāʾ
+YES_NO_RESP_PART	حرف جواب	Response particle
+ABBREV	حروف مقطعة	Disjoint letters
+CURRENCY	اسم نقد	Currency noun
+FOREIGN	لفظ أعجمي	Foreign word
+SUFF	لاحقة	Suffix
+PREFIX	سابقة	Prefix
+DUAL	لاحقة التثنية	Dual ending
+MPL	لاحقة جمع المذكر	Masculine plural ending
+FPL	لاحقة جمع المؤنث	Feminine plural ending
+FEM	علامة تأنيث	Feminine ending
+ENDING	علامة إعرابية	Inflectional ending

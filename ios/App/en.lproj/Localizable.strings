@@ -117,3 +117,25 @@
 "prosody.unavailable" = "This passage cannot be scanned reliably. Check for missing or conflicting marks and mixed scripts. Passages matching protected sources are excluded.";
 "prosody.input" = "Use a single half-line or pairs separated by // or a line break. The check supports up to eight half-lines, each with 2–24 words. Some variations of the sixteen meters are outside its scope.";
 "prosody.source" = "For the conventions of prosodic spelling see ʿIlm al-ʿArūḍ wa-al-Qāfiyah.";
+
+"verse.reference" = "Verse grammar in MASAQ";
+"verse.browse" = "Word-by-word grammar";
+"verse.credits" = "MASAQ source and license";
+"verse.word" = "Word";
+"verse.morph" = "Form";
+"verse.form" = "Category";
+"verse.marker" = "Source marker";
+"verse.construct" = "Construct";
+"verse.clause" = "Phrase type";
+"verse.function" = "Phrase function";
+"verse.segments" = "Segments and additional readings";
+"verse.boundary" = "The source groups two words under one ID. This card shows only the corresponding segment.";
+"verse.limits" = "MASAQ version 5 provides this analysis. Other sources may differ in interpretation or notation. The Tanzil text stays unchanged.";
+"verse.review" = "Check how this source pairs the state with its marker.";
+"verse.unavailable" = "The grammar index could not be verified. The verse is still available. Reinstall to restore the index.";
+"verse.unaligned" = "Spelling differs";
+"verse.withheld" = "The spellings do not match exactly here. No MASAQ analysis is assigned to this occurrence.";
+"verse.loading" = "Opening the local grammar index";
+"verse.find" = "Find a word in this verse";
+"verse.noWord" = "No matching word in this verse. Try a whole word.";
+"verse.finishNumbers" = "Hide number pad";

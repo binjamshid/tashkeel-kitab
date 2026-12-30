@@ -12,6 +12,8 @@ SHARED = {
     "ArabicScorer-LICENSE.txt": "e9fe052b01607abc7d4d891702a76c3066010ff6d7984ba506d0ce2828f87666",
 }
 APP_ONLY = {
+    "VerseGrammar.json": "c0dfa96503b8e6b6787914b446d4105c873a35531f8da1dcd91b8448dbadd78d",
+    "MASAQ-LICENSE.txt": "2d2e9921a184d9cc0caafbdc4ca9ea7c3a3c26280852cf64eeca0a0ac9ed6fd4",
     "Kitab-Regular.woff2": "5a567554f823e7f46ffff2591472772242b873677e52755d069d3c351278289c",
     "ArabicScorer-policy.json": "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
     "tanzil-plain.txt": "99e5c6c43076f63aa81f9f22e5017dce477ee6d912bfb2a6b57c0c7931f4edfc",

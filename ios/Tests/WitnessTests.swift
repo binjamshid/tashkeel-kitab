@@ -36,6 +36,95 @@ final class WitnessTests: XCTestCase {
         }
     }
 
+    func testNumberedGrammarUsesAllVerifiedPositionsAndNeverShiftsAfterSpellingGaps() throws {
+        let grammar = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        let reference = try resource("tanzil-plain", "txt")
+        var seen = 0, assigned = 0, alternate = 0
+        var missing = [String]()
+        let rows = String(decoding: reference, as: UTF8.self).split(whereSeparator: \.isNewline)
+        for line in rows where line.first?.isNumber == true {
+            let fields = line.split(separator: "|")
+            let verse = try XCTUnwrap(Self.index.verse(chapter: try XCTUnwrap(Int(fields[0])),
+                                                       number: try XCTUnwrap(Int(fields[1]))))
+            let words = try XCTUnwrap(grammar.words(in: verse))
+            XCTAssertEqual(verse.words.count, words.count, verse.id)
+            seen += words.count
+            for (index, word) in words.enumerated() {
+                guard let word else { missing.append(verse.id + "." + String(index+1)); continue }
+                assigned += 1
+                if word.parts.contains(where: { $0.part == "Other_i3rab" }) { alternate += 1 }
+                if word.position != index || word.verseID != verse.id || word.parts.isEmpty ||
+                   word.sourceID < 1 || word.sourceID > 77_797 {
+                    XCTFail("Invalid alignment at " + verse.id)
+                }
+            }
+        }
+        XCTAssertEqual(seen, 77_800)
+        XCTAssertEqual(assigned, 77_797)
+        XCTAssertEqual(missing, ["5:31.14","17:32.3","39:56.5"])
+        XCTAssertGreaterThan(alternate, 1_600)
+        let split = try XCTUnwrap(Self.index.verse(chapter: 2, number: 181))
+        let pieces = try XCTUnwrap(grammar.words(in: split))
+        XCTAssertEqual(pieces[2]?.sourceID, 3305)
+        XCTAssertEqual(pieces[3]?.sourceID, 3305)
+        XCTAssertEqual(pieces[2]?.primary.role, "ADV_TIME")
+        XCTAssertEqual(pieces[3]?.primary.role, "COMPL")
+        XCTAssertEqual(pieces[4]?.sourceID, 3306)
+        let spelling = try XCTUnwrap(Self.index.verse(chapter: 17, number: 32))
+        let exception = try XCTUnwrap(grammar.words(in: spelling))
+        XCTAssertNil(exception[2])
+        XCTAssertEqual(exception[3]?.sourceID, 36603)
+    }
+
+    func testGrammarReferenceRequiresAnExactIsolatedWordAndNeverChangesAReading() throws {
+        let grammar = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let verse = try XCTUnwrap(Self.index.verse(chapter: 35, number: 28))
+        let source = "  «" + bare(verse.text) + "»"
+        let text = try XCTUnwrap(engine.analyze(source))
+        let occurrence = try XCTUnwrap(grammar.entries(in: text))
+        let object = try XCTUnwrap(occurrence[text.words[9].id])
+        let subject = try XCTUnwrap(occurrence[text.words[12].id])
+        XCTAssertEqual(object.primary.role, "OBJ")
+        XCTAssertEqual(object.primary.mode, "ACCUSATIVE")
+        XCTAssertEqual(object.primary.sign, "FATHA")
+        XCTAssertEqual(try XCTUnwrap(grammar.label(object.primary.role)).ar, "مفعول به")
+        XCTAssertEqual(subject.primary.role, "AGNT")
+        XCTAssertEqual(subject.primary.mode, "NOMINATIVE")
+        XCTAssertEqual(subject.primary.sign, "DHAMMA")
+        XCTAssertEqual(try XCTUnwrap(grammar.label(subject.primary.role)).en, "Verb subject")
+        XCTAssertEqual(text.forms.full, "  «" + verse.text + "»")
+        XCTAssertNil(grammar.entries(in: try XCTUnwrap(engine.analyze("📚 " + source))))
+        let repeated = try XCTUnwrap(engine.analyze("إياك نعبد وإياك نستعين"))
+        let entries = try XCTUnwrap(grammar.entries(in: repeated))
+        XCTAssertEqual(entries[repeated.words[0].id]?.sourceID, 14)
+        XCTAssertEqual(entries[repeated.words[2].id]?.sourceID, 16)
+        XCTAssertEqual(entries[repeated.words[2].id]?.parts.first?.part, "Prefix")
+        XCTAssertEqual(entries[repeated.words[2].id]?.primary.mode, "LOCAL_ACCUSATIVE")
+        for input in ["جاء الطالب", "كل نفس ذائقة الموت", "فبأي آلاء ربكما تكذبان",
+                      "قال إياك نعبد وإياك نستعين", "إيـاك نعبد وإياك نستعين",
+                      "إياك نعبدُ وإياكَ نَستعينَ", "إياك نعبد، وإياك نستعين"] {
+            XCTAssertNil(grammar.entries(in: try XCTUnwrap(engine.analyze(input))), input)
+        }
+    }
+
+    func testGrammarReferenceFailsClosedOnMissingOrAlteredMaterials() throws {
+        let data = try resource("VerseGrammar", "json")
+        let credit = try resource("MASAQ-LICENSE", "txt")
+        XCTAssertNotNil(ArabicVerseGrammar(data: data, credit: credit))
+        XCTAssertNil(ArabicVerseGrammar(data: nil, credit: credit))
+        XCTAssertNil(ArabicVerseGrammar(data: data, credit: nil))
+        XCTAssertNil(ArabicVerseGrammar(data: data, credit: credit + Data([0])))
+        var changed = data
+        changed[changed.count/2] ^= 1
+        XCTAssertNil(ArabicVerseGrammar(data: changed, credit: credit))
+        let grammar = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        let v = try XCTUnwrap(Self.index.verse(chapter: 1, number: 5))
+        let mismatch = ArabicWitness.Passage(id: "1:5", text: v.text + " ", words: v.words, note: nil, isVerse: true)
+        XCTAssertNil(grammar.words(in: mismatch))
+        XCTAssertNil(grammar.words(in: try rule("bukhari.1")))
+    }
+
     func testEveryNumberedVerseRetainsItsVerbatimReading() throws {
         let contents = String(decoding: try resource("tanzil-plain", "txt"), as: UTF8.self)
         let lines = contents.split(whereSeparator: \.isNewline).filter { $0.first?.isNumber == true }

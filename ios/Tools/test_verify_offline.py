@@ -36,6 +36,24 @@ class OfflineResourcesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unexpected"):
                 check_assets(root, extension=True)
 
+    def test_cited_grammar_and_credit_are_app_only_and_inseparable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in SHARED:
+                shutil.copyfile(ROOT / "ios/Resources" / name, root / name)
+            for name in ("VerseGrammar.json", "MASAQ-LICENSE.txt"):
+                self.assertIn(name, APP_ONLY)
+                source = ROOT / "ios/Resources" / name
+                target = root / name
+                shutil.copyfile(source, target)
+                with self.assertRaisesRegex(ValueError, "app-only"):
+                    check_assets(root, extension=True)
+                target.unlink()
+                target.symlink_to(root / "missing")
+                with self.assertRaisesRegex(ValueError, "app-only"):
+                    check_assets(root, extension=True)
+                target.unlink()
+
     def test_unpinned_analysis_weights_never_load(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

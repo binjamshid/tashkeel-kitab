@@ -86,6 +86,7 @@ def main():
         controls(ROOT / "scripts", "test_pdf.py", 3)
         controls(ROOT / "scripts", "test_offline_host.py", 2)
         controls(ROOT / "scripts", "test_simulator_network.py", 2)
+        controls(ROOT / "scripts", "test_verse_grammar.py", 5)
         controls(ROOT / "scripts", "export_workshop_test.py", 2)
         subprocess.run([sys.executable, "-B", ROOT / "scripts/witness_check.py",
                         "--verses", ROOT / "ios/Resources/tanzil-plain.txt"], check=True)

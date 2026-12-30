@@ -11,6 +11,8 @@ struct AnalysisPanel: View {
     @State private var showAll = true
     @State private var expanded = false
     @State private var showProsody = false
+    @State private var sourceIndex: ArabicVerseGrammar?
+    @State private var checkedSource = false
     @State private var openWords = Set<Int>()
     @State private var query = ""
     @FocusState private var searching: Bool
@@ -19,6 +21,7 @@ struct AnalysisPanel: View {
 
     var body: some View {
         if !analysis.words.isEmpty {
+            let entries = sourceIndex?.entries(in: analysis)
             VStack(alignment: .leading, spacing: 10) {
                 if !analysis.referenceAvailable {
                     Label("analysis.noReferences", systemImage: "exclamationmark.triangle")
@@ -114,7 +117,9 @@ struct AnalysisPanel: View {
                                     if word.protected {
                                         Image(systemName: "book.closed").accessibilityLabel(Text("analysis.reference"))
                                     }
-                                    if word.conflict || word.decision.uncertain || word.limitedContext {
+                                    if let ref = entries?[word.id], let title = sourceIndex?.label(ref.primary.title) {
+                                        Text(verbatim: arabic ? title.ar : title.en)
+                                    } else if word.conflict || word.decision.uncertain || word.limitedContext {
                                         Label("analysis.review", systemImage: "questionmark.circle")
                                     } else {
                                         Text(verbatim: arabic ? word.decision.role : word.decision.roleEN)
@@ -125,7 +130,7 @@ struct AnalysisPanel: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("analysis.word.\(word.id)")
                             .accessibilityValue(open ? Text("analysis.expanded") : Text("analysis.collapsed"))
-                            if open { detail(word) }
+                            if open { detail(word, source: entries?[word.id]) }
                             Divider()
                         }
                     }
@@ -134,6 +139,13 @@ struct AnalysisPanel: View {
             .padding(14)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
             .privacySensitive()
+            .task(id: analysis.protectedVerse != nil) {
+                guard analysis.protectedVerse != nil else { return }
+                let index = await Task.detached(priority: .userInitiated) { ArabicVerseGrammar.bundled }.value
+                guard !Task.isCancelled else { return }
+                sourceIndex = index
+                checkedSource = true
+            }
         }
     }
 
@@ -142,7 +154,7 @@ struct AnalysisPanel: View {
             .font(.footnote.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
     }
 
-    @ViewBuilder private func detail(_ word: ArabicAnalysis.Word) -> some View {
+    @ViewBuilder private func detail(_ word: ArabicAnalysis.Word, source: ArabicVerseGrammar.Word?) -> some View {
         let d = word.decision
         VStack(alignment: .leading, spacing: 10) {
             if let passage = analysis.commentary(for: word), let note = passage.note, let range = passage.locus {
@@ -163,6 +175,19 @@ struct AnalysisPanel: View {
                     fact("analysis.sourceCommentary", arabic ? commentary.ar : commentary.en)
                 }
                 Text("analysis.noteLimit").font(.footnote).foregroundStyle(.secondary)
+            }
+            if let sourceIndex, let source {
+                VerseGrammarCard(grammar: sourceIndex, entry: source, occurrence: word.id)
+            } else if analysis.protectedVerse != nil {
+                if !checkedSource {
+                    ProgressView("verse.loading")
+                } else if sourceIndex == nil {
+                    Label("verse.unavailable", systemImage: "exclamationmark.triangle")
+                } else {
+                    Label("verse.withheld", systemImage: "exclamationmark.triangle")
+                }
+            }
+            if analysis.protectedVerse != nil || analysis.commentary(for: word) != nil {
                 DisclosureGroup {
                     grammar(word)
                 } label: {

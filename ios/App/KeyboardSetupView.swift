@@ -90,6 +90,9 @@ struct KeyboardSetupView: View {
                         LicenseNoticeView(title: "analysis.syntaxLicense", resource: "ArabicSyntax-LICENSE")
                     }
                 }
+                NavigationLink("verse.credits") {
+                    LicenseNoticeView(title: "verse.credits", resource: "MASAQ-LICENSE")
+                }
                 NavigationLink("setup.license.code") {
                     LicenseNoticeView(title: "setup.license.code", resource: "LICENSE")
                 }
