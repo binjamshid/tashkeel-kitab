@@ -60,6 +60,6 @@ jobs:
             --family 'Kitab Public Proof' --format web --output-dir "$RUNNER_TEMP/proof"
           "$browser_tools/bin/python" -B scripts/check_web_fonts.py base/Kitab-Regular.woff2 \
             "$RUNNER_TEMP/proof/KitabPublicProof-Regular.woff2" --pinned --engine chromium --engine firefox
-      - name: Compare Swift Full output on all pinned inputs
+      - name: Verify both loopback controls and replay Swift with network access denied
         if: runner.os == 'macOS'
-        run: uv run --offline --no-project --python 3.12 python -B scripts/quality_ci.py --swift
+        run: uv run --offline --no-project --python 3.12 python -B scripts/offline_host.py
