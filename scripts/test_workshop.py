@@ -11,10 +11,23 @@ from unittest.mock import patch
 from workshop import (WorkshopError, inspect_file, local_bytes, preflight, publish, open_face,
                       describe_face, select_instance)
 from workshop_jobs import package, save_package, unicode_text
-from port_font import ROOT, append_empty, rename_font, resource, FIXTURE_SHA
+from port_font import remap_lookup, ROOT, append_empty, rename_font, resource, FIXTURE_SHA
 
 
 class WorkshopTests(unittest.TestCase):
+    def test_shared_space_chooses_canonical_path_only(self):
+        mapping = {"space": "same", "uni00A0": "same", "a": "same",
+                   "case.space": "x", "case.nbsp": "y"}
+        def remap(entries):
+            sub = SimpleNamespace(mapping=entries)
+            remap_lookup(SimpleNamespace(LookupType=1, SubTable=[sub]), mapping, {}, 1)
+            return sub.mapping
+        for entries in ({"space": "case.space", "uni00A0": "case.nbsp"},
+                        {"uni00A0": "case.nbsp", "space": "case.space"}):
+            self.assertEqual(remap(entries), {"same": "x"})
+        with self.assertRaisesRegex(ValueError, "incompatible"):
+            remap({"space": "case.space", "a": "case.nbsp"})
+
     def test_read_by_signature(self):
         with tempfile.TemporaryDirectory() as root:
             renamed = Path(root) / "wrong.otf"

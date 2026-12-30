@@ -15,6 +15,7 @@ struct WorkshopRules {
     let active: [Int]
     let extraClasses: [Int]
     var extra: Int { extraClasses.count }
+    let bases: [Int]
     let marks: [Int]
     let lookups: [WorkshopLookup]
 
@@ -63,9 +64,11 @@ struct WorkshopRules {
             symbols.append(Int(glyph))
             if code >= 0x064b { markIDs.append(Int(glyph)) }
         }
+        guard codes.starts(with: [32, 160]) else { throw WorkshopError.rules }
         guard missing.isEmpty else { throw WorkshopError.missing(missing) }
         guard !classes.isEmpty, glyphCount + classes.count <= 65535 else { throw WorkshopError.limit }
         symbols += Array(glyphCount..<(glyphCount + classes.count))
+        bases = Array(symbols.prefix(codes.count - markIDs.count))
         marks = markIDs
         let active = try reader.vector()
         let count = try reader.number()
@@ -123,14 +126,21 @@ struct WorkshopRules {
         var out = Data()
         if kind == 1 || kind == 2 {
             var entries = [Int: [Int]]()
+            var nonbreaking: [Int]?
             let count = try r.number()
             for _ in 0..<count {
-                let key = try symbol(r.number())
+                let index = try r.number()
+                let key = try symbol(index)
                 let outputs = try r.vector().map(symbol)
                 guard kind != 1 || outputs.count == 1 else { throw WorkshopError.rules }
+                // Several Arabic fonts share one glyph for U+0020 and U+00A0.
+                // Both tag paths eventually restore the same space. Only the
+                // ordinary-space path may claim that physical glyph.
+                if index == 1 && ids[0] == ids[1] && contextual { nonbreaking = outputs; continue }
                 if let old = entries[key], old != outputs { throw WorkshopError.layout }
                 entries[key] = outputs
             }
+            if let nonbreaking, entries[ids[0]] == nil { entries[ids[0]] = nonbreaking }
             let sorted = entries.keys.sorted()
             try out.wkWords([kind == 1 ? 2 : 1, 0, sorted.count])
             out.append(Data(count: sorted.count * 2))

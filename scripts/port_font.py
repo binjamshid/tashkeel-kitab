@@ -93,7 +93,7 @@ def prediction_lookups(kitab, tashkeel):
     return compiled.LookupList.Lookup[:offset], predictions
 
 
-def map_prediction_glyphs(kitab, tashkeel, target):
+def map_prediction_glyphs(kitab, tashkeel, target, *, contextual=False):
     source_cmap = kitab.getBestCmap()
     target_cmap = target.getBestCmap()
     required = {0x20} | set(map(ord, ARABIC_LETTERS)) | set(map(ord, DIACRITICS))
@@ -106,6 +106,13 @@ def map_prediction_glyphs(kitab, tashkeel, target):
 
     source_classes = tashkeel["GDEF"].table.GlyphClassDef.classDefs
     target_classes = target["GDEF"].table.GlyphClassDef.classDefs
+    if contextual:
+        # IGNORE_BASES skips native letters between temporary word tags.
+        # Some families omit the unjoined glyph from the base class.
+        for char in ARABIC_LETTERS + " ":
+            glyph = target_cmap[ord(char)]
+            if not target_classes.get(glyph):
+                target_classes[glyph] = 1
     for mark in DIACRITICS:
         glyph = target_cmap[ord(mark)]
         if target_classes.setdefault(glyph, 3) != 3:
@@ -140,6 +147,10 @@ def remap_lookup(lookup, glyphs, target_order, lookup_count):
         result = {}
         for glyph, value in mapping.items():
             name = glyphs[glyph]
+            # A shared physical space has one native glyph. Its temporary
+            # context tags must follow one route back to that same glyph.
+            if glyph == "uni00A0" and "space" in mapping and glyphs["space"] == name:
+                continue
             if result.setdefault(name, value) != value:
                 raise ValueError(f"Base glyph {name} maps to incompatible prediction rules")
         return result
@@ -322,7 +333,7 @@ def compile_face(target, family, model):
         lookups, predictions = prediction_lookups(kitab, tashkeel)
         if model is not None:
             predictions = add_contextual_case(tashkeel, lookups, predictions, model)
-        glyphs = map_prediction_glyphs(kitab, tashkeel, target)
+        glyphs = map_prediction_glyphs(kitab, tashkeel, target, contextual=model is not None)
         target_order = target.getReverseGlyphMap()
         for lookup in lookups:
             remap_lookup(lookup, glyphs, target_order, len(lookups))

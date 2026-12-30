@@ -238,9 +238,9 @@ def verse_rows(path):
     return verses
 
 
-# Five words on each side distinguish the competing verse openings in the
-# Simple Plain reference, including those sharing the first five words.
-WINDOW = 5
+# The pinned reference has two conflicting pairs at radius five. Radius six
+# distinguishes every guarded occurrence. test_verse_context checks all rows.
+WINDOW = 6
 
 
 def context(tokens, i):

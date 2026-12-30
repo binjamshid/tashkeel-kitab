@@ -274,6 +274,11 @@ private extension WorkshopFile {
             }
         default: throw WorkshopError.layout
         }
+        // The contextual pass skips GDEF bases, but several Arabic families
+        // omit the unjoined glyph from ClassDef. Fill only unclassified bases.
+        if rules.mode != .pinned {
+            for glyph in rules.bases where values[glyph, default: 0] == 0 { values[glyph] = 1 }
+        }
         for mark in rules.marks {
             guard values[mark, default: 3] == 3 else { throw WorkshopError.layout }
             values[mark] = 3

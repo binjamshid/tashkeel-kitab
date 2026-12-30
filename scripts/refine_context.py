@@ -325,7 +325,15 @@ def learn(rows, model):
     }
 
 
+def supported_roles(roles):
+    # A single preceding class does not establish whether a noun is bound
+    # in a construct. Require both history slots before introducing tanwin
+    # from a class-only estimate. Lexical and explicit evidence remain intact.
+    return [rule for rule in roles if len(rule[0]) >= 2 or not set(rule[-1]).intersection("ًٌٍ")]
+
+
 def refine(model, sequence, verses):
+    sequence = {**sequence, "roles": supported_roles(sequence["roles"])}
     words = vocabulary(model["governors"])
     changes = list(model["changes"]) + list(sequence.get("phrases", ())) + list(lexical_readings())
     guards = protect_verses(verses, words, changes, sequence=index_sequence(sequence))

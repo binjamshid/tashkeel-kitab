@@ -45,3 +45,12 @@ class PriorTests(unittest.TestCase):
                 f.write(b"changed")
             with self.assertRaises(ValueError):
                 verify_prior(font_path, prior)
+
+
+class ContextRoleTests(unittest.TestCase):
+    def test_short_class_histories_cannot_introduce_nunation(self):
+        from refine_context import supported_roles
+        long = ([1, 2], 3, [], "ٍ")
+        case = ([2], 3, [4], "ِ")
+        self.assertEqual(supported_roles([([1], 2, [3], "ٍ"), ([1], 2, [], "ٌّ"), case, long]),
+                         [case, long])
