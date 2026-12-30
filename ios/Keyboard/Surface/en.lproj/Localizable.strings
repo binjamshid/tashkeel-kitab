@@ -74,6 +74,7 @@
 "return.emergencyCall" = "Emergency Call";
 "return.continue" = "Continue";
 
+"feedback.reducedSuggestions" = "Using basic vowel suggestions";
 "feedback.engineUnavailable" = "Vowel suggestions unavailable";
 "feedback.invalidPrediction" = "Couldn’t suggest a form";
 "feedback.inputTooLong" = "Word too long for suggestions";

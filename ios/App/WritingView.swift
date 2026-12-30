@@ -397,6 +397,7 @@ private actor PassageVocalizer {
     private var didLoadFont = false
 
     private var scorer: ArabicScorer?
+    private var providers: ArabicProviders?
 
     func review(_ text: String, choices: [Int: String]) -> PassageReview.Result? {
         guard !Task.isCancelled else { return nil }
@@ -412,13 +413,16 @@ private actor PassageVocalizer {
         }
         guard !Task.isCancelled else { return nil }
         guard let engine else { return .fontUnavailable }
-        guard let forms = engine.analyze(text, choices: choices, scorer: scorer), forms.forms.raw.utf8.elementsEqual(text.utf8) else {
+        guard let forms = engine.analyze(text, choices: choices, scorer: scorer, sentence: providers?.sentence,
+                                         selection: providers?.selection, syntax: providers?.syntax),
+              forms.forms.raw.utf8.elementsEqual(text.utf8) else {
             return .invalidPrediction
         }
         return .forms(forms)
     }
 
     func releaseFont() {
+        providers = nil
         scorer = nil
         engine = nil
         didLoadFont = false

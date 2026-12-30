@@ -29,6 +29,34 @@ LOCI = {
     "ajurrum.opening": "الكلام هو اللفظ",
     "khaldun.society": "الإنسان مدني بالطبع",
     "maydani.2725": "ضيعت",
+    "2:2": "لا ريب فيه",
+    "2:25": "وعملوا الصالحات",
+    "3:92": "لن تنالوا البر",
+    "4:28": "وخلق الإنسان ضعيفا",
+    "4:86": "فحيوا بأحسن منها",
+    "12:4": "رأيت أحد عشر كوكبا",
+    "12:8": "وأخوه أحب إلى أبينا منا ونحن عصبة إن أبانا",
+    "49:10": "إنما المؤمنون إخوة",
+    "55:19": "مرج البحرين يلتقيان",
+    "94:6": "إن مع العسر يسرا",
+    "95:4": "في أحسن تقويم",
+    "112:3": "لم يلد ولم يولد",
+    "mubarrad.exclamation": "ما أحسن زيدا",
+}
+
+ANALYSIS_SOURCES = {
+    "2:2": "https://shamela.ws/book/22916/23",
+    "2:25": "https://shamela.org/gen/92f1f531e8e6e49ef990c951e5c3fc5d_gen.pdf#page=39",
+    "3:92": "https://shamela.ws/book/22916/759",
+    "4:28": "https://shamela.ws/book/2163/764",
+    "4:86": "https://shamela.ws/book/22916/1106",
+    "12:4": "https://shamela.ws/book/9617/1558",
+    "12:8": "https://shamela.ws/book/22916/2681",
+    "49:10": "https://shamela.ws/book/2163/4950",
+    "55:19": "https://shamela.ws/book/2163/5085",
+    "94:6": "https://shamela.ws/book/2163/5675",
+    "95:4": "https://shamela.ws/book/2163/5682",
+    "112:3": "https://corpus.quran.com/wordmorphology.jsp?location=(112:3:4)"
 }
 
 
@@ -67,6 +95,9 @@ def validate(pack, quran):
     require(len(entries) == len(pack["entries"]) and entries.keys() == LOCI.keys(), "coverage or duplicate")
     for key, note in entries.items():
         require(note["reference"].startswith("https://"), f"{key} locator")
+        if key in ANALYSIS_SOURCES:
+            require(note.get("analysisReference") == ANALYSIS_SOURCES[key], f"{key} analysis locator")
+            require(all(note["analysisSource"][lang] for lang in ("ar", "en")), f"{key} analysis source")
         for field in ("source", "edition", "rule", "argument", "alternative"):
             if field != "alternative" or field in note:
                 require(all(note[field][language].strip() for language in ("ar", "en")), f"{key} {field}")

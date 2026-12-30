@@ -73,6 +73,7 @@ struct KeyboardSurfaceTraits {
 
 enum KeyboardSurfaceFeedback: String {
     case engineUnavailable
+    case reducedSuggestions
     case invalidPrediction
     case inputTooLong
     case contextUnavailable

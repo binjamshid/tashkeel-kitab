@@ -66,12 +66,16 @@ final class KeyboardViewController: UIInputViewController {
     }
     private var keyboardHeight: NSLayoutConstraint?
     private var lastRestrictionEvent: UInt64?
+    private var reportedReducedSuggestions = false
     private var isLandscape: Bool { traitCollection.verticalSizeClass == .compact }
 
     private lazy var session = KeyboardInputSession(
         proxy: UIKitDocument(self),
         predictionAvailable: { [weak self] in self?.loader.engine != nil },
-        predict: { [weak self] text in self?.loader.engine?.keyboardForms(for: text, scorer: self?.loader.scorer) }
+        predict: { [weak self] text in
+            guard let loader = self?.loader else { return nil }
+            return loader.engine?.keyboardForms(for: text, scorer: loader.scorer, predictor: loader.predictor)
+        }
     )
 
     override func viewDidLoad() {
@@ -92,6 +96,7 @@ final class KeyboardViewController: UIInputViewController {
         )
         loader.onReady = { [weak self] in
             guard let self, self.isAttached else { return }
+            self.reportedReducedSuggestions = false
             self.render(self.session.refreshPrediction())
         }
         surface.onAction = { [weak self] action in
@@ -282,6 +287,9 @@ final class KeyboardViewController: UIInputViewController {
         case .predictionUnavailable: feedback = .engineUnavailable
         case .selectionTooLong: feedback = .inputTooLong
         case .documentChanged: feedback = .editNotApplied
+        case nil where state.hasPendingWord && loader.hasReducedSuggestions && !reportedReducedSuggestions:
+            reportedReducedSuggestions = true
+            feedback = .reducedSuggestions
         case .compositionCancelled, .finishPendingWord, nil: feedback = nil
         }
         surface.reportFeedback(feedback)

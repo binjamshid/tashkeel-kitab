@@ -1,0 +1,84 @@
+import CryptoKit
+import Foundation
+import XCTest
+
+final class SentenceTests: XCTestCase {
+    private func withFixture(_ body: (URL, String) throws -> Void) throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        var data = Data("TKBIDI01".utf8)
+        data.append(Data(count: ArabicSentence.byteCount - data.count))
+        // Final layer bias for fatḥa. 0x4000 is 2 in binary16.
+        data[data.count - 30 + 4*2 + 1] = 0x40
+        try data.write(to: file, options: .withoutOverwriting)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try body(file, SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined())
+    }
+
+    func testImmutableWeightsAndTypedEvidence() throws {
+        try withFixture { file, digest in
+            let model = try XCTUnwrap(ArabicSentence(url: file, expectedDigest: digest))
+            let words = ["ب", "كُتب", "عَلِّمَ", "رَحْمَٰن", "قَُ", "🖋️", "شَدّ"]
+            let predicted = try XCTUnwrap(model.predict(words))
+            XCTAssertEqual(predicted.count, words.count)
+            XCTAssertEqual(predicted[0]?.full, "بَ")
+            XCTAssertEqual(predicted[1]?.full, "كُتَبَ")
+            XCTAssertTrue(try XCTUnwrap(predicted[2]).full.utf8.elementsEqual(words[2].utf8))
+            XCTAssertEqual(predicted[3]?.full, "رَحْمَٰنَ")
+            XCTAssertNil(predicted[4])
+            XCTAssertNil(predicted[5])
+            XCTAssertTrue(try XCTUnwrap(predicted[6]).full.hasPrefix("شَدّ"))
+            XCTAssertNil(ArabicSentence(url: file, expectedDigest: String(repeating: "0", count: 64)))
+        }
+    }
+
+    func testWindowsAndBarriers() throws {
+        try withFixture { file, digest in
+            let model = try XCTUnwrap(ArabicSentence(url: file, expectedDigest: digest))
+            let words = (1...65).map { String(repeating: "س", count: $0 % 33 + 1) }
+            let output = try XCTUnwrap(model.predict(words))
+            XCTAssertEqual(output.count, words.count)
+            for (word, result) in zip(words, output) {
+                if word.count > 32 { XCTAssertNil(result) }
+                else { XCTAssertEqual(result?.full, String(repeating: "سَ", count: word.count)) }
+            }
+        }
+    }
+
+    func testRejectWrongMagicAndNonfiniteValues() throws {
+        try withFixture { file, _ in
+            let correct = try Data(contentsOf: file)
+            for (index, byte) in [(0, UInt8(0)), (9, UInt8(0x7c))] {
+                var data = correct
+                data[index] = byte
+                try data.write(to: file)
+                let pin = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+                XCTAssertNil(ArabicSentence(url: file, expectedDigest: pin))
+            }
+            try correct.dropLast().write(to: file)
+            XCTAssertNil(ArabicSentence(url: file, expectedDigest: ""))
+        }
+    }
+
+    func testKeyboardSeesOnlyThePendingCompositionAndTwoLeftWords() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var data = Data("TKKEYS01".utf8)
+        data.append(Data(count: ArabicSentence.keyboardBytes - data.count))
+        data[data.count - 21] = 0x40
+        try data.write(to: file)
+        let pin = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        XCTAssertNil(ArabicSentence(url: file, expectedDigest: pin))
+        let model = try XCTUnwrap(ArabicSentence(url: file, expectedDigest: pin, keyboard: true))
+        let output = try XCTUnwrap(model.predict(["كُتِبَ", "هذا", "على", "عِلْم"]))
+        XCTAssertTrue(output.dropLast().allSatisfy { $0 == nil })
+        XCTAssertEqual(try XCTUnwrap(output.last!).full, "عِلْمَ")
+        XCTAssertTrue(try XCTUnwrap(model.predict(["أمر", "نص", "🛑"])).allSatisfy { $0 == nil })
+        if let real = ArabicProviders.keyboard() {
+            let a = try XCTUnwrap(real.predict(["قال", "كنت", "في", "البيت"]))
+            let b = try XCTUnwrap(real.predict(["سمعت", "كنت", "في", "البيت"]))
+            XCTAssertEqual(try XCTUnwrap(a.last!).full, try XCTUnwrap(b.last!).full)
+        } else {
+            XCTAssertNil(ArabicProviders.keyboardPin)
+        }
+    }
+}

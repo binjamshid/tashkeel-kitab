@@ -23,3 +23,16 @@ class OfflineResourcesTests(unittest.TestCase):
             (root / "ArabicScorer.bin").write_bytes(b"corrupted")
             with self.assertRaisesRegex(ValueError, "digest"):
                 check_assets(root, extension=False)
+
+    def test_unpinned_analysis_weights_never_load(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("ArabicSentence.bin", "ArabicSyntax.bin", "KitabBayan-Regular.ttf"):
+                if name in APP_ONLY:
+                    continue
+                asset = root / name
+                asset.write_bytes(b"untrusted")
+                for extension in (False, True):
+                    with self.assertRaisesRegex(ValueError, "unexpected"):
+                        check_assets(root, extension=extension)
+                asset.unlink()

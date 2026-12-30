@@ -143,6 +143,392 @@
       "locus": [1,2],
       "argument": {"ar":"تُحكى تاء المخاطبة بالكسر في هذا المثل حتى عند مخاطبة رجل، كما يشرح الميداني. أمّا خارج المثل فتتبع التاء المخاطَب. ويروى أيضًا «في الصيف» بالجرّ.","en":"Al-Maydānī explains that the proverb retains feminine ti even when addressed to a man. Ordinary speech follows the addressee. A separate variant begins في الصيف with the genitive."},
       "scope": "fixed"
+    },
+    {
+      "id": "2:2",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ٢",
+        "en": "Quran · al-Baqarah 2:2"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:2",
+      "analysisReference": "https://shamela.ws/book/22916/23",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "اسم لا النافية للجنس",
+        "en": "The noun after categorical lā"
+      },
+      "locus": [
+        2,
+        5
+      ],
+      "argument": {
+        "ar": "ينفي التركيب جنس الريب. «ريبَ» اسم لا مفرد غير مضاف، مبني على الفتح في محل نصب. لذلك لا يلحقه التنوين.",
+        "en": "The construction excludes doubt altogether. The noun immediately after lā stands alone, so it has a fixed fatha in an accusative position and takes no nunation."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:25",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ٢٥",
+        "en": "Quran · al-Baqarah 2:25"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:25",
+      "analysisReference": "https://shamela.org/gen/92f1f531e8e6e49ef990c951e5c3fc5d_gen.pdf#page=39",
+      "analysisSource": {
+        "ar": "شرح الآجرومية · محمد حسن عبد الغفار",
+        "en": "Sharḥ al-Ājurrūmiyya · Muḥammad Ḥasan ʿAbd al-Ghaffār"
+      },
+      "rule": {
+        "ar": "نصب جمع المؤنث السالم بالكسرة",
+        "en": "Accusative with kasra"
+      },
+      "locus": [
+        3,
+        5
+      ],
+      "argument": {
+        "ar": "«الصالحاتِ» مفعول به للفعل «عملوا». والكسرة فيه علامة نصب نيابة عن الفتحة لأنه جمع مؤنث سالم. لا يكفي سماع الكسرة للحكم بالجر.",
+        "en": "The verb governs الصالحاتِ as its direct object. This feminine plural marks the accusative with kasra. The vowel alone cannot establish genitive case."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "3:92",
+      "source": {
+        "ar": "القرآن الكريم · آل عمران ٩٢",
+        "en": "Quran · Āl ʿImrān 3:92"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#3:92",
+      "analysisReference": "https://shamela.ws/book/22916/759",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "نصب الأفعال الخمسة بحذف النون",
+        "en": "Subjunctive by loss of nūn"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "دخلت «لن» على المضارع فحُذفت نون الرفع من «تنالوا». واو الجماعة فاعل، والألف بعدها فارقة في الكتابة. تظهر علامة النصب هنا بالحذف.",
+        "en": "Lan places the imperfect in the subjunctive. The indicative nūn is absent. The plural wāw is the subject and the following alif is orthographic."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "4:28",
+      "source": {
+        "ar": "القرآن الكريم · النساء ٢٨",
+        "en": "Quran · al-Nisāʾ 4:28"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#4:28",
+      "analysisReference": "https://shamela.ws/book/2163/764",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "نائب الفاعل والحال",
+        "en": "Passive subject and circumstantial qualifier"
+      },
+      "locus": [
+        5,
+        8
+      ],
+      "argument": {
+        "ar": "بُني «خُلِقَ» للمجهول فارتفع «الإنسانُ» على النيابة عن الفاعل. و«ضعيفًا» حال منصوبة تصف هيئة الإنسان.",
+        "en": "The passive verb makes الإنسانُ its nominative passive subject. The accusative ضعيفًا describes the state of that subject."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "4:86",
+      "source": {
+        "ar": "القرآن الكريم · النساء ٨٦",
+        "en": "Quran · al-Nisāʾ 4:86"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#4:86",
+      "analysisReference": "https://shamela.ws/book/22916/1106",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "جر الممنوع من الصرف بالفتحة",
+        "en": "A genitive marked with fatha"
+      },
+      "locus": [
+        3,
+        6
+      ],
+      "argument": {
+        "ar": "الباء حرف جر. «أحسنَ» اسم تفضيل على وزن أفعل، مجرور بالفتحة لتجرّده من أل والإضافة. قارن جرّه بالكسرة عند الإضافة في سورة التين.",
+        "en": "The preposition bi governs the elative أحسنَ. As a diptote without the article or a construct complement, it takes fatha in the genitive. Compare its construct form in al-Tīn."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "12:4",
+      "source": {
+        "ar": "القرآن الكريم · يوسف ٤",
+        "en": "Quran · Yūsuf 12:4"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#12:4",
+      "analysisReference": "https://shamela.ws/book/9617/1558",
+      "analysisSource": {
+        "ar": "المجتبى من مشكل إعراب القرآن",
+        "en": "Al-Mujtabā min mushkil iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "العدد المركب وتمييزه",
+        "en": "Compound numeral and its specification"
+      },
+      "locus": [
+        7,
+        11
+      ],
+      "argument": {
+        "ar": "العدد «أحدَ عشرَ» مبني على فتح الجزأين في محل نصب مفعول به. يبيّن «كوكبًا» جنس المعدود، وهو تمييز مفرد منصوب.",
+        "en": "Both parts of the compound numeral end in fixed fatha. Together they occupy the object position. The singular accusative كوكبًا specifies what was counted."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "12:8",
+      "source": {
+        "ar": "القرآن الكريم · يوسف ٨",
+        "en": "Quran · Yūsuf 12:8"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#12:8",
+      "analysisReference": "https://shamela.ws/book/22916/2681",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "إعراب الأسماء الخمسة قبل الضمير",
+        "en": "Letter signs before possessive pronouns"
+      },
+      "locus": [
+        3,
+        12
+      ],
+      "argument": {
+        "ar": "«أخوه» مرفوع بالواو عطفًا على يوسف. و«أبينا» مجرور بالياء بعد «إلى»، و«أبانا» منصوب بالألف لأنه اسم إنّ. علامة الإعراب تسبق الضمير في المواضع الثلاثة.",
+        "en": "The coordinated noun أخوه shows nominative wāw. After ilā, أبينا shows genitive yāʾ. As the noun governed by inna, أبانا shows accusative alif. Each sign precedes the pronoun."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "49:10",
+      "source": {
+        "ar": "القرآن الكريم · الحجرات ١٠",
+        "en": "Quran · al-Ḥujurāt 49:10"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#49:10",
+      "analysisReference": "https://shamela.ws/book/2163/4950",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "كفّ إنّ ورفع جمع المذكر السالم",
+        "en": "Restrictive innamā and nominative plural"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "كفّت «ما» إنّ عن العمل فارتفع «المؤمنونَ» على الابتداء، و«إخوةٌ» خبره. علامة الرفع الواو، وأما فتحة النون فليست علامة نصب.",
+        "en": "Mā suspends the accusative effect of inna. The subject المؤمنونَ is nominative by wāw, and إخوةٌ is its predicate. The fatha on the final nūn does not mark case."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "55:19",
+      "source": {
+        "ar": "القرآن الكريم · الرحمن ١٩",
+        "en": "Quran · al-Raḥmān 55:19"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#55:19",
+      "analysisReference": "https://shamela.ws/book/2163/5085",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "نصب المثنى ورفع المضارع",
+        "en": "Dual object and indicative verb"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "«البحرينِ» مفعول به منصوب بالياء لأنه مثنى. وفي «يلتقيانِ» الألف فاعل وثبوت النون علامة رفع. اتفقت كسرة النون واختلفت العلامة والوظيفة.",
+        "en": "The dual object البحرينِ takes accusative yāʾ. In يلتقيانِ, the alif marks the dual subject and retention of nūn marks the indicative. Both end in a kasra on nūn."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "94:6",
+      "source": {
+        "ar": "القرآن الكريم · الشرح ٦",
+        "en": "Quran · al-Sharḥ 94:6"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#94:6",
+      "analysisReference": "https://shamela.ws/book/2163/5675",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "تقديم خبر إنّ الظرفي",
+        "en": "Fronted adverbial predicate of inna"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "تعلّق الظرف «مع» بخبر إنّ المحذوف المقدّم، و«العسرِ» مضاف إليه. أما «يسرًا» فهو اسم إنّ المؤخّر منصوب بالفتحة.",
+        "en": "The adverbial phrase supplies the fronted predicate of inna. العسرِ is a genitive complement, while يسرًا is the delayed accusative noun of inna."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "95:4",
+      "source": {
+        "ar": "القرآن الكريم · التين ٤",
+        "en": "Quran · al-Tīn 95:4"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#95:4",
+      "analysisReference": "https://shamela.ws/book/2163/5682",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "جر الممنوع من الصرف المضاف بالكسرة",
+        "en": "Kasra on a diptote in construct"
+      },
+      "locus": [
+        3,
+        6
+      ],
+      "argument": {
+        "ar": "«أحسنِ» مجرور بفي، وهو مضاف إلى «تقويمٍ»، فجرّ بالكسرة. يظهر أثر الإضافة عند مقارنته بلفظ «بأحسنَ منها» في سورة النساء.",
+        "en": "The preposition fī governs أحسنِ. Its construct complement تقويمٍ licenses genitive kasra. Compare the form with fatha in al-Nisāʾ."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "112:3",
+      "source": {
+        "ar": "القرآن الكريم · الإخلاص ٣",
+        "en": "Quran · al-Ikhlāṣ 112:3"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#112:3",
+      "analysisReference": "https://corpus.quran.com/wordmorphology.jsp?location=(112:3:4)",
+      "analysisSource": {
+        "ar": "المدونة القرآنية بجامعة ليدز · الصرف",
+        "en": "Quranic Arabic Corpus · Morphology"
+      },
+      "rule": {
+        "ar": "جزم المضارع معلومًا ومجهولًا",
+        "en": "Jussive in active and passive forms"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "سبق كلًّا من «يلدْ» و«يولدْ» حرفُ الجزم «لم»، فسكّنت الدال فيهما. تغيّر البناء من المعلوم إلى المجهول وبقي الجزم.",
+        "en": "Each imperfect follows lam and takes jussive sukun on dāl. The second verb is passive, with the same mood as the active first verb."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "mubarrad.exclamation",
+      "source": {
+        "ar": "المبرّد · المقتضب · باب التعجّب",
+        "en": "Al-Mubarrad · al-Muqtaḍab · Exclamation"
+      },
+      "edition": {
+        "ar": "الشاملة · الجزء الرابع · ص ١٧٣ · نقل إملائي",
+        "en": "Shamela · vol. 4, p. 173 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/6965/1187",
+      "text": "وذلك قولك ما أحسن زيدا وما أكرم عبد الله",
+      "rule": {
+        "ar": "صيغة ما أفعل للتعجب",
+        "en": "The mā afʿala exclamation"
+      },
+      "locus": [
+        2,
+        5
+      ],
+      "argument": {
+        "ar": "«ما» نكرة تامّة في محلّ رفع مبتدأ. و«أحسنَ» فعل ماضٍ جامد فاعله ضمير مستتر يعود عليها، و«زيدًا» مفعول به منصوب. والجملة الفعلية خبر المبتدأ.",
+        "en": "Mā is an indefinite pronoun in topic position. The fixed verb has an implicit subject referring to mā and takes زيدًا as its object. The verbal clause supplies the predicate."
+      },
+      "scope": "regular"
     }
   ]
 }

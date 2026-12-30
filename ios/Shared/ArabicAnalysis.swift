@@ -14,6 +14,53 @@ struct ArabicAnalysis: Sendable {
         let conflict: Bool
         let limitedContext: Bool
         var range: NSRange { NSRange(location: id, length: source.utf16.count) }
+        var carrierCluster: String? {
+            guard !conflict, let i = decision.carrier, let units = ArabicMarks.units(full),
+                  units.indices.contains(i) else { return nil }
+            return String(String.UnicodeScalarView(units[i]))
+        }
+        var finalCluster: String? {
+            guard let last = ArabicMarks.units(full)?.last else { return nil }
+            return String(String.UnicodeScalarView(last))
+        }
+        /// These IDs illustrate the construction. They carry no authority
+        /// over the wording of a user's passage and never supply predictions.
+        var illustrations: [ArabicWitness.Passage] {
+            guard !protected && !conflict && decision.hasResolvedRole else { return [] }
+            let d = decision
+            let bare = String(full.unicodeScalars.filter { !EngineGlyph.isMark($0) })
+            let ids: [String]
+            if d.role == "نائب فاعل" || d.role == "حال" {
+                ids = ["4:28"]
+            } else if d.role == "ما التعجبية" || d.role == "فعل التعجب" {
+                ids = ["mubarrad.exclamation"]
+            } else if d.role == "اسم لا" || d.role == "لا النافية للجنس" {
+                ids = ["2:2"]
+            } else if d.sign == "حذف النون" && d.state == "منصوب" {
+                ids = ["3:92"]
+            } else if d.state == "مجزوم" && d.sign.contains("السكون") {
+                ids = ["112:3"]
+            } else if d.state == "مجرور" && (d.sign.contains("الفتحة") || bare == "أحسن") {
+                ids = ["4:86", "95:4"]
+            } else if d.state == "منصوب" && d.sign.contains("الكسرة") {
+                ids = ["2:25"]
+            } else if d.role == "تمييز" && d.reason.contains("العدد") {
+                ids = ["12:4"]
+            } else if d.role == "اسم إن" {
+                ids = ["94:6"]
+            } else if d.sign == "الواو" && bare.hasSuffix("ون") {
+                ids = ["49:10"]
+            } else if d.state == "منصوب" && d.sign == "الياء" && bare.hasSuffix("ين")
+                        && full.last?.unicodeScalars.contains("ِ") == true {
+                ids = ["55:19"]
+            } else if ["الواو", "الألف", "الياء"].contains(d.sign)
+                        && ["أب", "أخ", "حم", "ذو", "ذا", "ذي"].contains(where: { bare.hasPrefix($0) }) {
+                ids = ["12:8"]
+            } else {
+                return []
+            }
+            return ids.compactMap { ArabicWitness.shared.illustration($0) }
+        }
         var parts: [String] {
             let units = Array(full)
             let bounds = [0] + decision.cuts.filter { $0 < units.count } + [units.count]
@@ -120,13 +167,15 @@ private struct ArabicSpan {
 }
 
 extension TashkeelEngine {
-    func keyboardForms(for text: String, scorer: ArabicScorer? = nil) -> VocalizedForms? {
+    func keyboardForms(for text: String, scorer: ArabicScorer? = nil, predictor: ArabicSentence? = nil) -> VocalizedForms? {
         guard text.utf16.prefix(Self.maximumUTF16Length + 1).count <= Self.maximumUTF16Length else { return nil }
-        return analyze(text, keyboard: true, scorer: scorer)?.forms
+        return analyze(text, keyboard: true, scorer: scorer, sentence: predictor)?.forms
     }
 
     func analyze(_ text: String, choices: [Int: String] = [:], keyboard: Bool = false,
-                 scorer: ArabicScorer? = nil) -> ArabicAnalysis? {
+                 scorer: ArabicScorer? = nil, sentence: ArabicSentence? = nil,
+                 selection: ArabicSelection? = nil, syntax: ArabicSyntax? = nil,
+                 observe: ((ArabicSelection.Evidence) -> Void)? = nil) -> ArabicAnalysis? {
         guard let (spans, trailing) = ArabicSpan.tokenize(text), !Task.isCancelled else { return nil }
         let evidence = keyboard ? nil : ArabicWitness.shared.lookup(text)
         let references = evidence?.protectedWords ?? [:]
@@ -170,19 +219,72 @@ extension TashkeelEngine {
                     baseline = bounded.map { forms(for: $0)?.full ?? $0 }
                 }
                 let ranked = scorer?.predict(bounded, baseline: baseline, leftOnly: keyboard) ?? baseline
-                let decisions = ArabicGrammar.analyze(bounded, baseline: ranked.count == bounded.count ? ranked : baseline, pending: keyboard && range.upperBound == spans.count)
-                guard decisions.count == context.count else { return nil }
+                // The extension uses only the dedicated prefix model and
+                // only for the pending word, never accepted history.
+                let proposals: [ArabicSentence.Reading?]?
+                let eligible = keyboard ? range.upperBound == spans.count && stop == end
+                                        : evidence?.verbatimVerse != true && references.isEmpty && bounded.count > 1
+                if let sentence, sentence.keyboardOnly == keyboard, eligible {
+                    guard let predictions = sentence.predict(bounded) else { return nil }
+                    proposals = predictions
+                } else {
+                    proposals = nil
+                }
+                var mean = 0
+                if let proposals, selection != nil || observe != nil {
+                    let values = proposals.compactMap { $0?.probabilities.last }
+                    mean = Int((1000 * values.reduce(0, +) / Float(max(values.count, 1))).rounded())
+                }
+                var hints: [ArabicSyntax.Hint?]?
+                if !keyboard, let syntax, bounded.count > 1, references.isEmpty, evidence?.verbatimVerse != true {
+                    guard let predictions = syntax.predict(bounded) else { return nil }
+                    hints = predictions
+                }
+                let parsed = ArabicGrammar.analyze(bounded, baseline: ranked.count == bounded.count ? ranked : baseline, pending: keyboard && range.upperBound == spans.count)
+                guard parsed.count == context.count else { return nil }
+                let delimiter = end < spans.count ? spans[end].prefix : trailing
+                let inflected = ArabicInflection.refine(bounded, decisions: parsed)
+                let disambiguated = ArabicSenses.refine(bounded, decisions: inflected)
+                let contextual = ArabicNumbers.refine(bounded, decisions: disambiguated)
+                let construction = clipped ? nil : ArabicConstruction.analyze(bounded, prior: contextual, delimiter: delimiter)
+                let decisions = construction ?? contextual
                 let useSelector = scorer != nil && !keyboard && ranked.count == context.count
                 let allLabeled = decisions.allSatisfy(\.hasResolvedRole)
+                // With an explicitly vocalized predicate, keep its subject and
+                // object as one analysis. An unresolved order may be reviewed,
+                // but separate spelling votes must not produce two genitives.
+                let subjects = Set(decisions.filter { $0.role == "فاعل" }.compactMap(\.governor))
+                let objects = Set(decisions.filter { $0.role.hasPrefix("مفعول به") }.compactMap(\.governor))
+                let paired = subjects.intersection(objects).filter { j in
+                    bounded.indices.contains(j) && decisions[j].pos.hasPrefix("فعل")
+                        && bounded[j].unicodeScalars.contains(where: ArabicMarks.short)
+                }
                 for index in cursor..<stop {
                     let i = index - range.lowerBound
                     let span = context[i]
                     let original = span.word
-                    let decision = decisions[i]
+                    var decision = decisions[i]
                     let locked = references[span.id]
                     let override = choices[span.id]
                     let selected: String
-                    if useSelector, !bounded[i].isEmpty, let policy = ReadingPolicy.bundled {
+                    let changedAnalysis = parsed[i].reading != decision.reading || parsed[i].role != decision.role
+                        || parsed[i].carrier != decision.carrier || parsed[i].sign != decision.sign
+                    // An uncertain neighbour cannot undo a supported passive
+                    // argument, a letter sign or a governing particle's mood.
+                    let head = decision.governor.flatMap { decisions.indices.contains($0) ? decisions[$0] : nil }
+                    let directed = head?.role == "لا الناهية" || decision.role == "لا الناهية"
+                    let pairedArgument = decision.governor.map { paired.contains($0) } == true
+                        && (decision.role == "فاعل" || decision.role.hasPrefix("مفعول به"))
+                    let constrained = directed || pairedArgument || (!decision.uncertain && (
+                        (decision.role == "نائب فاعل" && head?.pos.contains("للمجهول") == true)
+                        || ["الألف", "الواو", "الياء"].contains(decision.sign)
+                        || (decision.state == "مجرور" && decision.sign.contains("الفتحة"))
+                        || decision.pos == "فعل أمر" || head?.pos == "فعل أمر"
+                        || (decision.pos.hasPrefix("فعل مضارع") && decision.governor != nil)
+                        || (decision.role == "تمييز" && decision.carrier != nil)))
+                    if construction != nil || changedAnalysis || constrained {
+                        selected = decision.reading
+                    } else if useSelector, !bounded[i].isEmpty, let policy = ReadingPolicy.bundled {
                         selected = policy.select(decision, original: original, prior: baseline[i],
                                                  ranked: ranked[i], allLabeled: allLabeled)
                     } else if useSelector && !allLabeled && !original.unicodeScalars.contains(where: EngineGlyph.isMark) {
@@ -190,7 +292,28 @@ extension TashkeelEngine {
                     } else {
                         selected = decision.reading
                     }
-                    let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : selected)
+                    let proposal = proposals?[i]
+                    let allowSentence = construction == nil && !changedAnalysis && !constrained
+                    var proposed: String?
+                    if allowSentence, let proposal, locked == nil, override == nil {
+                        if (selection != nil || observe != nil),
+                           let comparison = ArabicSelection.compare(offset: span.id, raw: original, local: selected,
+                               sentence: proposal, font: baseline[i], scored: ranked[i], decision: decision,
+                               index: i, count: bounded.count, allLabeled: allLabeled, mean: mean) {
+                            observe?(comparison)
+                            if let selection, !(allLabeled && bounded.count <= 6 && !decision.uncertain) {
+                                proposed = selection.useSentence(comparison.features) ? proposal.full : selected
+                            }
+                        }
+                        if proposed == nil {
+                            proposed = proposal.select(local: selected, decision: decision,
+                                                       words: bounded.count, allLabeled: allLabeled, pending: keyboard)
+                        }
+                    }
+                    let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : proposed ?? selected)
+                    if let hints, allowSentence, locked == nil, override == nil, !allLabeled || bounded.count > 6 {
+                        decision = ArabicSyntax.refine(decision, reading: chosen, index: i, words: bounded, hints: hints)
+                    }
                     let candidate = ArabicMarks.merge(original, chosen, carrier: decision.displayEnding(in: original))
                     let literal = VocalizedForms(raw: original, full: original, internalOnly: original)
                     let tooLong = bounded[i].isEmpty
@@ -204,7 +327,12 @@ extension TashkeelEngine {
                     completion += span.prefix + String(filled)
                     var alternatives: [String] = []
                     if locked == nil && !tooLong {
-                        for alternative in decision.alternatives + [decision.reading, baseline[i]] {
+                        var fallback = construction == nil ? [decision.reading, baseline[i]] : []
+                        if allowSentence, let proposal {
+                            if chosen != selected { fallback.append(selected) }
+                            if let next = proposal.next, proposed == proposal.full { fallback.append(next) }
+                        }
+                        for alternative in decision.alternatives + fallback {
                             guard let value = ArabicMarks.merge(original, alternative, carrier: decision.carrier)?.full,
                                   value != result.full, value != original, !alternatives.contains(value) else { continue }
                             alternatives.append(value)
@@ -212,7 +340,7 @@ extension TashkeelEngine {
                     }
                     let governor = decision.governor.flatMap { context.indices.contains($0) ? context[$0].id : nil }
                     let incompatible = ArabicMarks.merge(result.full, decision.reading, carrier: nil) == nil
-                        || (selected != decision.reading && result.full != decision.reading && decision.carrier != nil)
+                        || (chosen != decision.reading && result.full != decision.reading && decision.carrier != nil)
                     words.append(.init(id: span.id, source: original, full: result.full, decision: decision,
                                        governor: governor, alternatives: alternatives, protected: locked != nil,
                                        conflict: candidate == nil || incompatible, limitedContext: clipped || tooLong))

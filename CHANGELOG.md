@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Resolve word senses, governing particles, relative clauses, number agreement and case carriers before attached pronouns. Explain competing readings in English and Arabic.
+- Separate illustrative evidence from verbatim matches and provide 25 offline grammatical notes. Preserve all numbered source text.
+- Support separately pinned local sentence, morphology and prefix-only predictors. Keep training dependencies off the installed products.
+- Apply bounded word-sense rules to compatible font exports, including adjacent manual-vowel constraints. Check the marked original in both language modes.
+
 - Index contextual font rules by neighboring letters and compare rendered glyphs, positions and clusters across builds.
 - Keep ordered vowel candidates separate in the editor, protect supported genitives and preserve verbatim short or repeated verses without assigning a unique source. Verify all 6,236 verse lookups and editor outputs in Swift CI.
 

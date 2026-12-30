@@ -19,19 +19,29 @@ final class OfflinePerformanceTests: XCTestCase {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "ArabicScorer", withExtension: "bin"))
         let count = editor ? 250 : 3
         XCTAssertEqual(text.split(separator: " ").count, count)
-        func make() throws -> (TashkeelEngine, ArabicScorer) {
-            let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        typealias Providers = (TashkeelEngine, ArabicScorer, ArabicProviders?, ArabicSentence?)
+        func make() throws -> Providers {
+            let engine: TashkeelEngine
+            if editor, let face = Bundle.main.url(forResource: "KitabBayan-Regular", withExtension: "ttf") {
+                engine = try XCTUnwrap(TashkeelEngine.contextual(url: face))
+            } else {
+                engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+            }
             let model = try XCTUnwrap(ArabicScorer(url: url))
-            return (engine, model)
+            let pack = editor ? try XCTUnwrap(ArabicProviders()) : nil
+            let keyboard = editor ? nil : ArabicProviders.keyboard()
+            if !editor { XCTAssertEqual(keyboard != nil, ArabicProviders.keyboardPin != nil) }
+            return (engine, model, pack, keyboard)
         }
-        func invoke(_ providers: (TashkeelEngine, ArabicScorer)) throws {
-            let (engine, model) = providers
+        func invoke(_ providers: Providers) throws {
+            let (engine, model, pack, keyboard) = providers
             if editor {
-                let result = try XCTUnwrap(engine.analyze(text, scorer: model))
+                let result = try XCTUnwrap(engine.analyze(text, scorer: model, sentence: pack?.sentence,
+                                                          selection: pack?.selection, syntax: pack?.syntax))
                 XCTAssertEqual(result.words.count, count)
                 XCTAssertTrue(result.modelAvailable && result.referenceAvailable)
             } else {
-                let result = try XCTUnwrap(engine.keyboardForms(for: text, scorer: model))
+                let result = try XCTUnwrap(engine.keyboardForms(for: text, scorer: model, predictor: keyboard))
                 XCTAssertTrue(result.full.hasSuffix("بِ"))
             }
         }

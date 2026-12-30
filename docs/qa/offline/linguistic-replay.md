@@ -1,0 +1,85 @@
+# Arabic reading and grammatical evidence
+
+The editor distinguishes a spelling decision from a grammatical explanation. A high-scoring vowel is evidence about the reading. Identifying a subject, its governing verb and the reason for its case requires separate evidence. A spelling copied from a source is never a training label for grammatical roles.
+
+## What changes a reading
+
+- Explicit marks and individually accepted readings take precedence. The original Unicode text, including mark order and punctuation, stays available throughout review.
+- The parser tracks argument slots, relative clauses, governors, agreement and ambiguity. The noun pass locates the sign before an attached pronoun. It distinguishes a visible vowel, a letter sign and an estimated case. For example, the last mark in كِتَابَهُ belongs to the pronoun, while the accusative is on ب.
+- Lexical cues distinguish such readings as the banner in رفع الحارس العلم and knowledge in طلب الطالب العلم. Unsupported readings remain reviewable. Arabic and English glosses explain the choices.
+- A construction can depend on multiple words. In ما أجمل السماء, punctuation helps rank a question and an exclamation. A supplied case vowel can reverse that ranking. An incompatible pair stays visible for correction. For the grammatical distinction see [al-ʿUkbarī on ambiguity](https://shamela.ws/book/13786/46) and [al-Mubarrad on exclamations](https://shamela.ws/book/6965/1187).
+- The review panel offers examples of the same rule separately from exact textual matches. The [evidence pack](../../../ios/Resources/Witnesses.json) records its source ranges, locators, analyses and competing views. The numbered text comes from the existing [Tanzil](https://tanzil.net/) asset. Links are bibliographic information. No lookup or analysis requires opening them.
+- The keyboard reads only the pending word and at most two preceding words. An accepted word is never retroactively edited. The keyboard and the full editor have different information, so their accuracy must be measured independently.
+
+For conventional pausal reading the panel describes the sound without altering the text. See the account of [nunation at a pause](https://shamela.ws/book/11750/131) and [the feminine ending](https://shamela.ws/book/11750/132). This is prose guidance. It does not provide a separate Quranic recitation.
+
+## Input rights and evaluation boundaries
+
+Use locally authorized files, outside the checkout. Keep training inputs, traces, raw examples and experimental weights out of the public distribution until cleared. The reference app keeps its pinned assets. Private staging can add the verified contextual font, sentence weights, optional selector, syntax estimates and smaller prefix model. An absent optional provider selects the fallback. A present mismatched resource fails verification.
+
+| Data | Role in the experiments | Limits |
+|---|---|---|
+| [Fadel et al. corpus](https://github.com/AliOsm/arabic-text-diacritization/tree/e083579c03e489936200b69d792fd426bb576743/dataset) | Classical text for fitting, validation and a separate diagnostic | Retain the existing training notice. The diagnostic informed engineering and cannot be counted as blind evidence. |
+| [QCRI Wikipedia data and WikiNews](https://github.com/qcri/advancing-arabic-diacritization/tree/b677f2e35818fe1cc8c71c06a250416e5e4622d1) | Modern text for a mixed experiment, and separately aligned news readings for comparison | The authors identify the Wikipedia vowels as machine-generated. They are neither human gold nor evidence for grammatical roles. Keep weights local pending clearance. |
+| [Arabic PADT r2.17](https://github.com/UniversalDependencies/UD_Arabic-PADT/tree/e9744f8efb593ce746c46df3edfbfb102957b38a) | The optional morphology experiment uses only the official training partition. The development split diagnoses coverage. Reserve the test split for a frozen candidate. | Derived from the Prague Arabic Dependency Treebank, Hajič et al., 2009. The [annotation license](https://github.com/UniversalDependencies/UD_Arabic-PADT/blob/e9744f8efb593ce746c46df3edfbfb102957b38a/LICENSE.txt) is CC BY-NC-SA 3.0. This experiment is for local noncommercial research. The UD conversion does not adjudicate classical Arabic explanations. |
+
+For the PADT experiment, the noncommercial local package includes the matching attribution and license. The source annotations remain separate from the product. No materials from the official development or test splits contribute to fitting the syntax model. Its case and mood heads receive the morphological tags of unambiguous host tokens. A dependency prediction alone cannot assign an Arabic governor. Inference requires a compatible part of speech and visible sign. A role requires further evidence, such as the actual preposition or a compatible preceding predicate. These decisions are flagged for review.
+
+## Reproduce fitting
+
+Use the [existing preparation steps](scorer.md) for cleaned Fadel text and [the combined preparation](reproduce-fonts.md) for the mixed corpus. Keep the Fadel portion first. Python 3.12, NumPy 2.6.0 and PyTorch 2.16.0 were used for development. PyTorch is needed only to fit weights. The following commands assume dependencies and data are already available. The Python scoring tools use the versions in the offline CI job. Output directories must be new.
+
+```sh
+python -B scripts/train_sentence.py --device mps --epochs 12 --seed 42 \
+  --train "$DATA/fadel-clean.txt" --validation "$DATA/fadel-val.txt" --output "$RUN/classical"
+python -B scripts/train_sentence.py --device mps --epochs 12 --seed 42 \
+  --train "$DATA/context-train.txt" --validation "$DATA/fadel-val.txt" \
+  --first-register "$DATA/fadel-clean.txt" --output "$RUN/mixed"
+python -B scripts/train_keys.py "$DATA" "$RUN/keys" --device mps --epochs 14
+python -B scripts/train_structure.py "$PADT/ar_padt-ud-train.conllu" "$RUN/syntax" --device mps --epochs 24
+```
+
+The sentence and keyboard loaders remove duplicate training lines and reserve a hash bucket of approximately 5%. The mixed validation set combines the Fadel validation file with a separate slice of at least 100,000 reserved words after the classical prefix. The keyboard draws up to 500,000 pending compositions per epoch, masks all positions after the composition and computes loss only on its current letters. The syntax model independently reserves entire sentences from its training split. It fits part of speech, case or mood, coarse relation and bounded head distance. No training occurs on a user's device.
+
+The sentence and prefix criteria minimize the sum of letter and final-cluster error rates on validation. Choose the best recorded checkpoint, never the run that looks best on the diagnostic. The syntax experiment weights validation accuracy for part of speech, coarse relation, state and head distance by 1, 0.5, 1.5 and 0.25 respectively. Preserve the recorded weight hashes. Different hardware and floating-point kernels may change a fresh training run.
+
+For an additional prefix experiment use `train_keys.py` with `--start-from`, the matching `--digest`, a new output directory and `--epochs 16`. The loader verifies a byte-identical weight round trip before starting a new optimizer with a lower initial rate and a separate seed. Compare the resulting checkpoint with the first run.
+
+The optional whole-word selection tree is a separate experiment. Run [fit_selection.py](../../../scripts/fit_selection.py) on disjoint calibration rows and exclude the diagnostic prose and news. Selection folds use an independent hash prefix. Each source must have both training and held-out rows. Report results per source and reject a policy that masks a regression. The selector cannot be installed against a different predictor digest.
+
+## Evaluate the installed paths
+
+Run from the repository root. Use an absolute path for each input. In addition to the public controls, exercise a real isolated stage with its matching Swift pins and the bundle verifier. The public and private configurations are separate test surfaces.
+
+```sh
+python -B scripts/quality_ci.py
+python -B scripts/quality_ci.py --swift
+python -B scripts/quality_ci.py --swift --stage "$STAGE"
+python -B ios/Tools/verify_offline.py "$APP"
+```
+
+The Swift job runs the actual language XCTest classes and refuses missing, skipped or failed tests. It replays the 28 ending decisions in four modes and verifies both the index and editor against all 6,236 numbered verses. The synthetic contrast matrix varies word order, voice, argument identity, suffix, noun class and case. It checks both the grammatical carrier and the visible output, including the endings-only form. It is deliberately excluded from accuracy estimates.
+
+For private diagnostics compile [measure_corpus.swift](../../../ios/Tools/measure_corpus.swift), [measure_keyboard.swift](../../../ios/Tools/measure_keyboard.swift) and [compare_sentence.swift](../../../ios/Tools/compare_sentence.swift) as separate executables. Include the local resources for witness and policy checking alongside the corpus probe.
+
+```sh
+for probe in measure_corpus measure_keyboard compare_sentence; do
+  xcrun swiftc -swift-version 5 -Xcc -DACCELERATE_NEW_LAPACK -O -whole-module-optimization \
+    ios/Shared/Arabic*.swift ios/Shared/EngineGlyph.swift ios/Shared/TashkeelEngine.swift \
+    "ios/Tools/$probe.swift" -o "$RUN/$probe"
+done
+cp ios/Resources/ArabicScorer-policy.json ios/Resources/Witnesses.json ios/Resources/tanzil-plain.txt "$RUN/"
+for resource in "$SENTENCE" "$KEYS" "$SYNTAX"; do
+  python -B scripts/check_sentence.py "$resource" "$RUN/compare_sentence"
+done
+python -B scripts/measure_editor.py "$DATA/fadel-test.txt" --editor "$RUN/measure_corpus" \
+  --font "$FONT" --sentence "$SENTENCE" --syntax "$SYNTAX"
+python -B scripts/measure_news.py "$DATA/news-test.diac" --editor "$RUN/measure_corpus" \
+  --font "$FONT" --editor-font "$FONT" --sentence "$SENTENCE" --syntax "$SYNTAX"
+python -B scripts/measure_keys.py "$DATA/fadel-test.txt" --probe "$RUN/measure_keyboard" --keys "$KEYS"
+python -B scripts/measure_keys.py "$DATA/news-test.diac" --news --probe "$RUN/measure_keyboard" --keys "$KEYS"
+python -B scripts/measure_padt.py "$PADT/ar_padt-ud-dev.conllu" --split dev \
+  --editor "$RUN/measure_corpus" --font "$FONT" --sentence "$SENTENCE" --syntax "$SYNTAX"
+```
+
+The PADT reader reconstructs surface tokens with a single intervening space. It keeps fused tokens for context and reports their excluded parts separately. It scores intact nouns, adjectives, numerals, proper names and imperfect verbs with an annotated state. It counts unrecognized, contradictory and uncertain cases separately. Literal ending comparisons require an aligned vocalized spelling. Report total targets, analyses offered, correct analyses, flagged results and coverage. Conditional precision alone conceals abstentions. These diagnostics do not replace the [independent review protocol](README.md).

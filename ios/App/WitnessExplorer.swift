@@ -212,6 +212,10 @@ struct WitnessExplorer: View {
             .font(.caption).foregroundStyle(.secondary)
         excerpt(passage.text, range: NSRange(location: 0, length: passage.text.utf16.count), locus: passage.locus)
             .textSelection(.enabled)
+        if let note = passage.note {
+            Text(l("مصدر النص", "Text source")).font(.subheadline.bold())
+            locator(note.reference)
+        }
         if let note = passage.note, let locus = passage.locus, showNote {
             Text(l("محلّ الشاهد", "Grammatical locus")).font(.headline)
             excerpt(passage.text, range: locus, locus: locus)
@@ -232,9 +236,22 @@ struct WitnessExplorer: View {
                 Text(l("وجه آخر", "Another analysis")).font(.headline)
                 Text(l(other))
             }
+            if let reference = note.analysisReference {
+                Text(note.analysisSource.map { l($0) } ?? l("مرجع الشرح", "Source for the analysis"))
+                    .font(.subheadline.bold())
+                locator(reference)
+            }
             Text(l("شرح تحريري بانتظار المراجعة المستقلة", "Editorial note awaiting independent review"))
                 .font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    // A selectable bibliographic locator, never a web view or a fetch.
+    private func locator(_ value: String) -> some View {
+        Text(verbatim: value)
+            .font(.caption).foregroundStyle(.secondary)
+            .environment(\.layoutDirection, .leftToRight)
+            .textSelection(.enabled)
     }
 
     private func excerpt(_ value: String, range: NSRange, locus: NSRange?) -> some View {

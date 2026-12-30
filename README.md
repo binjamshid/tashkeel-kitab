@@ -20,11 +20,15 @@ Proofread predictions. Keyboard suggestions use the current word and up to two p
 
 This branch adds an on-device editor and a smaller keyboard path. The **Grammar and review** section is organized by occurrence. Open the occurrence to inspect the proposed role, state, sign, governor and reason, where available. Choose a reading, keep the original or undo a preview choice. Use **Fill unmarked letters only** to keep entire marked letters intact. For long passages the editor uses overlapping windows up to a total input limit of 262,144 UTF-16 units. Some words will have limited context. Manual marks remain authoritative.
 
+A word can have several meanings. Compare **رَفَعَ الحارسُ العَلَمَ** and **طَلَبَ الطالبُ العِلْمَ**. The review panel can show a gloss for the proposed meaning and each supported alternative. For **كِتَابَهُ** it separates the grammatical ending on ب from the final vowel on ه. A pronunciation note for pausing is separate from the copyable text. A related example illustrates the analysis without attributing the user's sentence to that source.
+
+قد يتغيّر معنى الكلمة بتغيّر حركاتها. قارن بين **رَفَعَ الحارسُ العَلَمَ** و**طَلَبَ الطالبُ العِلْمَ**. افتح الإعراب والمراجعة لرؤية المعنى والقراءات المحتملة. في **كِتَابَهُ** تظهر فتحة الباء وعلامة الضمير كلٌّ في موضعه. إرشاد الوقف لا يغيّر النص المنسوخ، والشاهد على القاعدة لا يعني أن كلامك مقتبس منه.
+
 **Sources and examples** checks local text and browses grammatical loci. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
 
 Choose **Font workshop** to inspect a local font. You need permission for the selected uses. Review the face and output name, preview, then export a verified copy. Some input formats or tables can only use the Unicode path. The [desktop workshop](desktop/README.md) also offers a local GUI. No account or server is needed for analysis or conversion. A font changes the display. Copying text from the writing app or inserting it with the keyboard includes the actual marks.
 
-See the [implementation record](docs/plans/offline-execution.md), [test protocol](docs/qa/offline/README.md) and [quantized scorer](docs/qa/offline/scorer.md). The historical upstream measurements below are for a different evaluation path. They do not certify the current engine or an arbitrary converted font.
+See the [implementation record](docs/plans/offline-execution.md), [test protocol](docs/qa/offline/README.md) [quantized scorer](docs/qa/offline/scorer.md) and [sentence, syntax and keyboard experiments](docs/qa/offline/linguistic-replay.md). The historical upstream measurements below are for a different evaluation path. They do not certify the current engine or an arbitrary converted font.
 
 ## طريقة الاستخدام
 

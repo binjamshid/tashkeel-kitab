@@ -74,6 +74,7 @@
 "return.emergencyCall" = "طوارئ";
 "return.continue" = "متابعة";
 
+"feedback.reducedSuggestions" = "تُستخدم اقتراحات التشكيل الأساسية";
 "feedback.engineUnavailable" = "اقتراحات التشكيل غير متاحة";
 "feedback.invalidPrediction" = "تعذّر اقتراح تشكيل";
 "feedback.inputTooLong" = "الكلمة أطول من حدّ الاقتراحات";

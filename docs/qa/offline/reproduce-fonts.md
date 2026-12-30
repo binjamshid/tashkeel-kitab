@@ -55,3 +55,30 @@ python -B scripts/quality_ci.py --swift
 The first command compares glyph IDs, source clusters, advances and offsets on 1,010 synthetic inputs and both local corpora. It rejects identical files, empty inputs and missing glyphs. Compare two builds of the same design. The timing command instead pairs the candidate against the original public TTF. Keep each run's complete JSON, including misses. Repeat on an idle host and report the load conditions separately. Run the verse and port checks above on both output formats as well.
 
 The Swift check queries the local witness index with the marks removed from all 6,236 numbered verses. It requires every source to appear with the right span and validates each protected word against the exact bytes of its source. It withholds automatic protection for passages under four words or with competing references. The same check also compares the editor’s full output byte for byte with each supplied verse and every eligible restoration. For a private proof replay, compile [check_witnesses.swift](../../../ios/Tools/check_witnesses.swift) with the shared Arabic sources, EngineGlyph and TashkeelEngine using the Swift job in [quality_ci.py](../../../scripts/quality_ci.py). Place the same three checked resources next to the executable and pass the pinned proof TTF from the repository root. The keyboard, mixed excerpts and end-user export have separate tests.
+
+### Meaning and typed-vowel checks
+
+Keep the unmodified sequence JSON for repeatability. Generate a separate input for the supported homograph groups. This checks the original 1,430 numbered safeguards and leaves the trained labels untouched.
+
+```sh
+python -B scripts/sense_rules.py --model "$DATA/sequence.json" --output "$RUN/senses.json"
+python -B scripts/port_font.py --base-font base/Kitab-Regular.woff2 --family "Kitab Bayan" \
+  --case-model "$RUN/senses.json" --output-dir "$RUN/proof"
+python -B scripts/check_font_port.py --base-font base/Kitab-Regular.woff2 --family "Kitab Bayan" \
+  --ttf "$RUN/proof/KitabBayan-Regular.ttf" --senses --verses ios/Resources/tanzil-plain.txt
+```
+
+The enhanced workshop rule pack uses TKP2 mode 3. Earlier modes retain their original checks. An outer lookup restricts manual marks to exact word boundaries. A nested lookup reads a nearby supplied mark, including either order of shadda and short vowel. An unmarked target receives the implied mark only when the supported alternatives agree. For instance the yāʾ in الدِّين remains a long vowel even if a neighboring expression normally favors الدَّيْن. A user-supplied mark on yāʾ itself takes precedence.
+
+Recheck the compressed bytes and Core Text round trip before staging. For a private research build keep the complete matching pack and model notices. Supply each optional weight and its independent digest as a pair.
+
+```sh
+python -B scripts/stage_apple_workshop.py --directory "$STAGE" \
+  --case-model "$RUN/senses.json" --approved "$PACK_SHA" \
+  --editor-font "$RUN/proof/KitabBayan-Regular.ttf" \
+  --sentence "$SENTENCE" --sentence-sha256 "$SENTENCE_SHA" \
+  --keyboard "$KEYS" --keyboard-sha256 "$KEYS_SHA" \
+  --syntax "$SYNTAX" --syntax-sha256 "$SYNTAX_SHA" --syntax-license "$PADT/LICENSE.txt"
+```
+
+Only the small, separately trained prefix model is eligible for the keyboard. It receives no following words and can return a suggestion only at the active occurrence. The app-only assets remain outside the extension. The [replay guide](linguistic-replay.md) describes the separate data, rights and qualification boundaries.

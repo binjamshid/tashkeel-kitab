@@ -1,0 +1,30 @@
+import Foundation
+import XCTest
+
+/// Run the same XCTest methods as the app's language target on a Mac,
+/// including negative tests. No simulator, private input or external model.
+@main
+struct CheckLanguage {
+    static func main() {
+        let suites: [(XCTestCase.Type, Int)] = [
+            (ArabicGrammarTests.self, 21), (InflectionTests.self, 8), (SenseTests.self, 6),
+            (NumberGrammarTests.self, 7), (ConstructionTests.self, 5), (JudgmentTests.self, 7),
+            (SentenceTests.self, 4), (SyntaxTests.self, 3), (AnalysisTests.self, 12), (WitnessTests.self, 11)
+        ]
+        let tests = XCTestSuite(name: "Arabic language checks")
+        var expected = 0
+        for (group, count) in suites {
+            let suite = group.defaultTestSuite
+            guard suite.testCaseCount == count else {
+                print("Unexpected test count in \(group), expected \(count) and found \(suite.testCaseCount)")
+                exit(1)
+            }
+            tests.addTest(suite)
+            expected += count
+        }
+        tests.run()
+        guard let run = tests.testRun, run.executionCount == expected, run.skipCount == 0,
+              run.failureCount == 0, run.unexpectedExceptionCount == 0 else { exit(1) }
+        print("Verified \(expected) language tests with no skips.")
+    }
+}

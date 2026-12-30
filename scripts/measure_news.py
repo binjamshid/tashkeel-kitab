@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 
+from probe_options import model_arguments, probe_arguments
 from eval_font import WORD_RE, hb, TTFont, parse_segment, shape_to_diacritized
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +57,7 @@ def main():
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("file", type=Path)
     cli.add_argument("--font", type=Path, required=True)
+    model_arguments(cli)
     cli.add_argument("--editor", type=Path, required=True)
     cli.add_argument("--model", type=Path, default=ROOT / "ios/Resources/ArabicScorer.bin")
     cli.add_argument("--editor-font", type=Path, default=ROOT / "dist/TashkeelKitab.ttf")
@@ -73,7 +75,9 @@ def main():
         report[name + "_sha256"] = sha256(file.read_bytes()).hexdigest()
     report["model_sha256"] = sha256(args.model.read_bytes()).hexdigest()
     report["editor_font_sha256"] = sha256(args.editor_font.read_bytes()).hexdigest()
-    p = subprocess.run([args.editor, args.editor_font, args.model],
+    params, identities = probe_arguments(args.sentence, args.selection, args.syntax)
+    report.update(identities)
+    p = subprocess.run([args.editor, args.editor_font, args.model, *params],
                        input="".join(s + "\n" for s in plain), text=True, stdout=subprocess.PIPE, check=True)
     report["editor"] = evaluate(items, (s.split("\t", 1)[1] for s in p.stdout.splitlines()))
     print(json.dumps(report, indent=2))

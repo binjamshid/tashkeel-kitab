@@ -16,6 +16,8 @@ enum ArabicWitness {
         let alternative: Label?
         let scope: Scope
         let reference: String
+        let analysisReference: String?
+        let analysisSource: Label?
         let text: String?
         let locus: [Int]  // zero-based half-open word interval in the source
         let fullyMarked: Bool?
@@ -174,7 +176,7 @@ enum ArabicWitness {
             let passage, word: Int
         }
 
-        private static let packSHA = "c9c70a9242047c97a722654dc7ee0f430742678b0b8b87464fab98feb54b5047"
+        private static let packSHA = "5d1aba1981e75af619706f4c9a047f53dac518a3c4d4655bd8d2f2b591da09ba"
         private static let verseSHA = "1879cf5a4271e0d0c6da082b071ef81eb5b51ce7f6f31e21ff3e6ff5da7bed6d"
         private let passages: [Passage]
         private let versePositions: [String: Int]
@@ -183,6 +185,9 @@ enum ArabicWitness {
         func verse(chapter: Int, number: Int) -> Passage? {
             guard let i = versePositions["\(chapter):\(number)"] else { return nil }
             return passages[i]
+        }
+        func illustration(_ id: String) -> Passage? {
+            rules.first { $0.id == id }
         }
         private let anchors: [String: [Anchor]]
         private let rules: [Passage]

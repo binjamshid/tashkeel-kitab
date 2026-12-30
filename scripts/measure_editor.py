@@ -6,15 +6,17 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from probe_options import model_arguments, probe_arguments
 from eval_font import DAGGER, load_eval_segments, parse_segment
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def measure(corpus, *, editor=None, model=None, font=None):
+def measure(corpus, *, editor=None, model=None, font=None, sentence=None, selection=None, syntax=None):
     ios = ROOT / "ios"
     font = font or ROOT / "dist/TashkeelKitab.ttf"
     model = model or ios / "Resources/ArabicScorer.bin"
+    params, identities = probe_arguments(sentence, selection, syntax)
     rows = load_eval_segments(corpus)
     if not rows:
         raise ValueError("Empty diagnostic")
@@ -26,13 +28,13 @@ def measure(corpus, *, editor=None, model=None, font=None):
             shutil.copyfile(editor, binary)
             binary.chmod(0o700)
         else:
-            subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-O", "-whole-module-optimization",
+            subprocess.run(["xcrun", "swiftc", "-Xcc", "-DACCELERATE_NEW_LAPACK", "-swift-version", "5", "-O", "-whole-module-optimization",
                             *sorted(shared.glob("Arabic*.swift")), shared / "EngineGlyph.swift",
                             shared / "TashkeelEngine.swift", ios / "Tools/measure_corpus.swift",
                             "-o", binary], check=True)
         for resource in ("Witnesses.json", "tanzil-plain.txt", "ArabicScorer-policy.json"):
             (Path(temp) / resource).write_bytes((ios / "Resources" / resource).read_bytes())
-        p = subprocess.run([binary, font, model], input="".join(raw + "\n" for raw, _ in rows),
+        p = subprocess.run([binary, font, model, *params], input="".join(raw + "\n" for raw, _ in rows),
                            text=True, stdout=subprocess.PIPE, check=True)
     words = letters = errors = bad_words = final = extra_kasra = true_kasra = uncertain = 0
     for (text, gold), output in zip(rows, p.stdout.splitlines(), strict=True):
@@ -54,7 +56,7 @@ def measure(corpus, *, editor=None, model=None, font=None):
             if "ِ" in got[-1]:
                 true_kasra += "ِ" in expected[-1]
                 extra_kasra += "ِ" not in expected[-1]
-    return dict(font_sha256=sha256(font.read_bytes()).hexdigest(), diagnostic_sha256=sha256(corpus.read_bytes()).hexdigest(),
+    return dict(**identities, font_sha256=sha256(font.read_bytes()).hexdigest(), diagnostic_sha256=sha256(corpus.read_bytes()).hexdigest(),
                 model_sha256=sha256(model.read_bytes()).hexdigest(), segments=len(rows), words=words,
                 letters=letters, incorrect_letters=errors, incorrect_words=bad_words, correct_endings=final,
                 correct_final_kasra=true_kasra, false_final_kasra=extra_kasra,
@@ -65,7 +67,9 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("diagnostic", type=Path)
     parser.add_argument("--model", type=Path)
+    model_arguments(parser)
     parser.add_argument("--editor", type=Path, help="Reuse an already compiled local measure_corpus tool")
     parser.add_argument("--font", type=Path)
     args = parser.parse_args()
-    print(json.dumps(measure(args.diagnostic, model=args.model, editor=args.editor, font=args.font), indent=2))
+    print(json.dumps(measure(args.diagnostic, model=args.model, editor=args.editor, font=args.font, sentence=args.sentence,
+                             selection=args.selection, syntax=args.syntax), indent=2))

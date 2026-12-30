@@ -21,26 +21,28 @@ def controls(path, pattern, expected):
             and not result.expectedFailures, f"expected {expected} passing tests for {pattern}")
 
 
-def enhanced():
+def enhanced(ios):
+    from swift_language import resources
     with TemporaryDirectory() as scratch:
         binary = Path(scratch) / "measure"
-        subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-whole-module-optimization",
-                        *sorted((ROOT / "ios/Shared").glob("Arabic*.swift")),
-                        ROOT / "ios/Shared/EngineGlyph.swift", ROOT / "ios/Shared/TashkeelEngine.swift",
-                        ROOT / "ios/Tools/measure_analysis.swift", "-o", binary], check=True)
+        subprocess.run(["xcrun", "swiftc", "-Xcc", "-DACCELERATE_NEW_LAPACK", "-swift-version", "5", "-whole-module-optimization",
+                        *sorted((ios / "Shared").glob("Arabic*.swift")),
+                        ios / "Shared/EngineGlyph.swift", ios / "Shared/TashkeelEngine.swift",
+                        ios / "Tools/measure_analysis.swift", "-o", binary], check=True)
         witness = Path(scratch) / "witness"
-        subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-O", "-whole-module-optimization",
-                        *sorted((ROOT / "ios/Shared").glob("Arabic*.swift")),
-                        ROOT / "ios/Shared/EngineGlyph.swift", ROOT / "ios/Shared/TashkeelEngine.swift",
-                        ROOT / "ios/Tools/check_witnesses.swift", "-o", witness], check=True)
-        for name in ("ArabicScorer-policy.json", "Witnesses.json", "tanzil-plain.txt"):
-            (binary.parent / name).write_bytes((ROOT / "ios/Resources" / name).read_bytes())
-        subprocess.run([witness, ROOT / "dist/TashkeelKitab.ttf"], check=True, cwd=ROOT)
+        subprocess.run(["xcrun", "swiftc", "-Xcc", "-DACCELERATE_NEW_LAPACK", "-swift-version", "5", "-O", "-whole-module-optimization",
+                        *sorted((ios / "Shared").glob("Arabic*.swift")),
+                        ios / "Shared/EngineGlyph.swift", ios / "Shared/TashkeelEngine.swift",
+                        ios / "Tools/check_witnesses.swift", "-o", witness], check=True)
+        resources(ios, binary.parent)
+        proof = binary.parent / "KitabBayan-Regular.ttf"
+        subprocess.run([witness, proof if proof.exists() else ROOT / "dist/TashkeelKitab.ttf"],
+                       check=True, cwd=ios.parent)
         for mode in ("rules", "hybrid", "keyboard", "typing"):
             outputs = Path(scratch) / f"{mode}.json"
             with outputs.open("wb") as out:
                 subprocess.run([binary, ROOT / "dist/TashkeelKitab.ttf", QA / "endings.tsv", mode],
-                               cwd=ROOT, check=True, stdout=out)
+                               cwd=ios.parent, check=True, stdout=out)
             result = subprocess.check_output([sys.executable, "-B", QA / "endings.py", "--outputs", outputs])
             report = decode(result.decode())
             require(report["targets"] == 28 and not report["failed"], "enhanced ending regression")
@@ -50,7 +52,10 @@ def enhanced():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--swift", action="store_true", help="run the macOS parity check only")
+    parser.add_argument("--stage", type=Path, help="Use the matching local stage_apple_workshop build for Swift probes")
     args = parser.parse_args()
+    if args.stage and not args.swift:
+        parser.error("--stage requires --swift")
     require(digest(PINNED) == "ab8de6501eb51b8c2b824d4cf8730d61c5951d5073f9b8e5e93e37cccdde7504",
             "unreviewed diagnostic baseline")
     baseline = decode(PINNED.read_text(encoding="utf-8"))
@@ -59,6 +64,7 @@ def main():
         command = ["sh", str(QA / "compare_swift.sh")]
     else:
         controls(QA, "test_endings.py", 8)
+        controls(ROOT / "scripts", "test_sentence_data.py", 6)
         controls(ROOT / "scripts", "test_sequence.py", 11)
         controls(ROOT / "scripts", "test_quality_*.py", 29)
         controls(ROOT / "scripts", "test_calibrate_editor.py", 3)
@@ -67,6 +73,9 @@ def main():
         controls(ROOT / "scripts", "test_context_endings.py", 7)
         controls(ROOT / "scripts", "test_scorer.py", 9)
         controls(ROOT / "scripts", "test_measure_news.py", 2)
+        controls(ROOT / "scripts", "test_padt.py", 3)
+        controls(ROOT / "scripts", "test_structure.py", 4)
+        controls(ROOT / "scripts", "test_private_staging.py", 4)
         controls(ROOT / "scripts", "test_neural_compare.py", 10)
         controls(ROOT / "scripts", "test_workshop.py", 14)
         controls(ROOT / "scripts", "export_workshop_test.py", 2)
@@ -79,7 +88,10 @@ def main():
             report["outputs"] == baseline["outputs"] and report["failed"] == baseline["failed"],
             "changed reference output")
     if args.swift:
-        enhanced()
+        from swift_language import verify
+        ios = (args.stage or ROOT).resolve() / "ios"
+        verify(ios)
+        enhanced(ios)
     print(f"Pinned parity for 21 inputs, 28 targets, {len(report['failed'])} known failures. No release verdict.")
 
 

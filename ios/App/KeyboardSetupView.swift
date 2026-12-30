@@ -77,6 +77,19 @@ struct KeyboardSetupView: View {
                 NavigationLink("analysis.modelNotice") {
                     LicenseNoticeView(title: "analysis.modelNotice", resource: "ArabicScorer-LICENSE")
                 }
+                if ArabicProviders.sentencePin != nil || ArabicProviders.keyboardPin != nil {
+                    Text("analysis.researchNotice")
+                    Text(verbatim: "github.com/qcri/advancing-arabic-diacritization")
+                        .font(.caption).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
+                }
+                if ArabicProviders.syntaxPin != nil {
+                    Text("analysis.syntaxNotice")
+                    Text(verbatim: "github.com/UniversalDependencies/UD_Arabic-PADT/tree/r2.17")
+                        .font(.caption).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
+                    NavigationLink("analysis.syntaxLicense") {
+                        LicenseNoticeView(title: "analysis.syntaxLicense", resource: "ArabicSyntax-LICENSE")
+                    }
+                }
                 NavigationLink("setup.license.code") {
                     LicenseNoticeView(title: "setup.license.code", resource: "LICENSE")
                 }

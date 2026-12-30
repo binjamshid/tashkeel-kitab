@@ -7,6 +7,7 @@ struct CheckWitnesses {
 
     static func main() throws {
         let index = ArabicWitness.shared
+        guard let providers = ArabicProviders() else { throw Failure.missingResources }
         let data = try Data(contentsOf: URL(fileURLWithPath: "ios/Resources/tanzil-plain.txt"))
         let status = index.lookup("")
         let args = CommandLine.arguments
@@ -25,7 +26,8 @@ struct CheckWitnesses {
                   let source = index.verse(chapter: chapter, number: number),
                   ids.insert(source.id).inserted else { throw Failure.coverage }
             try autoreleasepool {
-                guard let result = engine.analyze(source.text, scorer: scorer),
+                guard let result = engine.analyze(source.text, scorer: scorer, sentence: providers.sentence,
+                                                      selection: providers.selection, syntax: providers.syntax),
                       result.forms.full.utf8.elementsEqual(source.text.utf8)
                 else { throw Failure.changedReading(source.id) }
             }
@@ -49,7 +51,8 @@ struct CheckWitnesses {
                           value.utf8.elementsEqual(expected.raw.utf8) else { throw Failure.changedReading(source.id) }
                 }
                 try autoreleasepool {
-                    guard let result = engine.analyze(bare, scorer: scorer),
+                    guard let result = engine.analyze(bare, scorer: scorer, sentence: providers.sentence,
+                                                      selection: providers.selection, syntax: providers.syntax),
                           result.forms.full.utf8.elementsEqual(source.text.utf8)
                     else { throw Failure.changedReading(source.id) }
                 }

@@ -111,3 +111,53 @@ extension WriterUITests {
     func testOfflineToolsEnglish() { checkOfflineTools("en") }
     func testOfflineToolsArabic() { checkOfflineTools("ar") }
 }
+
+extension WriterUITests {
+    /// Exercise the rendered suggestions, not just the disclosure controls.
+    private func checkWordReview(_ language: String) {
+        let app = launch(language)
+        let editor = app.textViews["tashkeel.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText("العلم")
+        app.buttons["tashkeel.dismiss"].tap()
+        let preview = app.staticTexts["tashkeel.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 30))
+        let first = preview.label
+        XCTAssertNotEqual(first, "العلم")
+        func activate(_ id: String) {
+            let control = app.descendants(matching: .any).matching(identifier: id).firstMatch
+            XCTAssertTrue(control.waitForExistence(timeout: 20), id)
+            for _ in 0..<6 where !control.isHittable { app.swipeUp() }
+            XCTAssertTrue(control.isHittable, id)
+            control.tap()
+        }
+        activate("analysis.words")
+        activate("analysis.word.0")
+        let option = app.buttons["analysis.choice.0.0"]
+        XCTAssertTrue(option.waitForExistence(timeout: 10))
+        let other = option.label
+        let meanings = language == "ar" ? ["المعرفة أو التخصص", "الراية"] : ["knowledge or a discipline", "a flag"]
+        XCTAssertTrue(meanings.contains { other.contains($0) }, other)
+        capture("Reading alternatives " + language)
+        activate("analysis.choice.0.0")
+        let expected = String(other.unicodeScalars.prefix { (0x0621...0x0652).contains($0.value) })
+        XCTAssertFalse(expected.isEmpty)
+        XCTAssertNotEqual(expected, first)
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", expected), object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 20), .completed)
+        XCTAssertTrue(other.contains(preview.label))
+        XCTAssertEqual(editor.value as? String, "العلم")
+        let undo = app.buttons["analysis.undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 15))
+        for _ in 0..<5 where !undo.isHittable { app.swipeDown() }
+        XCTAssertTrue(undo.isHittable)
+        undo.tap()
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", first), object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 20), .completed)
+        XCTAssertEqual(editor.value as? String, "العلم")
+    }
+
+    func testArabicWordReviewAndUndo() { checkWordReview("ar") }
+    func testEnglishWordReviewAndUndo() { checkWordReview("en") }
+}

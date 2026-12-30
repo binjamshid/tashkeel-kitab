@@ -188,6 +188,18 @@ enum ArabicSenses {
         }
     }
 
+    /// Explain only an unambiguous fully specified stem. Case and the
+    /// pronunciation of an attached pronoun are not evidence of word sense.
+    static func gloss(_ reading: String, decision: ArabicGrammar.Decision) -> (ar: String, en: String)? {
+        guard let word = Word(reading), let host = Host(word, decision),
+              let options = families[host.key] else { return nil }
+        let matches = options.filter { sense in
+            guard let rendered = host.render(sense, ending: word.vowel(host.end)) else { return false }
+            return rendered == reading
+        }
+        return matches.count == 1 ? matches[0].meaning : nil
+    }
+
     private static func group(_ words: String) -> Set<String> {
         Set(words.split(whereSeparator: \.isWhitespace).map(String.init))
     }

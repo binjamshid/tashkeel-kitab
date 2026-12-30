@@ -153,7 +153,7 @@ class WorkshopTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             font = folder / "untrusted.ttf"
-            for size, reason in [(123, "size"), (16_601_512, "Unqualified"), (16_772_212, "Unqualified")]:
+            for size, reason in [(123, "size"), (16_601_512, "Unqualified"), (16_772_212, "Unqualified"), (16_818_644, "Unqualified")]:
                 with self.subTest(size=size):
                     with font.open("wb") as stream:
                         stream.truncate(size)

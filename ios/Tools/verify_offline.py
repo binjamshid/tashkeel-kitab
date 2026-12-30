@@ -12,12 +12,16 @@ SHARED = {
 APP_ONLY = {
     "ArabicScorer-policy.json": "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
     "tanzil-plain.txt": "99e5c6c43076f63aa81f9f22e5017dce477ee6d912bfb2a6b57c0c7931f4edfc",
-    "Witnesses.json": "c9c70a9242047c97a722654dc7ee0f430742678b0b8b87464fab98feb54b5047",
+    "Witnesses.json": "5d1aba1981e75af619706f4c9a047f53dac518a3c4d4655bd8d2f2b591da09ba",
     "WorkshopRules.br": "e568880c9a44429abcfac6aa5d5aaa7fb059ad1394f527910cdf16ac64ba3968",
 }
 
 
 def check_assets(bundle, *, extension):
+    for name in ("KitabBayan-Regular.ttf", "ArabicSentence.bin", "ArabicSelection.json", "ArabicSyntax.bin", "ArabicKeys.bin"):
+        path = bundle / name
+        if name not in APP_ONLY and name not in SHARED and (path.exists() or path.is_symlink()):
+            raise ValueError(f"unexpected unpinned asset {name}")
     if extension and any((bundle / name).exists() for name in APP_ONLY):
         raise ValueError("unexpected app-only assets in the keyboard")
     for name, checksum in (SHARED if extension else SHARED | APP_ONLY).items():
