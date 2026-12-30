@@ -1,0 +1,36 @@
+# Local contextual font qualification
+
+Use Python 3.12 with the [training dependencies](../../../README.md#contextual-case-endings--ضبط-أواخر-الكلمات-بالسياق). The inputs stay under ignored local storage. Verify notices and permitted uses before training and again before distributing any derivative. The research proof used the Fadel training, test and validation files at the linked revision and the QCRI Wikipedia corpus and WikiNews 2024 multi-reference file at [b677f2e](https://github.com/qcri/advancing-arabic-diacritization/tree/b677f2e35818fe1cc8c71c06a250416e5e4622d1). Name the inputs `fadel-train.txt`, `fadel-test.txt`, `fadel-val.txt`, `wiki-train.jsonl` and `news-test.diac`. The numbered Tanzil Simple Plain 1.1 file is bundled verbatim. Preserve the [Tanzil Project](https://tanzil.net/) attribution, link and embedded notice. Protected references must match the exact pinned edition.
+
+Choose a fresh output folder. Never reuse a stale prior after changing the grammar. The selector, training and deployment tests are independent. Do not use these development diagnostics in place of the sealed expert-reviewed corpus.
+
+```sh
+set -eu
+d=data
+v=ios/Resources/tanzil-plain.txt
+python -B scripts/prepare_offline_prose.py "$d"
+python -B scripts/train_context.py --jobs 5 --train "$d/context-train.txt" --verses "$v" --output "$d/case-model.json"
+python -B scripts/port_font.py --base-font base/Kitab-Regular.woff2 --family 'Kitab Context Proof' --case-model "$d/case-model.json" --output-dir "$d/proof"
+python -B scripts/refine_context.py --jobs 5 --train "$d/context-train.txt" --verses "$v" --prior "$d/case-model.json" --reference-font "$d/proof/KitabContextProof-Regular.ttf" --output "$d/sequence.json"
+python -B scripts/port_font.py --base-font base/Kitab-Regular.woff2 --case-model "$d/sequence.json" --family 'Kitab Bayan' --output-dir "$d/proof"
+font="$d/proof/KitabBayan-Regular.ttf"
+python -B scripts/check_font_port.py --base-font base/Kitab-Regular.woff2 --ttf "$font" --family 'Kitab Bayan' --sequence --verses "$v"
+python -B docs/qa/offline/endings.py --kitab-ttf "$font"
+python -B scripts/eval_font.py --font "$font" --tash-test "$d/fadel-test.txt" --out-json "$d/diagnostic.json"
+python -B scripts/measure_shaping.py "$font" > "$d/timing.json"
+```
+
+The Apple portable pack uses the original prefix by default. For a local contextual build, pass `--case-model data/sequence.json` to both the generation and check commands for [the rule exporter](../../../scripts/export_workshop.py). Keep the matching generated Swift pin and compressed asset together. Record and review the exact compressed digest before revising the shipping asset manifest. Do not change the pinned Kitab TTF. Compile [the local round-trip checker](../../../ios/Tools/check_workshop.swift) with the FontWorkshop shared Swift files and matching pin. Pass the compressed pack path followed by each base file authorized for conversion. This check runs the same Core Text verification as the app and reopens WOFF2. It does not publish the result.
+
+For the desktop build, supply `WORKSHOP_MODEL` and its reviewed `WORKSHOP_MODEL_SHA256` together as described in [the workshop guide](../../../desktop/README.md). Check the app in an isolated offline environment and retain the original and output digests, reports and notices.
+
+For a nonpublishing simulator candidate that leaves the repository defaults intact, use the following inside the pinned environment. Replace the shell variable with a digest you independently verified on the actual compiled pack. Keep the directory off the checkout and do not use this flow to replace an existing app archive.
+
+```sh
+python -B scripts/stage_apple_workshop.py --directory "$PRIVATE_STAGE" \
+  --case-model data/sequence.json --approved "$APPROVED_COMPRESSED_DIGEST"
+```
+
+The isolated directory contains the Apple targets, required resources and verifier. Build its simulator targets, run the same tests and confirm the installed app and extension with its copy of verify_offline.py. This is separate from store signing or a release. Do not publish the private model, test corpora or build inputs.
+
+Use [measure_news.py](../../../scripts/measure_news.py) with the WikiNews multi-reference file, the compiled Kitab proof and a locally compiled [measure_corpus.swift](../../../ios/Tools/measure_corpus.swift) next to Witnesses.json, tanzil-plain.txt and ArabicScorer-policy.json. It records the input digest, token exclusions and the comparison for each path. Each token must agree with a whole reference. Word-level alternatives cannot be spliced into a synthetic answer. Cases with different underlying letters are separated and counted. This diagnostic has a different annotation convention from Fadel. Never average the two to mask a regression.

@@ -15,6 +15,8 @@ resources = [
     "dist/TashkeelKitab.ttf",
     "ios/Tests/Fixtures/EnginePredictions.json",
     "desktop/INSTALL.txt",
+    "ios/Resources/OFL.txt",
+    "ios/Resources/ArabicScorer-LICENSE.txt",
     "LICENSE",
 ]
 datas = [(str(root / path), str(Path(path).parent)) for path in resources]
@@ -35,7 +37,7 @@ if "WORKSHOP_MODEL" in os.environ:
 
 a = Analysis(
     [str(root / "desktop/workshop_app.py")],
-    pathex=[str(root / "scripts")],
+    pathex=[str(root / "scripts"), str(root / "desktop")],
     datas=datas,
     hiddenimports=collect_submodules("fontTools.ttLib.tables") + ["brotli"],
     # These modules hash their exact source to check the optional model.

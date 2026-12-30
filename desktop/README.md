@@ -31,3 +31,9 @@ Run focused tests without Qt or packaging tools.
 ```sh
 uv run --no-project --python 3.12 --with 'fonttools[woff]==4.69.1' --with uharfbuzz==0.57.0 python -B scripts/test_workshop.py
 ```
+
+## Offline package check
+
+On the build host, run the packaged executable with `--check-bundle`. This path supplies the bundled OFL base in a temporary folder, starts separate workers for inspection, a marked text sample and a desktop export, then verifies the package and its checks. A nonzero exit is a failed check. Use a process-level outbound network deny rule to verify this path in isolation. The normal application requires no command-line arguments. This check does not replace the picker, real external font, CFF, variable or web export checks.
+
+To qualify additional local containers with a temporary derivative of the bundled face, enter the pinned training environment and run `python -B scripts/qualify_formats.py --compile input.otc cff.otf`. A real right-cleared family and on-device visual inspection are also required. Keep non-public fonts and all measured outputs local.
