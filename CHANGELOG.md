@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Index contextual font rules by neighboring letters and compare rendered glyphs, positions and clusters across builds.
+- Keep ordered vowel candidates separate in the editor, protect supported genitives and preserve verbatim short or repeated verses without assigning a unique source. Verify all 6,236 verse lookups and editor outputs in Swift CI.
+
 - Add local Arabic analysis, explicit mark constraints, carrier-aware endings, review choices, extended passage handling and keyboard alternatives.
 - Bundle a compact statistical scorer, the numbered Tanzil reference and a searchable set of grammatical notes. Independent Arabic review remains outstanding.
 - Add iOS and desktop workshops for user-selected fonts, with compatibility checks, non-destructive export and a Unicode alternative.

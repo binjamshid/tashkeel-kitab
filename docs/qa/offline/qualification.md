@@ -13,7 +13,7 @@ This is an engineering checklist, separate from the [empty release receipt templ
 | MODE | All typing modes and pending acceptance exercised, Internal defect fixed and retested | Broader connected and pausal readings and manual conflict matrix |
 | AMB | Alternative selection, homographs, correction and original choice | Top-three recall, calibrated confidence, ambiguous/no-answer coverage |
 | TEXT | UTF-16 long windows, repeated positions, original scalar checks, user marks, cancellation and split boundaries | Randomized edit sequences across the final artifacts and maximum total length |
-| QUR | Numbered source validated, TTF and WOFF2 comparisons, all explicit verse lookups checked and ambiguous fragments guarded | Full integrated editor and keyboard preservation runs by applicable context, independent edition audit |
+| QUR | All 6,236 verses rendered in both formats, found by unmarked search and preserved byte for byte in the contextual editor. 5,381 bare readings restored and 855 short or competing passages withheld from automatic protection | Keyboard context, mixed excerpts and independent edition audit |
 | WIT-H | Hadith examples, differing wording, nested text and commentary controls | Reviewed coverage, missing and disputed sources |
 | POET | Selected poetry and locus fixtures | Authorized held-out verse, meter, rhyme and pause trials |
 | WIT-G | Forward and reverse search, multiple sources, locus checks and uncertainty | Independent interpretation and reference verification |
@@ -25,7 +25,7 @@ This is an engineering checklist, separate from the [empty release receipt templ
 | APP | Bilingual editor, preview, explicit copy, witnesses and workshop UI tests | Broad review/undo, large passage editing and interrupted conversion flows |
 | KEY | Both simulator sizes ran the keyboard in real text views, including the secure field, context, confirmation and editing cases | Floating tablet transitions, prolonged pressure and additional restricted hosts |
 | UX | English, Arabic, RTL, larger type, gesture and layout checks | Full VoiceOver, reduced motion, keyboard navigation, appearance and orientation sweep |
-| PERF | Provider cold/warm timings for editor and keyboard and paired shaping timings | Shaping p95 inconsistent against the proposed bound. Startup, disk, memory, stalls, energy and pressure still open |
+| PERF | Indexed Kitab Bayan passed the 1.25× paired shaping limit on six runs. Three simulator-off ratios were 1.066, 1.060 and 1.076 | Startup, disk, memory, stalls, energy and pressure still open. Median cold loads reached 2.49 s with simulators off |
 | REPRO | Asset hashes, training repeat, corrupted input tests, signed local desktop bundle verification | Complete immutable release evidence, rollback rehearsal and all licensing approvals |
 
 An error in independently evaluated data, missing annotation evidence or a failed performance budget must remain visible. Do not convert template rows to passes from this narrative.

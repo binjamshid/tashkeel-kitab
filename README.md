@@ -187,7 +187,7 @@ Corpus credits include [Fadel et al.](https://arxiv.org/abs/1905.01965), [Mohame
 
 ### Longer context for local fonts · سياق أوسع للخطوط المحلية
 
-The optional second pass learns when a neighboring word or a sequence of grammatical classes improves a reading. For example, **مِنْ طَلَبِ الْعِلْمِ** and **مَنْ طَلَبَ الْعِلْمَ نَجَحَ** start with the same letters. An additional predicate can change the reading of all three words. The grammar also handles case before attached pronouns and the audible final fatḥa in **رَأَيْتُ الْقَاضِيَ**. The resulting font runs offline. Longer lookups increase file size and shaping time. Punctuation and font changes can break the context.
+The optional second pass learns when a neighboring word or a sequence of grammatical classes improves a reading. For example, **مِنْ طَلَبِ الْعِلْمِ** and **مَنْ طَلَبَ الْعِلْمَ نَجَحَ** start with the same letters. An additional predicate can change the reading of all three words. The grammar also handles case before attached pronouns and the audible final fatḥa in **رَأَيْتُ الْقَاضِيَ**. The resulting font runs offline. The sequence compiler uses an adjacent letter to narrow the search in six character passes, then checks the full context. See the [rendering comparison and timing procedure](docs/qa/offline/reproduce-fonts.md#checking-an-indexed-sequence-build). Longer lookups increase file size and shaping time. Punctuation and font changes can break the context.
 
 تستعين الطبقة الإضافية بما يسبق الكلمة وما يليها، وتراعي حركة الحرف قبل هاء الضمير كما في **كِتَابُهُ** و**فِي كِتَابِهِ**. وقد تتغيّر القراءة مع اكتمال الجملة. يتطلّب اختيار المعنى الصحيح مراجعة الكاتب، خصوصًا إذا انقطع السياق بعلامة ترقيم أو بتغيير الخط.
 

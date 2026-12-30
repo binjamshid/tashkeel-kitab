@@ -41,3 +41,17 @@ Use [measure_news.py](../../../scripts/measure_news.py) with the WikiNews multi-
 The optional `--editor-font` argument of stage_apple_workshop.py accepts only the locally qualified KitabBayan-Regular.ttf proof. Its independent digest, byte count, glyph count and PostScript name are checked alongside the original engine's independent pin. An absent optional resource selects the original provider. If a present proof fails validation, use the literal view and report the broken package. Do not replace that resource with a user-selected or unverified face. End-user font conversion never installs a new predictor.
 
 Run `scripts/measure_editor.py` with `--font` and `scripts/measure_news.py` with `--editor-font` to compare the same compiled proof in the editor. Keep the news script's `--font` option for the standalone face under comparison. The interpreter paths and candidate IDs must be logged separately. The proof is a build-specific local asset. A new build requires requalification, never an automatic change to expected digests.
+
+### Checking an indexed sequence build
+
+Use the same base, family, training data, grammar, compiler dependencies and model for both builds. Save the earlier TTF before rebuilding. The sequence path partitions the six large character passes by a mandatory neighboring class. Each nested lookup still checks the complete original context. The pinned TTF and the original workshop pack stay unchanged.
+
+```sh
+python -B scripts/compare_shaping.py "$PREVIOUS_TTF" "$CANDIDATE_TTF" "$FADEL_TEST" "$NEWS_TEST"
+python -B scripts/measure_shaping.py "$CANDIDATE_TTF"
+python -B scripts/quality_ci.py --swift
+```
+
+The first command compares glyph IDs, source clusters, advances and offsets on 1,010 synthetic inputs and both local corpora. It rejects identical files, empty inputs and missing glyphs. Compare two builds of the same design. The timing command instead pairs the candidate against the original public TTF. Keep each run's complete JSON, including misses. Repeat on an idle host and report the load conditions separately. Run the verse and port checks above on both output formats as well.
+
+The Swift check queries the local witness index with the marks removed from all 6,236 numbered verses. It requires every source to appear with the right span and validates each protected word against the exact bytes of its source. It withholds automatic protection for passages under four words or with competing references. The same check also compares the editor’s full output byte for byte with each supplied verse and every eligible restoration. For a private proof replay, compile [check_witnesses.swift](../../../ios/Tools/check_witnesses.swift) with the shared Arabic sources, EngineGlyph and TashkeelEngine using the Swift job in [quality_ci.py](../../../scripts/quality_ci.py). Place the same three checked resources next to the executable and pass the pinned proof TTF from the repository root. The keyboard, mixed excerpts and end-user export have separate tests.
