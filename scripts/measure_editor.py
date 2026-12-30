@@ -11,20 +11,25 @@ from eval_font import DAGGER, load_eval_segments, parse_segment
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def measure(corpus):
+def measure(corpus, *, editor=None, model=None):
     ios = ROOT / "ios"
     font = ROOT / "dist/TashkeelKitab.ttf"
-    model = ios / "Resources/ArabicScorer.bin"
+    model = model or ios / "Resources/ArabicScorer.bin"
     rows = load_eval_segments(corpus)
     if not rows:
         raise ValueError("Empty diagnostic")
     with tempfile.TemporaryDirectory() as temp:
         binary = Path(temp) / "measure"
         shared = ios / "Shared"
-        subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-O", "-whole-module-optimization",
-                        *sorted(shared.glob("Arabic*.swift")), shared / "EngineGlyph.swift",
-                        shared / "TashkeelEngine.swift", ios / "Tools/measure_corpus.swift",
-                        "-o", binary], check=True)
+        if editor is not None:
+            import shutil
+            shutil.copyfile(editor, binary)
+            binary.chmod(0o700)
+        else:
+            subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-O", "-whole-module-optimization",
+                            *sorted(shared.glob("Arabic*.swift")), shared / "EngineGlyph.swift",
+                            shared / "TashkeelEngine.swift", ios / "Tools/measure_corpus.swift",
+                            "-o", binary], check=True)
         for resource in ("Witnesses.json", "tanzil-plain.txt", "ArabicScorer-policy.json"):
             (Path(temp) / resource).write_bytes((ios / "Resources" / resource).read_bytes())
         p = subprocess.run([binary, font, model], input="".join(raw + "\n" for raw, _ in rows),
@@ -59,4 +64,7 @@ def measure(corpus):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("diagnostic", type=Path)
-    print(json.dumps(measure(parser.parse_args().diagnostic), indent=2))
+    parser.add_argument("--model", type=Path)
+    parser.add_argument("--editor", type=Path, help="Reuse an already compiled local measure_corpus tool")
+    args = parser.parse_args()
+    print(json.dumps(measure(args.diagnostic, model=args.model, editor=args.editor), indent=2))

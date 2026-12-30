@@ -175,6 +175,23 @@ def train(path, diagnostic=None):
     return model, stats
 
 
+def compact(model, budget):
+    """Keep complete rows in descending support order. Do not trim individual readings."""
+    if not HEADER.size < budget <= MAX_BYTES:
+        raise ValueError("Invalid scorer budget")
+    remaining = budget - HEADER.size
+    chosen = {}
+    for key in sorted(model, key=lambda k: (-model[k][0], k)):
+        support, readings = model[key]
+        size = INDEX.size + ROW.size + sum(1 + len(seq) for _, seq in readings)
+        if size <= remaining:
+            chosen[key] = support, readings
+            remaining -= size
+    if not chosen:
+        raise ValueError("Budget excludes every reading")
+    return chosen
+
+
 def encode(model):
     index, payload = bytearray(), bytearray()
     for k, (support, readings) in sorted(model.items()):
@@ -378,6 +395,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--diagnostic", type=Path)
+    parser.add_argument("--fit-budget", type=int, help="cap complete rows by bytes, maximum 8 MiB")
     parser.add_argument("--font", type=Path, default=Path(__file__).resolve().parents[1] / "dist/TashkeelKitab.ttf")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
@@ -403,6 +421,9 @@ def main():
     model, report["training"] = train(args.train, rows)
     if digest(args.train) != report["train_sha256"]:
         raise ValueError("Training file changed during fitting")
+    if args.fit_budget is not None:
+        report.update(fit_budget=args.fit_budget, unpruned_features=len(model))
+        model = compact(model, args.fit_budget)
     data = encode(model)
     quantized = decode(data)
     report.update(bytes=len(data), sha256=sha256(data).hexdigest(), features=len(model))

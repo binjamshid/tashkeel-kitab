@@ -9,6 +9,18 @@ import scorer
 
 
 class ScorerTests(unittest.TestCase):
+    def test_budget_keeps_most_supported_rows_deterministically(self):
+        model = {i: (i * 10, [(255, bytes([i]))]) for i in (1, 2, 3)}
+        budget = len(scorer.encode({1: model[1]}))
+        for data in (model, dict(reversed(model.items()))):
+            small = scorer.compact(data, budget)
+            self.assertEqual(list(small), [3])
+            self.assertEqual(len(scorer.encode(small)), budget)
+        with self.assertRaises(ValueError):
+            scorer.compact(model, 0)
+        with self.assertRaises(ValueError):
+            scorer.compact(model, scorer.MAX_BYTES + 1)
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

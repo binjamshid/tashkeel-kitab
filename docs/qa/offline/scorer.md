@@ -74,3 +74,5 @@ python -B scripts/measure_editor.py data/fadel-test.txt
 ```
 
 The fit excludes validation rows sharing five-word windows with the diagnostic. The development diagnostic informed engineering decisions. It must never be reported as the independent blind set. Short repeated fragments and exposure in other pretrained components remain possible. The selection replay processes normalized whole segments. The final Swift path adds bounded windows, original-position locks and witness protection. Report their counts separately.
+
+For larger local experiments, `--fit-budget` takes an integer byte budget up to 8 MiB. If necessary, retain complete rows by decreasing training support and resolve ties by stable key. This drops whole low-support feature rows without truncating an individual word’s alternative readings. The reader still rejects oversized or corrupted artifacts. A new artifact must be remeasured with both left-only and complete context and receive its own asset approval. The initial cleaned Fadel model needs no pruning.
