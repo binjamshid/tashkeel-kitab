@@ -16,7 +16,21 @@ struct ArabicVerseGrammar: Sendable {
 
         /// The source sometimes couples a status and a marker that need
         /// interpretation. Do not silently repair them or assert agreement.
-        var needsReview: Bool {
+        var needsReview: Bool { needsMarkerReview || needsRoleReview }
+
+        /// A position, a surface case and alternate analyses can differ.
+        /// Only flag overt case labels on a declinable source component.
+        var needsRoleReview: Bool {
+            guard form == "DECLN", ["NOMINATIVE", "ACCUSATIVE", "GENITIVE"].contains(mode) else { return false }
+            switch role {
+            case "AGNT", "PASS_SUBJ": return mode != "NOMINATIVE"
+            case "OBJ", "COGN", "PURP", "CIRCUM", "COMIT", "ACC_SPECIF": return mode != "ACCUSATIVE"
+            case "PREP_OBJ", "GEN_CONS": return mode != "GENITIVE"
+            default: return false
+            }
+        }
+
+        var needsMarkerReview: Bool {
             guard form == "DECLN" else { return false }
             switch mode {
             case "NOMINATIVE": return !["DHAMMA", "IMP_DHAMMA", "WAW", "ALIF"].contains(sign)
@@ -120,5 +134,126 @@ struct ArabicVerseGrammar: Sendable {
             result[word.id] = entries[i]
         }
         return result
+    }
+}
+
+extension ArabicVerseGrammar {
+    enum Field: String, CaseIterable, Sendable {
+        case role, mode, sign, part, morph, form, construct, phrase, function
+
+        func value(in p: Part) -> String {
+            switch self {
+            case .role: return p.role
+            case .mode: return p.mode
+            case .sign: return p.sign
+            case .part: return p.part
+            case .morph: return p.morph
+            case .form: return p.form
+            case .construct: return p.construct
+            case .phrase: return p.phrase
+            case .function: return p.function
+            }
+        }
+    }
+
+    enum Review: String, CaseIterable, Sendable {
+        case all, role, marker
+        func accepts(_ part: Part) -> Bool {
+            switch self {
+            case .all: return true
+            case .role: return part.needsRoleReview
+            case .marker: return part.needsMarkerReview
+            }
+        }
+    }
+
+    struct Query: Equatable, Sendable {
+        var filters: [Field: String] = [:]
+        var word = ""
+        var review: Review = .all
+    }
+
+    struct Match: Identifiable, Sendable {
+        let passage: ArabicWitness.Passage
+        let entry: Word
+        let segments: [Int]
+        // The source can group two printed words under one source ID.
+        var id: String { "\(entry.verseID):\(entry.position+1)" }
+    }
+
+    struct Page: Sendable {
+        let total, segmentCount: Int
+        let rows: [Match]
+    }
+
+    enum SearchError: Error { case word, filter, unavailable, page }
+
+    func codes(for field: Field) -> [String] {
+        Set(pack.parts.map(field.value).filter { !$0.isEmpty }).sorted()
+    }
+
+    /// Query positions in the verified edition, never in an editor buffer.
+    /// Test predicates on ONE segment before combining hits by printed word.
+    /// This prevents borrowing a case from a suffix or an alternate reading.
+    func search(_ query: Query, offset: Int = 0, limit: Int = 20) throws -> Page {
+        try Task.checkCancellation()
+        guard (0...77_797).contains(offset), (1...100).contains(limit) else { throw SearchError.page }
+        guard query.word.utf16.prefix(129).count <= 128 else { throw SearchError.word }
+        let term = query.word.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typed: ArabicWitness.Word?
+        if term.isEmpty {
+            typed = nil
+        } else {
+            let plain = String(term.unicodeScalars.filter { $0 != "ـ" })
+            guard let word = ArabicWitness.Word.scan(plain).first, !word.key.isEmpty,
+                  word.raw.utf8.elementsEqual(plain.utf8) else { throw SearchError.word }
+            typed = word
+        }
+        for (field, value) in query.filters {
+            guard !value.isEmpty, pack.parts.contains(where: { field.value(in: $0) == value })
+            else { throw SearchError.filter }
+        }
+        // Classify each distinct bundle of labels once. The source is
+        // immutable, and the only retained full records belong to this page.
+        let parts = pack.parts.map { part in
+            query.review.accepts(part) && query.filters.allSatisfy { $0.key.value(in: part) == $0.value }
+        }
+        let segments = pack.entries.map { entry in entry.indices.filter { parts[entry[$0]] } }
+        let order: [(Int, Int, String)] = try pack.verses.keys.map { name in
+            let fields = name.split(separator: ":")
+            guard fields.count == 2, let chapter = Int(fields[0]), let verse = Int(fields[1]) else {
+                throw SearchError.unavailable
+            }
+            return (chapter, verse, name)
+        }.sorted { ($0.0, $0.1) < ($1.0, $1.1) }
+        var total = 0, count = 0, hits = [Match]()
+        for (chapter, number, id) in order {
+            try Task.checkCancellation()
+            guard let verse = ArabicWitness.shared.verse(chapter: chapter, number: number), verse.id == id,
+                  let row = pack.verses[id], row.count == 2 * verse.words.count else { throw SearchError.unavailable }
+            for i in verse.words.indices {
+                let source = row[2*i], entry = row[2*i+1]
+                if source == 0 && entry == 0 { continue }
+                guard source > 0, entry > 0, segments.indices.contains(entry) else { throw SearchError.unavailable }
+                let matches = segments[entry]
+                guard !matches.isEmpty else { continue }
+                if let typed {
+                    let word = verse.words[i]
+                    guard typed.key == word.key else { continue }
+                    // A bare search tolerates spelling variants. Supplied marks
+                    // demand an exact base and compatible marks on each letter.
+                    if typed.raw != typed.bare && typed.completing(from: word, strict: true) == nil { continue }
+                }
+                if total >= offset && hits.count < limit {
+                    let record = Word(verseID: id, position: i, sourceID: source,
+                                      parts: pack.entries[entry].map { pack.parts[$0] })
+                    hits.append(Match(passage: verse, entry: record, segments: matches))
+                }
+                total += 1
+                count += matches.count
+            }
+        }
+        try Task.checkCancellation()
+        return Page(total: total, segmentCount: count, rows: hits)
     }
 }

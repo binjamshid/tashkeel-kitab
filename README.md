@@ -32,7 +32,9 @@ Try **اجتهد الطالب اجتهادا** and **اجتهد تنجح**. In t
 
 جرّب **اجتهد الطالب اجتهادا** ثم **اجتهد تنجح**. في الأولى مصدر يؤكّد فعلًا ماضيًا. في الثانية قد يكون المضارع جوابًا للطلب فيُجزَم. ومع فاء السببيّة يُنصَب في **اجتهد فتنجحَ**. اختر حركة أخرى من البدائل لتراجع أثرها في التحليل. لهذه القواعد صيغ محدّدة، فراجع التعليل قبل القبول.
 
-**Sources and examples** checks local text and browses 83 annotated passages. For a protected match, the relevant word shows its passage note before the automatic analysis. The note applies only to the annotated span. See the [linguistic replay](docs/qa/offline/linguistic-replay.md) for alternative interpretations and a [local review page](docs/qa/offline/review.html) for independent annotation. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
+**Sources and examples → Find grammatical examples** searches the full local verse index. Combine a word, role, case or mood, and sign. **Accusative with kasra** illustrates how a printed kasra can represent the accusative. Search **الكبرى** and open 20:23 to compare two possible functions with the same spelling. The result shows which segment matched.
+
+**Sources and examples** checks local text and browses 84 annotated passages. For a protected match, the relevant word shows its passage note before the automatic analysis. The note applies only to the annotated span. See the [linguistic replay](docs/qa/offline/linguistic-replay.md) for alternative interpretations and a [local review page](docs/qa/offline/review.html) for independent annotation. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
 
 For a numbered verse, choose **Verify by surah and verse → Word-by-word grammar**. Each occurrence has its own entry. The [MASAQ reference](docs/qa/offline/numbered-grammar.md) covers 77,797 of 77,800 positions. Three spelling differences are marked as unavailable. A complete, isolated match also shows this sourced reading in the word card, separately from the automatic analysis. Fragments never inherit an attribution. The index and its credit stay in the app.
 
@@ -74,7 +76,9 @@ See the [implementation record](docs/plans/offline-execution.md), [test protocol
 
 اختر «الأواخر» لاقتراح حركة الإعراب، أو «كامل» لتشكيل الكلمة، أو «داخلي» لاستثناء الحركة الإعرابية المقترحة. فعّل «تشكيل الحروف الخالية من الحركات فقط» للإبقاء على كل حرف مشكول كما كتبته. افتح «الإعراب والمراجعة» ثم اختر الكلمة في موضعها لتفحّص الوجه المقترح وعلامته وتعليله. يمكنك اعتماد قراءة أخرى أو الرجوع عن الاختيار دون المساس بالأصل. قد يكون السياق محدودًا في النصوص الطويلة.
 
-ابحث في «الشواهد ومصادرها» بالنص أو القاعدة. تضمّ النسخة ٨٣ موضعًا مشروحًا. النص القرآني من [مشروع تنزيل](https://tanzil.net/). الشروح المتاحة محدودة وتحتاج إلى مراجعة مستقلة. راجع موضع الشاهد ومصدره قبل الاستشهاد به.
+من «الشواهد ومصادرها» افتح «شواهد الإعراب في القرآن». اجمع بين الكلمة والوظيفة والحالة والعلامة أو اختر «النصب بالكسرة». ابحث عن «الكبرى» وافتح الموضع الرابع من الآية ٢٣ في سورة طه لتقارن بين وجهين في الإعراب مع اتّحاد الرسم.
+
+ابحث في «الشواهد ومصادرها» بالنص أو القاعدة. تضمّ النسخة ٨٤ موضعًا مشروحًا. النص القرآني من [مشروع تنزيل](https://tanzil.net/). الشروح المتاحة محدودة وتحتاج إلى مراجعة مستقلة. راجع موضع الشاهد ومصدره قبل الاستشهاد به.
 
 للقراءة من المرجع، اختر **التحقق برقم السورة والآية** ثم **إعراب ألفاظ الآية**. يشمل [فهرس مساق](docs/qa/offline/numbered-grammar.md) ٧٧٬٧٩٧ موضعًا من ٧٧٬٨٠٠. في ثلاثة مواضع حُجب التحليل لاختلاف الرسم. وإذا طابقت آيةً كاملة مستقلة، وجدت إعراب المرجع في بطاقة كل موضع إلى جانب التحليل الآلي المنفصل عنه.
 

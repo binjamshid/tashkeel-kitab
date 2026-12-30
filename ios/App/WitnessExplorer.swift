@@ -32,7 +32,16 @@ struct WitnessExplorer: View {
                 .pickerStyle(.segmented)
                 if let result, let revision, revision.utf8.elementsEqual(text.utf8) {
                     coverage(result)
-                    if result.hasQuran { referencePicker }
+                    if result.hasQuran {
+                        referencePicker
+                        NavigationLink {
+                            VerseExamplesView()
+                        } label: {
+                            Label("examples.browse", systemImage: "text.magnifyingglass")
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("examples.open")
+                    }
                     if byRule {
                         rules(result)
                     } else {

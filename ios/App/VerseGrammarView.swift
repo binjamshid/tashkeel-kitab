@@ -6,6 +6,7 @@ struct VerseGrammarCard: View {
     let grammar: ArabicVerseGrammar
     let entry: ArabicVerseGrammar.Word
     let occurrence: Int
+    var matchedSegments: [Int] = []
     @Environment(\.locale) private var locale
 
     private func caption(_ code: String) -> String {
@@ -26,10 +27,29 @@ struct VerseGrammarCard: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-            Text(verbatim: caption(entry.primary.title))
-                .font(.headline)
-                .accessibilityIdentifier("verse.role.\(occurrence)")
-            fields(entry.primary)
+            if matchedSegments.isEmpty {
+                heading(entry.primary)
+                fields(entry.primary)
+            } else {
+                ForEach(matchedSegments, id: \.self) { index in
+                    let part = entry.parts[index]
+                    Text(verbatim: caption(part.part)).font(.subheadline.bold())
+                    heading(part)
+                    fields(part, detailed: true)
+                }
+            }
+            if let note = comparison, let alternative = note.alternative {
+                Text("examples.comparison").font(.headline)
+                Text(verbatim: localized(note.argument))
+                Text(verbatim: localized(alternative))
+                if let source = note.analysisSource {
+                    Text(verbatim: localized(source)).font(.footnote)
+                }
+                if let link = note.analysisReference {
+                    Text(verbatim: link).font(.caption).textSelection(.enabled)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+            }
             if entry.parts.count > 1 {
                 DisclosureGroup {
                     ForEach(Array(entry.parts.enumerated()), id: \.offset) { index, part in
@@ -54,6 +74,24 @@ struct VerseGrammarCard: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func localized(_ value: ArabicWitness.Label) -> String {
+        locale.language.languageCode?.identifier == "ar" ? value.ar : value.en
+    }
+
+    private var comparison: ArabicWitness.Note? {
+        guard entry.parts.contains(where: \.needsRoleReview),
+              let note = ArabicWitness.shared.illustration(entry.verseID)?.note,
+              note.scope == .disputed, note.locus.count == 2,
+              (note.locus[0]..<note.locus[1]).contains(entry.position) else { return nil }
+        return note
+    }
+
+    private func heading(_ part: ArabicVerseGrammar.Part) -> some View {
+        Text(verbatim: caption(part.title))
+            .font(.headline)
+            .accessibilityIdentifier("verse.role.\(occurrence)")
+    }
+
     @ViewBuilder private func fields(_ part: ArabicVerseGrammar.Part, detailed: Bool = false) -> some View {
         if part.morph != part.title || detailed { field("verse.morph", part.morph) }
         if !part.form.isEmpty && part.form != "DECLN" && part.form != "INVAR" &&
@@ -65,7 +103,11 @@ struct VerseGrammarCard: View {
         field("verse.construct", part.construct)
         field("verse.clause", part.phrase)
         field("verse.function", part.function)
-        if part.needsReview {
+        if part.needsRoleReview {
+            Label("examples.roleReview", systemImage: "exclamationmark.triangle").font(.footnote)
+                .accessibilityIdentifier("examples.roleWarning")
+        }
+        if part.needsMarkerReview {
             Label("verse.review", systemImage: "exclamationmark.triangle").font(.footnote)
         }
     }

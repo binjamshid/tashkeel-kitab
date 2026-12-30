@@ -460,3 +460,90 @@ extension WriterUITests {
     func testArabicVerseGrammar() { checkVerseGrammar("ar") }
     func testEnglishVerseGrammar() { checkVerseGrammar("en") }
 }
+
+extension WriterUITests {
+    private func checkGrammaticalExamples(_ language: String) {
+        let arabic = language == "ar"
+        let app = launch(language)
+        let editor = app.textViews["tashkeel.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        let original = editor.value as? String
+        func element(_ id: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: id).firstMatch
+        }
+        func reveal(_ item: XCUIElement) {
+            for _ in 0..<8 {
+                if item.exists && item.isHittable { return }
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(item.isHittable, item.identifier)
+        }
+        func back(_ name: String) {
+            let bar = app.navigationBars[name]
+            XCTAssertTrue(bar.waitForExistence(timeout: 15), name)
+            let button = bar.buttons.firstMatch
+            XCTAssertTrue(button.isHittable)
+            button.tap()
+        }
+        let browse = arabic ? "شواهد الإعراب في القرآن" : "Find grammatical examples"
+        let results = arabic ? "المواضع المطابقة" : "Matching occurrences"
+        let button = app.buttons["tashkeel.witnesses"]
+        reveal(button)
+        button.tap()
+        let open = app.buttons["examples.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 40))
+        reveal(open)
+        open.tap()
+        let input = app.textFields["examples.word"]
+        XCTAssertTrue(input.waitForExistence(timeout: 15))
+        input.tap()
+        input.typeText("الكبرى\n")
+        let search = app.buttons["examples.run"]
+        reveal(search)
+        search.tap()
+        XCTAssertTrue(element("examples.total.6").waitForExistence(timeout: 25))
+        let first = app.buttons["examples.hit.20:23:4"]
+        reveal(first)
+        first.tap()
+        let selected = app.staticTexts["examples.selected"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 15))
+        XCTAssertEqual(selected.label, "الْكُبْرَى")
+        let warning = element("examples.roleWarning")
+        reveal(warning)
+        let title = app.staticTexts[arabic ? "توجيهان في مرجع آخر" : "Two readings in another source"]
+        reveal(title)
+        let reference = app.staticTexts["https://shamela.ws/book/86/1372"]
+        reveal(reference)
+        capture("Two readings at one position " + language)
+        back(arabic ? "موضع الشاهد" : "Example in context")
+        back(results)
+        let reset = app.buttons["examples.reset"]
+        reveal(reset)
+        reset.tap()
+        let preset = app.buttons["examples.guide.kasra"]
+        reveal(preset)
+        preset.tap()
+        XCTAssertTrue(element("examples.total.555").waitForExistence(timeout: 25))
+        XCTAssertTrue(element("examples.parts.560").exists)
+        let next = app.buttons["examples.next"]
+        reveal(next)
+        XCTAssertTrue(app.buttons["examples.hit.2:25:5"].exists)
+        capture("Grammatical concordance " + language)
+        next.tap()
+        XCTAssertTrue(app.buttons["examples.hit.2:148:6"].waitForExistence(timeout: 25))
+        let previous = app.buttons["examples.back"]
+        reveal(previous)
+        previous.tap()
+        XCTAssertTrue(app.buttons["examples.hit.2:25:5"].waitForExistence(timeout: 25))
+        back(results)
+        back(browse)
+        let close = app.navigationBars[arabic ? "شواهد" : "Textual evidence"].buttons[arabic ? "تم" : "Done"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 15))
+        XCTAssertEqual(editor.value as? String, original)
+    }
+
+    func testArabicGrammaticalExamples() { checkGrammaticalExamples("ar") }
+    func testEnglishGrammaticalExamples() { checkGrammaticalExamples("en") }
+}

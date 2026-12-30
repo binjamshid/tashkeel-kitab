@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Find occurrences in the local grammar index by word, role, case, sign or segment. Search one segment at a time, show separate counts for positions and readings, and flag combinations that need checking.
+
 - Distinguish a direct object, a cognate accusative, a motive and a circumstantial clause in supported short constructions. Check the reply to لولا, the jussive after a request, the causal فاء and the spelling of hollow and hamzated verbs.
 
 - Browse word-level grammar from MASAQ v5 by verse number, with separate automatic and sourced analyses. Preserve the original Tanzil edition and withhold unaligned spellings.
@@ -11,7 +13,7 @@
 - Explain governing and non-governing negative mā, fronted questions, resumptive pronouns, implied governors, dual agreement, lexical nūn, weak verbs and the five verb forms. Preserve explicit evidence when it conflicts with a proposed reading.
 - Keep internal tatweel at its exact source position. Let readers find repeated words by spelling, see the surrounding phrase and distinguish written marks from the grammatical carrier.
 - Distinguish a preposition from the lām of emphasis, a resumptive wāw from the wāw of an oath and a subject preceded by bāʾ from an ordinary prepositional complement. Show which written letter carries case in contracted spellings.
-- Connect 83 annotated passages to their readings. Show the source explanation for the corresponding words in a protected quotation. Group each supported metrical foot with its own scansion.
+- Connect 84 annotated passages to their readings. Show the source explanation for the corresponding words in a protected quotation. Group each supported metrical foot with its own scansion.
 - Include an offline Kitab sample in the iOS font workshop and keep the applicable font license with converted copies. Reject cloud placeholders and incomplete exports.
 - Add an offline Arabic and English review page, independent annotation checks, disagreement resolution and matched comparisons of recovered and lost word endings.
 

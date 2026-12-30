@@ -45,3 +45,28 @@ python -B scripts/case_agreement.py "$DATA/irab-pilot" --stage "$STAGE" > "$RUN/
 The [Swift driver](../../../scripts/measure_agreement.swift) sees each plain sentence only. It returns the letters' marks and grammatical decisions as separate fields for all occurrences. [The scorer](../../../scripts/case_agreement.py) checks the exact dataset hashes and count of each split before reporting aggregates. It aligns using word number, exact token and UTF-16 offset. Overt ending scores inspect the carrier before an attached pronoun, accept either position of accusative nunation around a support alif, and allow the connecting kasra on the specified jussive cases. Case and sign must both match the same target. A stricter count also checks the role family, expected nunation, carrier and absence of a displayed conflict. Unresolved analyses remain in the denominator.
 
 Report source coverage in its own columns. The Quran cases and the reference lookup use the same underlying annotation source. Agreement there can detect an indexing or translation fault. It is not evidence of grammatical generalization. No pilot answer, ID or sentence list is compiled into the app, and no pilot result is used to tune the reader.
+
+## Finding examples by their grammar
+
+Open **Find grammatical examples** in the sources sheet. A reader can supply one word or select values for the role, case or mood, sign, segment, form, category, construct, phrase type and function. All selected values must occur in the same MASAQ segment. Independent checks on a prefix and a following stem could otherwise produce a combination the source never reported.
+
+من «شواهد الإعراب في القرآن» اختر الوظيفة والحالة والعلامة. لا تُجمع وظيفة من مقطع مع علامة من مقطع آخر. جرّب البحث عن «من» ثم «مَن» و«مِنْ». يضيّق الضبط نطاق البحث. ويمكن مع «النصب بالكسرة» مقارنة عدد المواضع بعدد المقاطع والأوجه.
+
+An unmarked whole-word search uses the existing Arabic lookup key and ignores tatweel. When the reader includes vowels, both the letters and supplied marks must be compatible with the source. Neither mode changes the verified edition, highlights a match in the writer's text, or supplies text to the inference engine. The three unassigned positions stay unassigned. The two written words in each of the three shared-ID cases remain two positions. Results follow numeric surah, verse and word order and contain at most 20 rows per visible page.
+
+| Reproducible query | Printed positions | Matching source segments |
+|---|---:|---:|
+| All labels | 77,797 | 157,668 |
+| Cognate accusative | 416 | 416 |
+| Accusative and kasra | 555 | 560 |
+| Direct object, accusative and kasra | 334 | 336 |
+| Genitive and diptote fatha | 342 | 342 |
+| Jussive and loss of the final weak letter | 197 | 197 |
+| Jussive and loss of nūn | 574 | 580 |
+| Additional source annotation | 1,702 | 2,740 |
+
+The review list draws attention to two different questions. One concerns the status and sign reported in one declinable segment. The other compares ten ordinary noun roles to their expected case, and only when the source supplies a declinable form with one of the three noun cases. This second check identifies 55 segments. Syntactic position, surface case and analyses in other sources need individual review. A warning never modifies a source label.
+
+In **20:23**, the MASAQ segment for **الكبرى** has an object label alongside a genitive label and estimated kasra. [Iʿrāb al-Qurʾān al-karīm, vol. 3, p. 1379](https://shamela.ws/book/86/1372) describes a genitive adjective and an alternative accusative second object. The reader can see the two complete interpretations alongside the source labels. The lookup does not infer the author's intent in another passage.
+
+The [source tests](../../../ios/Tests/WitnessTests.swift) enforce these counts, the ordered first and last positions, repeated forms, disjoint segment evidence, missing records, cancellation and paging. A search for the direct object label and genitive case on a single segment must return exactly one word position, 20:23 word 4. Combining unrelated parts of a word produces six positions instead and fails the guard. These checks measure agreement with this edition and label set only.

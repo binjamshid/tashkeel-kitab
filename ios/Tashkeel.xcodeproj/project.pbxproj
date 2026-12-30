@@ -139,6 +139,7 @@
 		54CBDAED8EC89DC33AEAE7A2 /* WitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10085A4916C786D16B56C37A /* WitnessTests.swift */; };
 		6DB083F26F20313904675B96 /* WitnessExplorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE854818A4A1C5A9428E0239 /* WitnessExplorer.swift */; };
 		73B5C69AE7255D14E09229EE /* VerseGrammarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A454FFC49C2AC12F57FFE40E /* VerseGrammarView.swift */; };
+		7CF556E76A57C6643FDD1FC4 /* VerseExamplesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD8FA5CA09CE9807D2469D8C /* VerseExamplesView.swift */; };
 		C5D3E147A62BECC9C7A6F3C2 /* Witnesses.json in Resources */ = {isa = PBXBuildFile; fileRef = 27EC902E1C5E5D865531FF18 /* Witnesses.json */; };
 		6B7A6B5592B77BDC6F761290 /* MASAQ-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DB647B14C8A7D2EC6B8A94EA /* MASAQ-LICENSE.txt */; };
 		23CC18BDD7BA72B153E39B58 /* VerseGrammar.json in Resources */ = {isa = PBXBuildFile; fileRef = 995D34ED618C55CBDEC594B0 /* VerseGrammar.json */; };
@@ -302,6 +303,7 @@
 		10085A4916C786D16B56C37A /* WitnessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WitnessTests.swift"; sourceTree = "<group>"; };
 		CE854818A4A1C5A9428E0239 /* WitnessExplorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WitnessExplorer.swift"; sourceTree = "<group>"; };
 		A454FFC49C2AC12F57FFE40E /* VerseGrammarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VerseGrammarView.swift"; sourceTree = "<group>"; };
+		DD8FA5CA09CE9807D2469D8C /* VerseExamplesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VerseExamplesView.swift"; sourceTree = "<group>"; };
 		27EC902E1C5E5D865531FF18 /* Witnesses.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Witnesses.json"; sourceTree = "<group>"; };
 		DB647B14C8A7D2EC6B8A94EA /* MASAQ-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MASAQ-LICENSE.txt"; sourceTree = "<group>"; };
 		995D34ED618C55CBDEC594B0 /* VerseGrammar.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "VerseGrammar.json"; sourceTree = "<group>"; };
@@ -598,6 +600,7 @@
 				3768A2595560B5FF836553B8 /* ProsodyPanel.swift */,
 				CE854818A4A1C5A9428E0239 /* WitnessExplorer.swift */,
 				A454FFC49C2AC12F57FFE40E /* VerseGrammarView.swift */,
+				DD8FA5CA09CE9807D2469D8C /* VerseExamplesView.swift */,
 				219776B212D2BCFDCC4703AC /* FontWorkshopView.swift */,
 				7B9B6F4877AB18F78D796EB73A9CBB8D /* WritingView.swift */,
 				7AE8DBFF937BA63FE3683CD94110BB0B /* Localizable.strings */,
@@ -808,6 +811,7 @@
 				9AF3EF436D0D7EAC64FEB03C /* ProsodyPanel.swift in Sources */,
 				6DB083F26F20313904675B96 /* WitnessExplorer.swift in Sources */,
 				73B5C69AE7255D14E09229EE /* VerseGrammarView.swift in Sources */,
+				7CF556E76A57C6643FDD1FC4 /* VerseExamplesView.swift in Sources */,
 				097E134E8B2479CC8F7BA23B /* FontWorkshopView.swift in Sources */,
 				E0DA1BAECB13CEFE0862783DE4A51FA1 /* WritingView.swift in Sources */,
 				832C8D93CF5876ABD12D1F8C9E6E94CD /* EngineGlyph.swift in Sources */,

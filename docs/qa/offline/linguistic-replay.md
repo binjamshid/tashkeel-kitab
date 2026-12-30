@@ -160,7 +160,7 @@ Compare the validation criterion of the new export with that of its predecessor 
 
 ### When the same letters support different grammatical relationships
 
-The 83 annotated passages have separate word ranges and bibliographic locators. A related example on a word card does not attribute the user’s sentence to a source. A two-word warning can match an indexed example exactly and still be too short to establish attribution. The numbered source file remains unchanged. The pack integrity command checks all 70 loci and nine deliberate corruptions or omissions. These are editorial annotations awaiting independent assessment.
+The 84 annotated passages have separate word ranges and bibliographic locators. A related example on a word card does not attribute the user’s sentence to a source. A two-word warning can match an indexed example exactly and still be too short to establish attribution. The numbered source file remains unchanged. The pack integrity command checks all 70 loci and nine deliberate corruptions or omissions. These are editorial annotations awaiting independent assessment.
 
 | Contrast | How to check it | Grammatical reference |
 |---|---|---|

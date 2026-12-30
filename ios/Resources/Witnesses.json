@@ -2280,6 +2280,40 @@
         "en": "Wāw introduces a circumstantial clause with its own topic and predicate. The clause has an accusative function without imposing accusative case on each word."
       },
       "scope": "regular"
+    },
+    {
+      "id": "20:23",
+      "source": {
+        "ar": "القرآن الكريم · طه ٢٣",
+        "en": "Quran · Ṭā Hā 20:23"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#20:23",
+      "analysisReference": "https://shamela.ws/book/86/1372",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "الكسرة والفتحة المقدّرتان في لفظ واحد",
+        "en": "Two estimated case signs on the same final alif"
+      },
+      "locus": [
+        2,
+        4
+      ],
+      "argument": {
+        "ar": "على وجه النعت تتبع «الكبرى» «آياتنا» في الجرّ، وعلامة جرّها كسرة مقدّرة على الألف. ويتعلّق الجار والمجرور بمحذوف في موضع المفعول الثاني.",
+        "en": "On the adjective reading, the last word follows the genitive noun and has an estimated kasra. The prepositional phrase relates to an omitted second object."
+      },
+      "alternative": {
+        "ar": "ويجوز إعراب «الكبرى» مفعولًا به ثانيًا منصوبًا بفتحة مقدّرة، و«من آياتنا» حالًا منها. لا يتغيّر الرسم بين الوجهين.",
+        "en": "The last word can instead be a second object in the accusative, with an estimated fatha. The prepositional phrase then describes its circumstances. The spelling is identical."
+      },
+      "scope": "disputed"
     }
   ]
 }

@@ -21,7 +21,7 @@ final class WitnessTests: XCTestCase {
         let report = Self.index.lookup("")
         XCTAssertTrue(report.hasNotes)
         XCTAssertTrue(report.hasQuran)
-        XCTAssertEqual(report.rules.count, 83)
+        XCTAssertEqual(report.rules.count, 84)
         for passage in report.rules {
             let note = try XCTUnwrap(passage.note)
             XCTAssertFalse(note.argument.ar.isEmpty)
@@ -419,4 +419,159 @@ final class WitnessTests: XCTestCase {
         }
         XCTAssertTrue(many.protectedWords.isEmpty)
     }
+
+    func testRoleAndCaseInTheSourceMayBelongToDifferentReadings() throws {
+        let grammar = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        let verse = try XCTUnwrap(Self.index.verse(chapter: 20, number: 23))
+        let words = try XCTUnwrap(grammar.words(in: verse))
+        let label = try XCTUnwrap(words[3]?.primary)
+        XCTAssertEqual(label.role, "OBJ")
+        XCTAssertEqual(label.mode, "GENITIVE")
+        XCTAssertEqual(label.sign, "IMP_KASRA")
+        XCTAssertTrue(label.needsReview)
+        let example = try rule("20:23")
+        let note = try XCTUnwrap(example.note)
+        XCTAssertEqual(note.scope.rawValue, "disputed")
+        XCTAssertEqual(note.locus, [2, 4])
+        XCTAssertTrue(note.argument.ar.contains("نعت"))
+        XCTAssertTrue(note.argument.en.contains("genitive"))
+        XCTAssertTrue(note.alternative?.ar.contains("مفعولًا به ثانيًا") == true)
+        XCTAssertTrue(note.alternative?.en.contains("accusative") == true)
+        XCTAssertEqual(note.analysisReference, "https://shamela.ws/book/86/1372")
+        XCTAssertTrue(example.text.utf8.elementsEqual(verse.text.utf8))
+        let fatir = try XCTUnwrap(Self.index.verse(chapter: 35, number: 28))
+        let clear = try XCTUnwrap(grammar.words(in: fatir))
+        XCTAssertFalse(try XCTUnwrap(clear[9]?.primary).needsReview)
+        XCTAssertFalse(try XCTUnwrap(clear[12]?.primary).needsReview)
+    }
+
+    func testConcordanceCountsOccurrencesAndPartsSeparately() throws {
+        let g = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        let all = try g.search(.init(), limit: 7)
+        XCTAssertEqual(all.total, 77_797)
+        XCTAssertEqual(all.segmentCount, 157_668)
+        XCTAssertEqual(all.rows.count, 7)
+        XCTAssertEqual(all.rows.first?.id, "1:1:1")
+        XCTAssertEqual(all.rows.last?.id, "1:2:3")
+        let expected: [([ArabicVerseGrammar.Field: String], Int, Int)] = [
+            ([.role: "COGN"], 416, 416),
+            ([.role: "PURP"], 69, 69),
+            ([.role: "COMIT"], 9, 9),
+            ([.mode: "ACCUSATIVE", .sign: "KASRA"], 555, 560),
+            ([.role: "OBJ", .mode: "ACCUSATIVE", .sign: "KASRA"], 334, 336),
+            ([.mode: "GENITIVE", .sign: "FATHA_DIPTOTE"], 342, 342),
+            ([.mode: "JUSSIVE", .sign: "DEL_VOWEL"], 197, 197),
+            ([.mode: "JUSSIVE", .sign: "DEL_NUN"], 574, 580),
+            ([.part: "Other_i3rab"], 1_702, 2_740),
+            ([.part: "Suffix"], 34_908, 38_844)
+        ]
+        for (filters, count, segments) in expected {
+            let page = try g.search(.init(filters: filters))
+            XCTAssertEqual(page.total, count, "\(filters)")
+            XCTAssertEqual(page.segmentCount, segments)
+            XCTAssertEqual(page.rows.count, min(count, 20))
+            XCTAssertEqual(Set(page.rows.map(\.id)).count, page.rows.count)
+        }
+    }
+
+    func testConcordanceNeverBorrowsAFeatureFromAnotherSegment() throws {
+        let g = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        // Six words have each label somewhere, just one has both on one part.
+        let hits = try g.search(.init(filters: [.role: "OBJ", .mode: "GENITIVE"]))
+        XCTAssertEqual(hits.total, 1)
+        let one = try XCTUnwrap(hits.rows.first)
+        XCTAssertEqual(one.id, "20:23:4")
+        XCTAssertEqual(one.entry.sourceID, 40_458)
+        XCTAssertEqual(one.segments, [1])
+        XCTAssertTrue(one.entry.parts[1].needsRoleReview)
+        XCTAssertFalse(one.entry.parts[1].needsMarkerReview)
+        let flags = try g.search(.init(review: .role), limit: 80)
+        XCTAssertEqual(flags.segmentCount, 55)
+        XCTAssertTrue(flags.rows.contains { $0.id == one.id })
+        for row in flags.rows {
+            XCTAssertTrue(row.segments.allSatisfy { row.entry.parts[$0].needsRoleReview })
+        }
+        let prefixes = try g.search(.init(filters: [.part: "Prefix", .role: "OBJ"]), limit: 60)
+        XCTAssertEqual(prefixes.total, 29)
+        XCTAssertTrue(prefixes.rows.allSatisfy { row in
+            row.segments.allSatisfy { row.entry.parts[$0].part == "Prefix" && row.entry.parts[$0].role == "OBJ" }
+        })
+    }
+
+    func testConcordanceRespectsWrittenMarksAndWholeWords() throws {
+        let g = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        for (raw, count) in [("مِن", 2_366), ("مِنْ", 1_673), ("مَن", 397), ("من", 2_763),
+                             ("مـن", 2_763), ("مَنَّ", 4), ("مِنَّ", 0), ("مِنْْ", 0),
+                             ("علم", 60), ("العلم", 28), ("الْعِلْمَ", 10), ("  إياك  ", 1)] {
+            let result = try g.search(.init(word: raw))
+            XCTAssertEqual(result.total, count, raw)
+            for row in result.rows {
+                XCTAssertEqual(row.entry.verseID, row.passage.id)
+                XCTAssertTrue(row.passage.words.indices.contains(row.entry.position))
+                XCTAssertFalse(row.segments.isEmpty)
+            }
+        }
+        let reference = try g.search(.init(filters: [.role: "OBJ"], word: "ايـاك"))
+        XCTAssertEqual(reference.rows.map(\.id), ["1:5:1"])
+        XCTAssertTrue(try g.search(.init(word: "وإياك")).rows.contains { $0.id == "1:5:3" })
+        for raw in ["في البيت", "من!", "من1", "مـن\u{200f}", "ـ", String(repeating:"م", count: 129)] {
+            XCTAssertThrowsError(try g.search(.init(word: raw)), raw)
+        }
+    }
+
+    func testConcordancePagesByVerseOrderAndSkipsUnassignedPositions() throws {
+        let g = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        let query = ArabicVerseGrammar.Query(filters: [.mode: "ACCUSATIVE", .sign: "KASRA"])
+        var ids = [String](), matches = 0, last = 0
+        for offset in stride(from: 0, to: 555, by: 61) {
+            let page = try g.search(query, offset: offset, limit: 61)
+            XCTAssertEqual(page.total, 555)
+            XCTAssertEqual(page.rows.count, min(61, 555-offset))
+            for hit in page.rows {
+                let word = hit.entry
+                let parts = hit.segments.map { word.parts[$0] }
+                XCTAssertTrue(parts.allSatisfy { $0.mode == "ACCUSATIVE" && $0.sign == "KASRA" })
+                let ref = hit.passage.id.split(separator: ":").compactMap { Int($0) }
+                let order = (ref[0]*1_000+ref[1])*1_000 + word.position
+                XCTAssertGreaterThan(order, last)
+                last = order
+                if hit.id == "35:41:4" { XCTAssertEqual(hit.segments, [1, 3]) }
+                matches += parts.count
+                ids.append(hit.id)
+            }
+        }
+        XCTAssertEqual(ids.first, "2:25:5")
+        XCTAssertEqual(ids.last, "103:3:5")
+        XCTAssertEqual(Set(ids).count, 555)
+        XCTAssertEqual(matches, 560)
+        XCTAssertTrue(try g.search(query, offset: 555).rows.isEmpty)
+        for (word, name) in [("ويلتى", "5:31:14"), ("الزنى", "17:32:3"), ("حسرتى", "39:56:5")] {
+            XCTAssertFalse(try g.search(.init(word: word), limit: 100).rows.contains { $0.id == name })
+        }
+        let pair = try g.search(.init(), offset: 3304, limit: 2)
+        XCTAssertEqual(pair.rows.map(\.id), ["2:181:3", "2:181:4"])
+        XCTAssertEqual(pair.rows.map(\.entry.sourceID), [3305, 3305])
+    }
+
+    func testConcordanceRejectsInvalidFiltersAndCancellation() async throws {
+        let g = try XCTUnwrap(ArabicVerseGrammar.bundled)
+        for (key, value) in [(ArabicVerseGrammar.Field.sign, "OBJ"), (.role, ""), (.mode, "DAILY")] {
+            XCTAssertThrowsError(try g.search(.init(filters: [key: value])))
+        }
+        for field in ArabicVerseGrammar.Field.allCases {
+            let labels = g.codes(for: field)
+            XCTAssertFalse(labels.isEmpty)
+            XCTAssertEqual(Set(labels).count, labels.count)
+            XCTAssertTrue(labels.allSatisfy { g.label($0)?.ar.isEmpty == false && g.label($0)?.en.isEmpty == false })
+        }
+        for n in [0, -1, 101, Int.max] { XCTAssertThrowsError(try g.search(.init(), limit: n)) }
+        for n in [-1, Int.max] { XCTAssertThrowsError(try g.search(.init(), offset: n)) }
+        let run = Task.detached {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try g.search(.init(word: "من"))
+        }
+        do { _ = try await run.value; XCTFail("A cancelled search returned a partial page") }
+        catch is CancellationError { }
+    }
+
 }

@@ -23,6 +23,7 @@ FORMULAS = {
 }
 
 LOCI = {
+    "20:23": "آياتنا الكبرى",
     "4:164": "وكلم الله موسى تكليما",
     "48:1": "فتحنا لك فتحا مبينا",
     "69:14": "فدكتا دكة واحدة",
@@ -120,6 +121,7 @@ TRANSCRIPTS = {
 }
 
 ANALYSIS_SOURCES = {
+    "20:23": "https://shamela.ws/book/86/1372",
     "4:164": "https://shamela.ws/book/22916/1231",
     "48:1": "https://shamela.ws/book/86/2237",
     "69:14": "https://shamela.ws/book/86/2502",
@@ -246,7 +248,7 @@ def validate(pack, quran):
         require(MARKS.sub("", " ".join(words[start:end])) == LOCI[key], f"{key} locus")
     require(entries["3:7"]["scope"] == "disputed" and entries["3:7"].get("alternative"),
             "3:7 competing analyses")
-    for key in ("1:2", "1:5", "36:39", "ibn.athir.ba", "ibn.athir.resumption", "4:70", "4:162", "hisham.proximity", "10:71"):
+    for key in ("1:2", "1:5", "36:39", "ibn.athir.ba", "ibn.athir.resumption", "4:70", "4:162", "hisham.proximity", "10:71", "20:23"):
         require(entries[key]["scope"] == "disputed" and entries[key].get("alternative"),
                 f"{key} competing analyses")
     require(entries["sibawayh.poetry"]["scope"] == "poetic", "poetic licence")
