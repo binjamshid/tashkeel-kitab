@@ -15,11 +15,15 @@ from export_workshop import ROOT, generate
 def add_editor_font(ios, path):
     # An isolated research build may include the verified proof as an
     # app-only prior. Neither the extension nor the pinned TTF changes.
-    digest = "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7"
-    if path.stat().st_size != 16601512:
+    pins = {
+        16_601_512: "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7",
+        16_772_212: "e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb",
+    }
+    digest = pins.get(path.stat().st_size)
+    if digest is None:
         raise ValueError("Unexpected editor face size")
     data = path.read_bytes()
-    if sha256(data).hexdigest() != digest:
+    if pins.get(len(data)) != digest or sha256(data).hexdigest() != digest:
         raise ValueError("Unqualified editor face")
     name = "KitabBayan-Regular.ttf"
     (ios / "Resources" / name).write_bytes(data)

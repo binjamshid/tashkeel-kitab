@@ -148,6 +148,19 @@ class WorkshopTests(unittest.TestCase):
                 self.assertEqual(font["name"].getBestSubFamilyName(), "Bold")
                 self.assertTrue(font["OS/2"].fsSelection & 32)
 
+    def test_editor_rejects_wrong_bytes_before_staging(self):
+        from stage_apple_workshop import add_editor_font
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            font = folder / "untrusted.ttf"
+            for size, reason in [(123, "size"), (16_601_512, "Unqualified"), (16_772_212, "Unqualified")]:
+                with self.subTest(size=size):
+                    with font.open("wb") as stream:
+                        stream.truncate(size)
+                    with self.assertRaisesRegex(ValueError, reason):
+                        add_editor_font(folder, font)
+                    self.assertEqual(list(folder.iterdir()), [font])
+
     def test_pinned_resources(self):
         path = "ios/Tests/Fixtures/EnginePredictions.json"
         self.assertTrue(resource(path, FIXTURE_SHA))

@@ -49,6 +49,10 @@ struct TashkeelEngine: @unchecked Sendable {
     static let maximumUTF16Length = 4_096
 
     private static let fontSHA256 = "2968c37f4a56bc026bb657ad56750a98936c0f1ba5459d771e76f4742aaf9a37"
+    private static let contextualPins = [
+        16_601_512: "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7",
+        16_772_212: "e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb"
+    ]
     private let font: CTFont
     private let graphicsFont: CGFont
     private let glyphs: [EngineGlyph?]
@@ -62,10 +66,10 @@ struct TashkeelEngine: @unchecked Sendable {
     }
 
     private init?(fontURL: URL?, contextual: Bool) {
-        let digest = contextual ? "211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7" : Self.fontSHA256
         guard let fontURL, fontURL.isFileURL,
               let data = try? Data(contentsOf: fontURL, options: .mappedIfSafe),
-              data.count == (contextual ? 16_601_512 : 10_651_032),
+              let digest = contextual ? Self.contextualPins[data.count]
+                                      : (data.count == 10_651_032 ? Self.fontSHA256 : nil),
               SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest,
               let provider = CGDataProvider(data: data as CFData),
               let graphicsFont = CGFont(provider) else { return nil }

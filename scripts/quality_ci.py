@@ -54,7 +54,7 @@ def main():
     else:
         controls(QA, "test_endings.py", 8)
         controls(ROOT / "scripts", "test_sequence.py", 7)
-        controls(ROOT / "scripts", "test_quality_*.py", 27)
+        controls(ROOT / "scripts", "test_quality_*.py", 29)
         controls(ROOT / "scripts", "test_calibrate_editor.py", 3)
         controls(ROOT / "scripts", "test_prior.py", 2)
         controls(ROOT / "scripts", "test_verse_context.py", 1)
@@ -62,7 +62,7 @@ def main():
         controls(ROOT / "scripts", "test_scorer.py", 9)
         controls(ROOT / "scripts", "test_measure_news.py", 2)
         controls(ROOT / "scripts", "test_neural_compare.py", 10)
-        controls(ROOT / "scripts", "test_workshop.py", 13)
+        controls(ROOT / "scripts", "test_workshop.py", 14)
         controls(ROOT / "scripts", "export_workshop_test.py", 2)
         subprocess.run([sys.executable, "-B", ROOT / "scripts/witness_check.py",
                         "--verses", ROOT / "ios/Resources/tanzil-plain.txt"], check=True)

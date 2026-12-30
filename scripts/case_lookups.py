@@ -334,6 +334,57 @@ class CaseCompiler:
         )
         self.lookup(wrap_extension_lookup(tables, IGNORE_MARKS), active=True)
 
+    def index_characters(self, lookup, backtrack):
+        """Route a single-letter pass by its nearest mandatory neighbour.
+
+        Each outer match consumes exactly one glyph. Only one bucket can
+        match, so a miss in its nested lookup cannot mask another rule.
+        Keep full contexts and original order, including across subtable
+        boundaries. Sixteen buckets bound the extra lookup headers.
+        """
+        if lookup.LookupType != 7 or lookup.LookupFlag != IGNORE_MARKS:
+            raise ValueError("Unexpected character lookup")
+        groups = defaultdict(lambda: defaultdict(list))
+        maps = None
+        for part in lookup.SubTable:
+            sub = part.ExtSubTable
+            if part.ExtensionLookupType != 6 or sub.Format != 2:
+                raise ValueError("Unexpected character subtable")
+            classes = (sub.InputClassDef.classDefs, sub.BacktrackClassDef.classDefs,
+                       sub.LookAheadClassDef.classDefs)
+            if maps is not None and maps != classes:
+                raise ValueError("Inconsistent character classes")
+            maps = classes
+            covered = set()
+            for first, rules in enumerate(sub.ChainSubClassSet):
+                if not rules:
+                    continue
+                covered.add(first)
+                for rule in rules.ChainSubClassRule:
+                    context = rule.Backtrack if backtrack else rule.LookAhead
+                    actions = [(r.SequenceIndex, r.LookupListIndex) for r in rule.SubstLookupRecord]
+                    if (rule.Input or not context or not context[0] or len(actions) != 1
+                            or actions[0][0] != 0 or actions[0][1] >= self.offset):
+                        raise ValueError("Unexpected character rule")
+                    groups[1 + context[0] % 16][first].append(
+                        (rule.Backtrack, [], rule.LookAhead, actions))
+            if set(sub.Coverage.glyphs) != {g for g, c in classes[0].items() if c in covered}:
+                raise ValueError("Partial character class coverage")
+        if not groups:
+            raise ValueError("Empty character lookup")
+
+        dispatch = defaultdict(list)
+        for key, rules in sorted(groups.items()):
+            inner = build_chunked_chain_subtables(self.gmap, *maps, rules)
+            index = self.lookup(wrap_extension_lookup(inner, IGNORE_MARKS))
+            for first in rules:
+                dispatch[first].append(([key] if backtrack else [], [],
+                                        [] if backtrack else [key], [(0, index)]))
+        neighbour = {g: 1 + c % 16 for g, c in maps[1 if backtrack else 2].items() if c}
+        tables = build_chunked_chain_subtables(self.gmap, maps[0], neighbour if backtrack else {},
+                                               {} if backtrack else neighbour, dispatch)
+        return wrap_extension_lookup(tables, IGNORE_MARKS)
+
     def insert(self, lookups, predictions, model):
         sequence = model.get("sequence")
         if sequence:
@@ -346,6 +397,10 @@ class CaseCompiler:
             )
 
             extra_readings = list(lexical_readings())
+            # Pinned v2 passes 5C, 4R, 4L, 3C, 3R, 3L. Only 3R has
+            # no backtrack. Leave the small bigram tables unmodified.
+            for index in range(45, 51):
+                lookups[index] = self.index_characters(lookups[index], backtrack=index != 49)
 
         self.apply_words(model["guards"])
         if sequence and sequence.get("pronouns"):

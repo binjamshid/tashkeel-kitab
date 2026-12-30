@@ -10,7 +10,8 @@ from unittest.mock import patch
 import brotli
 from fontTools.ttLib import TTFont
 
-from build_font import ARABIC_LETTERS, make_single_lookup
+from build_font import (ARABIC_LETTERS, IGNORE_MARKS, make_chain_fmt2_subtable,
+                        make_single_lookup, wrap_extension_lookup)
 from case_grammar import GRAMMAR_SHA, SOURCE_SHA
 from export_workshop import BASE_SHA, PACK, PIN, ROOT, encode, pinned
 from port_font import load_case_model
@@ -57,6 +58,17 @@ class WorkshopTest(unittest.TestCase):
                       pinned(ROOT / "base/Kitab-Regular.woff2", BASE_SHA) as base,
                       pinned(ROOT / "dist/TashkeelKitab.ttf", SOURCE_SHA) as source,
                       patch("export_workshop.prediction_lookups", return_value=(prefix, list(range(33, 55))))):
+                    if mode == 2:
+                        # Exercise all 16 dispatch buckets and include their
+                        # nested lookup headers in the offset bound below.
+                        glyphs = [source.getBestCmap()[ord(c)] for c in ARABIC_LETTERS]
+                        classes = {g: i + 1 for i, g in enumerate(glyphs)}
+                        for i in range(45, 51):
+                            rules = [([] if i == 49 else [c], [], [c] if i == 49 else [], [(0, 0)])
+                                     for c in classes.values()]
+                            sub = make_chain_fmt2_subtable(source.getReverseGlyphMap(), classes, classes,
+                                                           classes, {1: rules}, glyphs[:1])
+                            prefix[i] = wrap_extension_lookup([sub], IGNORE_MARKS)
                     raw = encode(base, source, load_case_model(path))
                     self.assertEqual(raw[:4], b"TKP2")
                     self.check_rules(raw, synthetic_mode=mode)
