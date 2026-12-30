@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report an interrupted desktop font job separately from an unreadable font. Preserve a completed worker response even when the process has already exited.
+
 - Propose a genitive analysis for a bare short noun phrase when the printed ending, case and an earlier nominal head agree. Keep the original nominative available and flag the suggestion for review.
 
 - Load the verified optional sentence and syntax models in the writing screen and release them together. Show the local fallback if verification fails. Keep the connecting fatha of مِنَ when the suggested isolated form has sukūn.

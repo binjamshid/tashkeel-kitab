@@ -1,6 +1,5 @@
 """Offline desktop client. Keep all imported font parsing in disposable child processes."""
 import base64
-import json
 import multiprocessing
 import tempfile
 import time
@@ -14,7 +13,7 @@ from PySide6.QtWidgets import (
     QProgressBar, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from workshop_jobs import run_job, save_package
+from workshop_jobs import poll_job, run_job, save_package
 
 MESSAGES = {
     "local": ("Choose a downloaded, regular local file.", "اختر ملفًا محليًا عاديًا بعد تنزيله."),
@@ -45,6 +44,8 @@ MESSAGES = {
     "format": ("Choose at least one format.", "اختر صيغة واحدة على الأقل."),
     "storage": ("Check free space and choose a writable local disk that supports hard links.", "تحقق من المساحة واختر قرصًا محليًا قابلًا للكتابة يدعم الروابط الصلبة."),
     "verify": ("Conversion or layout verification failed. Try another face or use Unicode.", "تعذّر التحويل أو التحقق من التنسيق. جرّب وجهًا آخر أو استخدم يونيكود."),
+    "interrupted": ("Processing was interrupted. Your original is unchanged. Try again.",
+                    "انقطعت المعالجة. لم يتغيّر الملف الأصلي. أعد المحاولة."),
     "timeout": ("Processing stopped at a safety limit. Try a smaller file.", "توقفت المعالجة عند حد الأمان. جرّب ملفًا أصغر."),
     "cancel": ("Cancelled. Nothing was exported.", "أُلغيت العملية دون تصدير."),
 }
@@ -380,14 +381,11 @@ class Window(QMainWindow):
             self.timer.start(100)
 
     def poll(self):
-        if self.receiver.poll():
-            try:
-                response = json.loads(self.receiver.recv_bytes(8 << 20))
-            except (ValueError, OSError, EOFError):
-                return self.finish(error="invalid")
+        if self.process is None:
+            return
+        response = poll_job(self.receiver, self.process, expired=time.monotonic() > self.deadline)
+        if response is not None:
             self.finish(**response)
-        elif time.monotonic() > self.deadline or not self.process.is_alive():
-            self.finish(error="timeout")
 
     def cancel(self):
         self.finish(error="cancel")

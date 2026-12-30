@@ -81,7 +81,7 @@ def main():
         controls(ROOT / "scripts", "test_structure.py", 5)
         controls(ROOT / "scripts", "test_private_staging.py", 6)
         controls(ROOT / "scripts", "test_neural_compare.py", 10)
-        controls(ROOT / "scripts", "test_workshop.py", 14)
+        controls(ROOT / "scripts", "test_workshop.py", 16)
         controls(ROOT / "scripts", "test_font_trial.py", 3)
         controls(ROOT / "scripts", "test_pdf.py", 3)
         controls(ROOT / "scripts", "test_offline_host.py", 2)

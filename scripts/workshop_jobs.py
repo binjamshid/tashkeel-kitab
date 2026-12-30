@@ -144,6 +144,26 @@ def save_package(stage, name):
     raise WorkshopError("storage")
 
 
+def poll_job(receiver, process, *, expired):
+    """An interrupted pipe gives no evidence about the validity of a font."""
+    try:
+        if not receiver.poll():
+            if process.is_alive():
+                return {"error": "timeout"} if expired else None
+            # A final reply can arrive between polling and observing exit.
+            if not receiver.poll():
+                return {"error": "interrupted"}
+        reply = json.loads(receiver.recv_bytes(8 << 20))
+    except (EOFError, OSError, ValueError, RecursionError):
+        return {"error": "interrupted"}
+    if isinstance(reply, dict):
+        if set(reply) == {"error"} and isinstance(reply["error"], str) and reply["error"]:
+            return reply
+        if set(reply) == {"result"} and isinstance(reply["result"], (dict, list, str)):
+            return reply
+    return {"error": "interrupted"}
+
+
 def run_job(pipe, request):
     try:
         if sys.platform != "win32":

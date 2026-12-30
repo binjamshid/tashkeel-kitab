@@ -1,5 +1,6 @@
 """Focused contract tests. No font builds or GUI required."""
 import ast
+import multiprocessing
 import os
 import struct
 import tempfile
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 from workshop import (WorkshopError, inspect_file, local_bytes, preflight, publish, open_face,
                       describe_face, select_instance)
-from workshop_jobs import package, save_package, unicode_text
+from workshop_jobs import package, poll_job, save_package, unicode_text
 from port_font import remap_lookup, ROOT, append_empty, rename_font, resource, FIXTURE_SHA
 
 
@@ -175,6 +176,36 @@ class WorkshopTests(unittest.TestCase):
         self.assertEqual(unicode_text("ب\u0653"), "ب\u0653")
         with self.assertRaisesRegex(WorkshopError, "text"):
             unicode_text("ا" * 16001)
+
+    def test_interrupted_worker_is_not_a_diagnosis_of_the_font(self):
+        reader, writer = multiprocessing.get_context("spawn").Pipe(duplex=False)
+        child = SimpleNamespace(is_alive=lambda: True)
+        with reader:
+            try:
+                self.assertIsNone(poll_job(reader, child, expired=False))
+                self.assertEqual(poll_job(reader, child, expired=True), {"error": "timeout"})
+                writer.send_bytes(b'{"error":"invalid"}')
+                self.assertEqual(poll_job(reader, child, expired=False), {"error": "invalid"})
+                for broken in (b"{", b"null", b'{"unexpected":true}', b'{"error":null}', b'{"result":null}'):
+                    writer.send_bytes(broken)
+                    self.assertEqual(poll_job(reader, child, expired=False), {"error": "interrupted"})
+            finally:
+                writer.close()
+            self.assertEqual(poll_job(reader, child, expired=False), {"error": "interrupted"})
+
+    def test_worker_exit_keeps_a_completed_reply_and_rejects_silence(self):
+        dead = SimpleNamespace(is_alive=lambda: False)
+        for ready in (True, False):
+            flags = iter([False, ready])
+            channel = SimpleNamespace(poll=lambda: next(flags), recv_bytes=lambda _: b'{"result":"ok"}')
+            result = poll_job(channel, dead, expired=False)
+            self.assertEqual(result, {"result": "ok"} if ready else {"error": "interrupted"})
+        oversized = SimpleNamespace(poll=lambda: True, recv_bytes=lambda _: self.raise_pipe_error())
+        self.assertEqual(poll_job(oversized, dead, expired=False), {"error": "interrupted"})
+
+    @staticmethod
+    def raise_pipe_error():
+        raise OSError("unreadable worker reply")
 
     def test_bilingual_messages_and_entrypoints(self):
         paths = [ROOT / "scripts/workshop_ui.py", ROOT / "desktop/workshop_app.py",
