@@ -446,6 +446,8 @@ extension TashkeelEngine {
                     // argument, a letter sign or a governing particle's mood.
                     let head = decision.governor.flatMap { decisions.indices.contains($0) ? decisions[$0] : nil }
                     let directed = head?.role == "لا الناهية" || decision.role == "لا الناهية"
+                        || (head?.boundImperfect == true && (decision.role == "فاعل" ||
+                              decision.role == "نائب فاعل" || decision.role.hasPrefix("مفعول به")))
                     let pairedArgument = decision.governor.map { paired.contains($0) } == true
                         && (decision.role == "فاعل" || decision.role.hasPrefix("مفعول به"))
                     let constrained = decision.linkedReading || directed || pairedArgument || (!decision.uncertain && (

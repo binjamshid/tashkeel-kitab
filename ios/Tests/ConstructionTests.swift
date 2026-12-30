@@ -416,6 +416,103 @@ final class ConstructionTests: XCTestCase {
     }
 
 
+    func testLamChoiceChangesMoodAndTheNominalArgumentsTogether() throws {
+        for (source, index, verb, state, reason, example, cuts) in [
+            ("ليكتب زيد الدرس", 0, "لِيَكْتُبْ", "مجزوم", "لام الأمر", "65:7", [1]),
+            ("فليكتب الطالب الدرس", 0, "فَلْيَكْتُبِ", "مجزوم", "لام الأمر", "65:7", [1, 2]),
+            ("وليكتب زيد الدرس", 0, "وَلْيَكْتُبْ", "مجزوم", "لام الأمر", "65:7", [1, 2]),
+            ("جاء الطالب ليكتب الدرس", 2, "لِيَكْتُبَ", "منصوب", "لام التعليل", "16:44", [1]),
+            ("ما كان الطالب ليهمل درسه", 3, "لِيُهْمِلَ", "منصوب", "لام الجحود", "8:33", [1]),
+            ("لم يكن الطالب ليكتب الدرس", 3, "لِيَكْتُبَ", "منصوب", "لام الجحود", "8:33", [1]),
+            ("إن الطالب ليكتب الدرس", 2, "لَيَكْتُبُ", "مرفوع", "اللام المزحلقة", "16:124", [1])
+        ] {
+            let result = try analysis(source)
+            let word = result.words[index]
+            XCTAssertEqual(word.full, verb, source)
+            XCTAssertEqual(word.decision.cuts, cuts, source)
+            XCTAssertEqual(word.decision.state, state, source)
+            XCTAssertEqual(word.decision.carrier, word.source.count - 1, source)
+            XCTAssertNil(word.governor, "The attached or implicit operator has no separate word offset")
+            XCTAssertTrue(word.decision.reason.contains(reason), word.decision.reason)
+            XCTAssertEqual(word.illustrations.map(\.id), [example], source)
+            XCTAssertFalse(word.conflict, source)
+            if index == 0 {
+                let subject = result.words[1]
+                XCTAssertEqual(subject.decision.role, "فاعل", source)
+                XCTAssertEqual(subject.governor, word.id, source)
+                XCTAssertEqual(word.decision.sign, "السكون", source)
+            }
+            let object = try XCTUnwrap(result.words.last)
+            XCTAssertEqual(object.decision.role, "مفعول به", source)
+            XCTAssertEqual(object.governor, word.id, source)
+            XCTAssertTrue(object.full.hasSuffix("سَ") || object.full.hasSuffix("سَهُ"), source)
+        }
+    }
+
+    func testBoundLamAndObjectPronounKeepSeparateEndings() throws {
+        for (source, index, full, state, carrier, cuts, suffix) in [
+            ("فليكتبه زيد", 0, "فَلْيَكْتُبْهُ", "مجزوم", "بْ", [1,2,6], "هُ"),
+            ("جاء زيد ليكتبه", 2, "لِيَكْتُبَهُ", "منصوب", "بَ", [1,5], "هُ"),
+            ("ما كان الرجل ليعذبهم", 3, "لِيُعَذِّبَهُمْ", "منصوب", "بَ", [1,5], "هُمْ"),
+            ("إن الطالب ليكتبه", 2, "لَيَكْتُبُهُ", "مرفوع", "بُ", [1,5], "هُ"),
+            ("لم يكن زيد ليدعوه", 3, "لِيَدْعُوَهُ", "منصوب", "وَ", [1,5], "هُ")
+        ] {
+            let word = try analysis(source).words[index]
+            XCTAssertEqual(word.full, full, source)
+            XCTAssertEqual(word.carrierCluster, carrier, source)
+            XCTAssertEqual(word.decision.state, state, source)
+            XCTAssertEqual(word.decision.cuts, cuts, source)
+            XCTAssertEqual(word.parts.last, suffix, source)
+            XCTAssertTrue(word.decision.reason.contains("مفعول به"), source)
+            XCTAssertNil(word.governor, source)
+            XCTAssertFalse(word.conflict, source)
+        }
+        let locked = try analysis("ما كان الرجل لِيُعَذِّبُهُمْ").words[3]
+        XCTAssertTrue(locked.full.utf8.elementsEqual("لِيُعَذِّبُهُمْ".utf8))
+        XCTAssertTrue(locked.decision.uncertain)
+    }
+
+    func testLamDoesNotInventMissingLettersOrChooseAcrossCompetingEvidence() throws {
+        let ambiguous = try analysis("ليكتب").words[0]
+        XCTAssertTrue(ambiguous.decision.uncertain)
+        XCTAssertTrue(([ambiguous.full] + ambiguous.alternatives).contains("لِيَكْتُبْ"))
+        XCTAssertTrue(([ambiguous.full] + ambiguous.alternatives).contains("لِيَكْتُبَ"))
+        let directed = try analysis("فليكتبوا الدرس")
+        XCTAssertEqual(directed.forms.full, "فَلْيَكْتُبُوا الدَّرْسَ")
+        XCTAssertEqual(directed.words[0].decision.sign, "حذف النون")
+        XCTAssertNil(directed.words[0].decision.carrier)
+        let short = try analysis("فليدع زيد")
+        XCTAssertEqual(short.words[0].full, "فَلْيَدْعُ")
+        XCTAssertEqual(short.words[0].decision.sign, "حذف حرف العلة")
+        let weak = try analysis("جاء زيد ليدعو")
+        XCTAssertEqual(weak.words[2].full, "لِيَدْعُوَ")
+        XCTAssertEqual(weak.words[2].decision.state, "منصوب")
+        let estimate = try analysis("إن الطالب ليسعى").words[2]
+        XCTAssertEqual(estimate.full, "لَيَسْعَى")
+        XCTAssertEqual(estimate.decision.sign, "الضمة المقدرة")
+        XCTAssertNil(estimate.decision.carrier)
+        let dual = try analysis("جاء الطالبان ليكتبا الدرس")
+        XCTAssertEqual(dual.words[2].decision.state, "منصوب")
+        XCTAssertEqual(dual.words[2].decision.sign, "حذف النون")
+        let subject = try analysis("وليكتب زيد الدرس")
+        XCTAssertTrue(subject.words[1].full.hasSuffix("دٌ"))
+        let explicit = try analysis("قال الطالب دَرَسَهُ")
+        XCTAssertTrue(explicit.words[2].decision.pos.hasPrefix("فعل ماض"))
+        XCTAssertEqual(explicit.words[2].full, "دَرَسَهُ")
+        let passive = try analysis("فليُكتَب الدرس")
+        XCTAssertEqual(passive.words[1].decision.role, "نائب فاعل")
+        XCTAssertEqual(passive.words[1].governor, 0)
+        for source in ["للطالب كتاب", "للكتب فائدة", "لزيد قلم", "علم ليلى", "سلمت ليوسف"] {
+            XCTAssertFalse(try analysis(source).words.contains { $0.decision.reason.contains("لام الأمر") }, source)
+        }
+        for source in ["إن الطالب لِيكتبَ", "فَلْيكتبُ", "لم يكن زيد ليكتبْ"] {
+            let result = try analysis(source)
+            let target = try XCTUnwrap(result.words.last)
+            XCTAssertTrue(target.full.hasSuffix(String(try XCTUnwrap(source.last))))
+            XCTAssertTrue(target.decision.uncertain || !target.decision.hasResolvedRole, source)
+        }
+    }
+
     func testOathIsDistinctFromResumptionAndFromBoundPrepositions() throws {
         for (source, initial, parts) in [
             ("والله لقد نجح الطالب", "وَاللَّهِ", ["وَ", "اللَّهِ"]),

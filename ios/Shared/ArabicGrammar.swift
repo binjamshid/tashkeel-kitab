@@ -27,6 +27,8 @@ struct ArabicGrammar {
         /// The reading is one part of a constrained multi-word analysis.
         /// An independent lexical vote must not change just this member.
         var linkedReading = false
+        /// Its arguments share the analysis of an imperfect with a prefixed particle.
+        var boundImperfect = false
         /// Construction-specific links illustrate a rule even when another
         /// interpretation has the same visible role and spelling.
         var illustrationIDs: [String] = []
@@ -389,6 +391,8 @@ private let verbs: [String: Verb] = {
     register("صَلَّى تَوَقَّفَ تَوَقَّفَتْ", .past, 0)
     register("اِجْتَهِدِي", .command, 0, true, .shortened)
     register("أَعُوذُ", .present, 0, true)
+    register("يَكْذِبُ يَحْكُمُ", .present, 0)
+    register("يُنْفِقُ يُبَيِّنُ تُبَيِّنُ يُعَذِّبُ", .present, 1)
     register("أُذَاكِرُ", .present, 1, true)
     register("يُذَاكِرُ تُذَاكِرُ", .present, 1)
     register("مَرَرْتُ ذَهَبْتُ جِئْتُ سَافَرْتُ سِرْتُ وَقَفْتُ جَلَسْتُ", .past, 0, true)
@@ -1192,7 +1196,7 @@ private struct Parser {
             if token.attachedPrep { cuts.append(prefix) }
             if token.article { cuts.append(token.start) }
             if !token.suffix.isEmpty { cuts.append(token.source.marks.count - token.suffix.count) }
-            result.cuts = Set((result.cuts + cuts).filter { $0 > 0 && $0 < token.source.marks.count }).sorted()
+            result.cuts = Set((result.cuts + (result.boundImperfect ? [] : cuts)).filter { $0 > 0 && $0 < token.source.marks.count }).sorted()
             results.append(result)
         }
         return results
@@ -1311,11 +1315,12 @@ private struct Parser {
         // complement can complete the first verb. An explicitly marked
         // second predicate is independent of that preference.
         if let frame = clause.frame, !frame.needsSubject, frame.objects > 0,
-           !token.conjunction, token.suffix.isEmpty, let noun = nominalForms[token.key],
+           !token.conjunction, let noun = nominalForms[token.key],
            token.source.matches(Spelling(noun), at: token.start, ignoringLast: true),
-           token.caseEvidence.admits(.accusative), let next = tokenAt(i+1), next.article,
-           !next.conjunction && !next.attachedPrep && next.caseEvidence.admits(.genitive) {
-            return false
+           token.caseEvidence.admits(.accusative) {
+            if !token.suffix.isEmpty { return false }
+            if let next = tokenAt(i+1), next.article, !next.conjunction,
+               !next.attachedPrep, next.caseEvidence.admits(.genitive) { return false }
         }
         if clause.operatorIndex != nil && !clause.predicatePending, let form = nominalForms[token.key],
             token.source.matches(Spelling(form), at: token.start, ignoringLast: true)
@@ -1590,7 +1595,135 @@ private struct Parser {
         return Mood(state: state, particle: op, target: i)
     }
 
-    mutating func predicate(_ i: Int, _ t: Token, verb: Verb, next: Token?, after: Token?) -> Decision {
+    private enum VerbLam {
+        case command, purpose, denial, emphasis
+
+        var mood: Case {
+            switch self {
+            case .command: return .jussive
+            case .purpose, .denial: return .accusative
+            case .emphasis: return .nominative
+            }
+        }
+
+        var evidence: (Label, String) {
+            switch self {
+            case .command:
+                return (("جزمت لام الأمر الفعل المضارع.",
+                         "The prefixed command lām puts the imperfect in the jussive."), "65:7")
+            case .purpose:
+                return (("اللام لام التعليل، ونُصب المضارع بأن مضمرة بعدها لبيان الغاية.",
+                         "The lām expresses purpose. An understood an governs the subjunctive verb."), "16:44")
+            case .denial:
+                return (("هذه لام الجحود بعد كون منفي. نُصب المضارع بأن مضمرة وجوبًا.",
+                         "Lām strengthens a negated copula. An obligatorily implicit an governs the subjunctive."), "8:33")
+            case .emphasis:
+                return (("اللام المزحلقة في خبر إنّ للتوكيد، ولا تنصب ولا تجزم. بقي المضارع مرفوعًا.",
+                         "Emphatic lām in the predicate of inna leaves the verb indicative."), "16:124")
+            }
+        }
+    }
+
+    /// Resolve only a known imperfect following a bound lām. The lām and
+    /// any preceding conjunction count toward the original letter offsets.
+    /// The implied particle أن cannot be assigned a printed word index.
+    private mutating func boundLam(_ i: Int, _ token: Token, next: Token?, after: Token?) -> Decision? {
+        let bare = token.source.bare
+        let joined = bare.hasPrefix("ول") || bare.hasPrefix("فل")
+        let l = joined ? 1 : 0
+        guard (joined || bare.hasPrefix("ل")), bare.count >= l+4,
+              !knownNoun(bare), verbs[bare] == nil, !token.tanwin else { return nil }
+        let host = Token(String(token.raw.dropFirst(l+1)), baseline: "")
+        guard host.independent, !host.conjunction, let verb = host.finiteCandidate,
+              verb.tense == .present, !verb.inferred, verb.root != "كون",
+              !knownNoun(host.key) else { return nil }
+        if !host.suffix.isEmpty {
+            guard host.suffix != "ي", verb.objects > 0, !verb.voice(host, preferActive: true).passive
+            else { return nil }
+        }
+
+        let kind: VerbLam
+        var topic: Int?
+        let afterThen = i > 0 && tokens[i-1].key == "ثم"
+        if !joined, let op = clause.operatorIndex, clause.predicatePending, clause.topic == i-1 {
+            if clause.particle == "إن" {
+                kind = .emphasis
+            } else if clause.particle == "كان", op > 0,
+                      (tokens[op-1].key == "ما" && ["كان", "كانت"].contains(tokens[op].key))
+                       || (tokens[op-1].key == "لم" && ["يكن", "تكن"].contains(tokens[op].key)) {
+                kind = .denial
+            } else { return nil }
+            topic = i-1
+        } else if !joined, let frame = clause.frame, !frame.needsSubject, !frame.passive,
+                  frame.objects == 0, frame.index == i-1 || frame.index == i-2,
+                  ["جاء", "جاءت", "جئت", "أتى", "حضر", "خرج", "ذهب", "ذهبت", "يذهب", "يأتي",
+                   "سافر", "سافرت", "اجتهد", "اجتهدت", "جلس", "جلست", "عاد", "انطلق"].contains(tokens[frame.index].key) {
+            kind = .purpose
+            topic = i-1
+        } else if i == 0 || afterThen || (joined && token.source.vowel(l) == sukun) {
+            if !joined && i == 0 && host.manual == fatha && token.source.vowel(l) == kasra {
+                kind = .purpose
+            } else {
+                kind = .command
+            }
+        } else { return nil }
+
+        let written = token.source.vowel(l)
+        let still = kind == .command && ((joined && written != kasra) || (afterThen && written == sukun))
+        let prefix = (joined ? (bare.first == "و" ? "وَ" : "فَ") : "")
+            + (kind == .emphasis ? "لَ" : still ? "لْ" : "لِ")
+        let expected = Spelling(prefix)
+        var cuts = joined ? [1, 2] : [1]
+        if !host.suffix.isEmpty { cuts.append(l + host.end + 2) }
+        clause = Clause()
+        clause.topic = topic
+        lastNoun = nil
+        var d = predicate(i, host, verb: verb, next: next, after: after, boundMood: kind.mood)
+        guard token.source.matches(expected, at: 0), d.state == kind.mood.label.ar,
+              d.reason != spellingWarning.ar else {
+            clause = Clause()
+            var conflict = Decision(Surface(token.source, token.source), ("فعل مضارع", "Imperfect verb"),
+                unknown, unknown, unknown,
+                ("لا يوافق الضبط أو الرسم وجه اللام المقترح. حُفظت الكلمة كما كُتبت.",
+                 "The supplied vowels or spelling do not fit the proposed lām. The original word is unchanged."),
+                uncertain: true)
+            conflict.cuts = cuts
+            conflict.linkedReading = true
+            return conflict
+        }
+        let (explanation, illustration) = kind.evidence
+        d.reason = explanation.ar
+        d.reasonEN = explanation.en
+        if !host.suffix.isEmpty {
+            d.reason += " الضمير المتّصل في محل نصب مفعول به."
+            d.reasonEN += " The attached pronoun is the direct object."
+        } else if kind == .command && d.sign == signOf(sukun).ar && next?.beginsWithWasl == true && host.manual != sukun {
+            d.reason += " الكسرة للوصل والتخلّص من التقاء الساكنين، وعلامة الجزم السكون."
+            d.reasonEN += " The linking kasra avoids two consecutive vowelless consonants. Sukūn remains the sign."
+        }
+        d.illustrationIDs = [illustration]
+        d.reading = prefix + d.reading
+        d.carrier = d.carrier.map { $0+l+1 }
+        d.cuts = cuts
+        d.alternatives = d.alternatives.map { prefix + $0 }
+        d.governor = nil
+        d.linkedReading = true
+        d.boundImperfect = true
+        if !joined, i == 0, next == nil, host.manual == nil, verb.ending == .regular {
+            let alternative = host.finite(verb, mood: .accusative, governor: nil,
+                                          connected: false, preferActive: true).0
+            if alternative.state == "منصوب" {
+                d.alternatives.append(prefix + alternative.reading)
+                d.uncertain = true
+                d.reason += " وقد تكون لام التعليل في سياق سابق لم يظهر هنا، فيُنصب الفعل."
+                d.reasonEN += " With omitted preceding context it could express purpose and take the subjunctive."
+            }
+        }
+        return d
+    }
+
+    mutating func predicate(_ i: Int, _ t: Token, verb: Verb, next: Token?, after: Token?,
+                            boundMood: Case? = nil) -> Decision {
         let coordinated = coordinatedMood(i, t)
         let sharedTopic = t.conjunction && clause.frame?.index == i - 1 ? clause.topic : nil
         if t.conjunction {
@@ -1601,7 +1734,7 @@ private struct Parser {
         let conditional = condition?.governs(i) == true ? condition?.particle : nil
         let governed = clause.mood?.target == i ? clause.mood : coordinated
         let governor = governed?.particle ?? conditional
-        let mood: Case = governed?.state ?? (conditional != nil ? .jussive : .nominative)
+        let mood: Case = boundMood ?? governed?.state ?? (conditional != nil ? .jussive : .nominative)
         let connected = next?.beginsWithWasl == true && t.suffix.isEmpty
         let nextArgument = next.flatMap { word -> Token? in
             guard !word.attachedPrep && !word.conjunction && word.finiteCandidate == nil,
@@ -1663,7 +1796,7 @@ private struct Parser {
             && (explicitSubject || verb.subject || (clause.gap == .nonPersonal && !explicitObject))
         let prohibited = governed.map { results[$0.particle].role == "لا الناهية" } == true && t.key.first == "ت"
         let implicitSubject = (topic || prohibited || clause.gap != nil || condition?.consequence == i)
-            && !linkedObject && !explicitSubject && t.suffix.isEmpty
+            && !linkedObject && !explicitSubject && (t.suffix.isEmpty || boundMood != nil)
         let hasSubject = verb.subject || implicitSubject
         let objectTaken = linkedObject || clause.frontedObject == i
         let slots = verb.objects - (passive ? 1 : 0) - (t.suffix.isEmpty ? 0 : 1) - (objectTaken ? 1 : 0)
@@ -1735,6 +1868,7 @@ private struct Parser {
             clause = Clause()
             lastNoun = nil
         }
+        if let prefixed = boundLam(i, t, next: next, after: after) { return prefixed }
         // Oath wāw and resumptive wāw share the same spelling. A following
         // affirmative reply or explicit genitive supplies the missing cue.
         let bare = t.source.bare

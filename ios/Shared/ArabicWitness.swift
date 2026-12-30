@@ -233,7 +233,7 @@ enum ArabicWitness {
             let passage, word: Int
         }
 
-        private static let packSHA = "995f236bd392f089f0a3b87dd080a46af8be1253927767f1644183b831104d03"
+        private static let packSHA = "09ff92a2dfe4ca6553dc1988382aeb1b23f39417e59f49f048a22f6022d83fca"
         private static let verseSHA = "1879cf5a4271e0d0c6da082b071ef81eb5b51ce7f6f31e21ff3e6ff5da7bed6d"
         private let passages: [Passage]
         private let versePositions: [String: Int]

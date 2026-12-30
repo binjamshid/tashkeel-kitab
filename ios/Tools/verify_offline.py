@@ -15,7 +15,7 @@ APP_ONLY = {
     "Kitab-Regular.woff2": "5a567554f823e7f46ffff2591472772242b873677e52755d069d3c351278289c",
     "ArabicScorer-policy.json": "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
     "tanzil-plain.txt": "99e5c6c43076f63aa81f9f22e5017dce477ee6d912bfb2a6b57c0c7931f4edfc",
-    "Witnesses.json": "995f236bd392f089f0a3b87dd080a46af8be1253927767f1644183b831104d03",
+    "Witnesses.json": "09ff92a2dfe4ca6553dc1988382aeb1b23f39417e59f49f048a22f6022d83fca",
     "WorkshopRules.br": "e568880c9a44429abcfac6aa5d5aaa7fb059ad1394f527910cdf16ac64ba3968",
 }
 

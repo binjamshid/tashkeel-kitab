@@ -1766,6 +1766,126 @@
         "en": "The oath particle tāʾ governs the first occurrence in the genitive. Its verb is implicit. Lām introduces the response and qad reinforces it. The same name then occurs as the nominative subject, with a suffix as the direct object."
       },
       "scope": "regular"
+    },
+    {
+      "id": "65:7",
+      "source": {
+        "ar": "القرآن الكريم · الطلاق ٧",
+        "en": "Quran · al-Ṭalāq 65:7"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#65:7",
+      "analysisReference": "https://shamela.ws/book/86/2460",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "لام الأمر وجزم المضارع",
+        "en": "Command lām and the jussive"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "جزمت لام الأمر الفعل «ينفق». و«ذو» فاعل مرفوع بالواو، وهو مضاف، و«سعة» مضاف إليه مجرور.",
+        "en": "The attached command lām makes the imperfect jussive. Dhū is its subject, marked by wāw, and heads a construct with a genitive complement."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "16:44",
+      "source": {
+        "ar": "القرآن الكريم · النحل ٤٤",
+        "en": "Quran · al-Naḥl 16:44"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#16:44",
+      "analysisReference": "https://shamela.ws/book/2163/2670",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "لام التعليل وإضمار أن",
+        "en": "Purpose lām and implicit an"
+      },
+      "locus": [
+        5,
+        7
+      ],
+      "argument": {
+        "ar": "تبيّن اللام غاية الإنزال، ونُصب المضارع بعدها بأن مضمرة. واللام في «للناس» تجرّ الاسم الظاهر.",
+        "en": "The first lām expresses purpose. An understood an governs the subjunctive verb. The second lām governs an overt noun in the genitive."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "8:33",
+      "source": {
+        "ar": "القرآن الكريم · الأنفال ٣٣",
+        "en": "Quran · al-Anfāl 8:33"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#8:33",
+      "analysisReference": "https://shamela.ws/book/2163/1671",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "لام الجحود بعد الكون المنفي",
+        "en": "Lām after a negated copula"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "سبقت «ما» النافية «كان»، وجاءت لام الجحود مؤكّدةً للنفي. المضارع منصوب بأن مضمرة، والجار والمجرور متعلّقان بخبر كان المحذوف.",
+        "en": "The lām reinforces the negation of kāna. The imperfect is subjunctive under an implicit an. The resulting prepositional phrase relates to an unexpressed predicate of kāna."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "16:124",
+      "source": {
+        "ar": "القرآن الكريم · النحل ١٢٤",
+        "en": "Quran · al-Naḥl 16:124"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#16:124",
+      "analysisReference": "https://shamela.ws/book/22916/4816",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "اللام المزحلقة مع المضارع",
+        "en": "Emphatic lām on the imperfect"
+      },
+      "locus": [
+        7,
+        10
+      ],
+      "argument": {
+        "ar": "دخلت اللام المفتوحة على المضارع في خبر «إنّ» للتوكيد. لا تنصب الفعل ولا تجزمه، فبقي «يحكم» مرفوعًا.",
+        "en": "In the predicate of inna, the lām with fatḥa adds emphasis. It does not govern the mood of the imperfect, which remains indicative."
+      },
+      "scope": "regular"
     }
   ]
 }
