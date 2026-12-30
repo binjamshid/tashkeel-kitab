@@ -47,6 +47,9 @@ struct VocalizedForms: Equatable, Sendable {
 // CTFont is immutable. Each call creates its own line, runs, and buffers.
 struct TashkeelEngine: @unchecked Sendable {
     static let maximumUTF16Length = 4_096
+    // Both pinned layouts keep the original Kitab glyph order. The
+    // appended substitution helpers must never escape as rendered text.
+    static let nativeGlyphCount = 1_448
 
     private static let fontSHA256 = "2968c37f4a56bc026bb657ad56750a98936c0f1ba5459d771e76f4742aaf9a37"
     private static let contextualPins: [Int: (digest: String, glyphs: Int)] = [
@@ -81,7 +84,9 @@ struct TashkeelEngine: @unchecked Sendable {
         guard CTFontCopyPostScriptName(font) as String == (contextual ? "KitabBayan-Regular" : "TashkeelKitab-Regular"),
               glyphCount == (contextual ? Self.contextualPins[data.count]?.glyphs : 2_210) else { return nil }
 
-        let glyphs: [EngineGlyph?] = (0..<glyphCount).map { index in
+        // Looking up a glyph name walks the font's post table. Skip the
+        // thousands of helpers. The bounds check in shape rejects escaped IDs.
+        let glyphs: [EngineGlyph?] = (0..<Self.nativeGlyphCount).map { index in
             guard index != 0,
                   let name = CTFontCopyNameForGlyph(font, CGGlyph(index)) as String? else { return nil }
             return EngineGlyph(name: name)

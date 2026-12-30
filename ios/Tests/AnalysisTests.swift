@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import XCTest
 
@@ -88,6 +89,27 @@ final class AnalysisTests: XCTestCase {
         let last = try XCTUnwrap(result.words.last)
         XCTAssertEqual(last.decision.cuts, [4])
         XCTAssertNotEqual(first.id, last.id)
+    }
+
+    func testOnlyNativeKitabGlyphsAreDecodable() throws {
+        var files = [try XCTUnwrap(EngineTests.fontURL)]
+        if let enhanced = Bundle.main.url(forResource: "KitabBayan-Regular", withExtension: "ttf") {
+            files.append(enhanced)
+        }
+        for file in files {
+            let provider = try XCTUnwrap(CGDataProvider(url: file as CFURL))
+            let font = CTFontCreateWithGraphicsFont(try XCTUnwrap(CGFont(provider)), 24, nil, nil)
+            let count = CTFontGetGlyphCount(font)
+            XCTAssertGreaterThan(count, TashkeelEngine.nativeGlyphCount)
+            var recognized = 0
+            for id in 1..<count {
+                guard let name = CTFontCopyNameForGlyph(font, CGGlyph(id)) as String?,
+                      EngineGlyph(name: name) != nil else { continue }
+                XCTAssertLessThan(id, TashkeelEngine.nativeGlyphCount, name)
+                recognized += 1
+            }
+            XCTAssertEqual(recognized, 190)
+        }
     }
 
     func testOptionalEditorFaceUsesItsOwnPin() throws {
