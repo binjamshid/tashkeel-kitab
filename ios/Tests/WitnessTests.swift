@@ -212,4 +212,71 @@ final class WitnessTests: XCTestCase {
         XCTAssertTrue(long.truncated)
         XCTAssertTrue(long.protectedWords.isEmpty)
     }
+
+    func testChooseAReferenceForOneExcerptWithoutAttributingIt() throws {
+        let excerpt = "كل نفس ذائقة الموت"
+        let text = "📚 «" + excerpt + "»؛ ثم «" + excerpt + "»"
+        let report = Self.index.lookup(text)
+        XCTAssertTrue(report.protectedWords.isEmpty)
+        let matches = report.matches.indices.filter { report.matches[$0].passage.id == "3:185" }
+        XCTAssertEqual(matches.count, 2)
+        let second = try XCTUnwrap(matches.last)
+        let found = report.matches[second]
+        XCTAssertTrue(found.competing && found.embedded && !found.confirmed)
+        let choice = try XCTUnwrap(report.preview(second, for: text, preserving: [:]))
+        let expected = found.passage.words.prefix(4).map(\.raw)
+        let offsets = ArabicWitness.Word.scan(text).suffix(4).map(\.range.location)
+        XCTAssertEqual(choice.keys.sorted(), offsets)
+        XCTAssertEqual(offsets.compactMap { choice[$0] }, expected)
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let original = try XCTUnwrap(engine.analyze(text))
+        let selected = try XCTUnwrap(engine.analyze(text, choices: choice))
+        XCTAssertEqual(selected.words.suffix(4).map(\.full), expected)
+        XCTAssertEqual(original.words.prefix(4).map(\.full), selected.words.prefix(4).map(\.full))
+        XCTAssertTrue(selected.words.allSatisfy { !$0.protected })
+        XCTAssertTrue(text.utf8.elementsEqual(selected.forms.raw.utf8))
+        XCTAssertTrue(selected.forms.full.hasSuffix("«" + expected.joined(separator: " ") + "»"))
+        XCTAssertEqual(try XCTUnwrap(engine.analyze(text, choices: [:])).forms.full, original.forms.full)
+        XCTAssertNil(report.preview(second, for: text + " ", preserving: [:]))
+        XCTAssertNil(report.preview(-1, for: text, preserving: [:]))
+        XCTAssertNil(report.preview(report.matches.count, for: text, preserving: [:]))
+        XCTAssertNil(report.preview(second, for: text, preserving: choice))
+        let clash = [try XCTUnwrap(offsets.first): "كُلْ"]
+        XCTAssertNil(report.preview(second, for: text, preserving: clash))
+        let other = try XCTUnwrap(ArabicWitness.Word.scan(text).first)
+        let retained = try XCTUnwrap(report.preview(second, for: text, preserving: [other.range.location: other.raw]))
+        XCTAssertEqual(retained[other.range.location], other.raw)
+    }
+
+    func testReferenceChoiceRetainsTypedOrderOrRejectsTheWholeSpan() throws {
+        let bareText = "كل نفس ذائقة الموت"
+        let order = "كُلُّ نفس ذائقة الموت"
+        let report = Self.index.lookup(order)
+        let target = try XCTUnwrap(report.matches.indices.first { report.matches[$0].passage.id == "3:185" })
+        let map = try XCTUnwrap(report.preview(target, for: order, preserving: [:]))
+        XCTAssertTrue(try XCTUnwrap(map[0]).utf8.elementsEqual("كُلُّ".utf8))
+        XCTAssertNil(report.preview(target, for: "كُلُّ نفس ذائقة الموت", preserving: [:]))
+        for changed in ["كُلْ نفس ذائقة الموت", "كل نفس ذائقه الموت", "كل نفس، ذائقة الموت",
+                        bareText.replacingOccurrences(of: "نفس", with: "نفسٍٍ")] {
+            let r = Self.index.lookup(changed)
+            let i = try XCTUnwrap(r.matches.indices.first { r.matches[$0].passage.id == "3:185" })
+            XCTAssertNil(r.preview(i, for: changed, preserving: [:]))
+        }
+        let numbered = try XCTUnwrap(Self.index.verse(chapter: 35, number: 28))
+        let all = bare(numbered.text)
+        let whole = Self.index.lookup(all)
+        XCTAssertFalse(whole.protectedWords.isEmpty)
+        XCTAssertTrue(whole.matches.indices.allSatisfy { whole.preview($0, for: all, preserving: [:]) == nil })
+        let repeated = "فبأي آلاء ربكما تكذبان"
+        let many = Self.index.lookup(repeated)
+        let variants = many.matches.indices.filter { many.matches[$0].complete && many.matches[$0].passage.isVerse }
+        XCTAssertEqual(variants.count, 31)
+        for i in variants {
+            let passage = many.matches[i].passage
+            let selected = try XCTUnwrap(many.preview(i, for: repeated, preserving: [:]), passage.id)
+            XCTAssertEqual(selected.keys.sorted().compactMap { selected[$0] }, passage.words.map(\.raw))
+            XCTAssertFalse(many.matches[i].confirmed)
+        }
+        XCTAssertTrue(many.protectedWords.isEmpty)
+    }
 }

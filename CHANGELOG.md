@@ -4,6 +4,7 @@
 
 - Distinguish both exclamation patterns, quantities and questions, praise and blame, vocatives, emphatic pronouns, exceptions, copular mood and temporal expressions. Keep contextually linked readings together.
 - Resolve word senses, governing particles, relative clauses, number agreement and case carriers before attached pronouns. Explain competing readings in English and Arabic.
+- Allow one reversible preview choice for a compatible excerpt or competing reference while preserving every typed mark and the original wording.
 - Separate illustrative evidence from verbatim matches and provide 25 offline grammatical notes. Preserve all numbered source text.
 - Support separately pinned local sentence, morphology and prefix-only predictors. Keep training dependencies off the installed products.
 - Apply bounded word-sense rules to compatible font exports, including adjacent manual-vowel constraints. Check the marked original in both language modes.

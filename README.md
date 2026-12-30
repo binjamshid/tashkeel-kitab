@@ -26,6 +26,10 @@ A word can have several meanings. Compare **رَفَعَ الحارسُ العَ
 
 **Sources and examples** checks local text and browses grammatical loci. The numbered Quran text is a verbatim [Tanzil Project](https://tanzil.net/) Simple Plain download. The local notes are limited and await independent review. Treat a match as evidence for an edition and span only. Verify any quotation and interpretation with the original source. Opening an external source link is optional.
 
+For short, repeated or embedded wording, open the matching occurrence, review the source, then choose **Use reading in preview**. One action adds the compatible marks to that occurrence in Full preview. **Undo last choice** restores the previous readings. Different letters, conflicting marks and competing user choices block the action. Choosing a reading never verifies an attribution.
+
+إذا ورد الشاهد ضمن كلام آخر أو وافق أكثر من موضع، افتح الموضع المطلوب وقارن ضبطه بالمصدر، ثم اختر **استخدم الضبط في المعاينة**. يمكنك التراجع عن ضبط المقطع دفعةً واحدة. يبقى الأصل محفوظًا، ولا يثبت اختيار الضبط نسبة الكلام إلى مصدر بعينه.
+
 Choose **Font workshop** to inspect a local font. You need permission for the selected uses. Review the face and output name, preview, then export a verified copy. Some input formats or tables can only use the Unicode path. The [desktop workshop](desktop/README.md) also offers a local GUI. No account or server is needed for analysis or conversion. A font changes the display. Copying text from the writing app or inserting it with the keyboard includes the actual marks.
 
 See the [implementation record](docs/plans/offline-execution.md), [test protocol](docs/qa/offline/README.md) [quantized scorer](docs/qa/offline/scorer.md) and [sentence, syntax and keyboard experiments](docs/qa/offline/linguistic-replay.md). The historical upstream measurements below are for a different evaluation path. They do not certify the current engine or an arbitrary converted font.

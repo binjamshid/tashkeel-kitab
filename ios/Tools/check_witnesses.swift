@@ -18,7 +18,7 @@ struct CheckWitnesses {
         guard let engine = TashkeelEngine(fontURL: url) ?? TashkeelEngine.contextual(url: url),
               ReadingPolicy.bundled != nil else { throw Failure.missingResources }
         var ids = Set<String>()
-        var restored = 0, withheld = 0, words = 0
+        var restored = 0, withheld = 0, selected = 0, literal = 0, words = 0
         for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
             where line.first?.isNumber == true {
             let fields = line.split(separator: "|")
@@ -42,6 +42,23 @@ struct CheckWitnesses {
             if source.words.count < 4 || alternatives.count > 1 {
                 guard !hit.confirmed, report.protectedWords.isEmpty else { throw Failure.changedReading(source.id) }
                 withheld += 1
+                if bare.utf8.elementsEqual(source.text.utf8) {
+                    guard report.verbatimVerse else { throw Failure.changedReading(source.id) }
+                    literal += 1
+                } else {
+                    guard let position = report.matches.firstIndex(where: { $0.passage.id == source.id && $0.complete }),
+                          let chosen = report.preview(position, for: bare, preserving: [:]),
+                          chosen.count == source.words.count else { throw Failure.changedReading(source.id) }
+                    try autoreleasepool {
+                        guard let preview = engine.analyze(bare, choices: chosen, scorer: scorer,
+                                                           sentence: providers.sentence, selection: providers.selection,
+                                                           syntax: providers.syntax),
+                              preview.forms.raw.utf8.elementsEqual(bare.utf8),
+                              preview.forms.full.utf8.elementsEqual(source.text.utf8),
+                              preview.words.allSatisfy({ !$0.protected }) else { throw Failure.changedReading(source.id) }
+                    }
+                    selected += 1
+                }
             } else {
                 let tokens = ArabicWitness.Word.scan(bare)
                 guard hit.confirmed, report.protectedWords.count == source.words.count,
@@ -61,7 +78,8 @@ struct CheckWitnesses {
             words += source.words.count
         }
         guard ids.count == 6236, words == 77800, restored + withheld == ids.count,
-              restored == 5381, withheld == 855 else { throw Failure.coverage }
+              restored == 5381, withheld == 855, selected > 0, selected + literal == withheld else { throw Failure.coverage }
+        print("Explicit reading checks \(selected), already literal \(literal).")
         print("Located \(ids.count) verses, \(words) words. Restored \(restored), withheld \(withheld) short or competing readings.")
     }
 }

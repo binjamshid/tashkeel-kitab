@@ -61,6 +61,41 @@ enum ArabicWitness {
         // An exact supplied reading can remain literal even when its source
         // is ambiguous. It grants neither attribution nor new vowel marks.
         let verbatimVerse: Bool
+
+        // Retain only the in-memory revision already held by the sheet.
+        // Swift String equality can erase a change in combining-mark order.
+        fileprivate let original: String
+
+        /// An explicit editor choice is distinct from source confirmation.
+        /// Apply all or none of the aligned words as one undoable operation.
+        func preview(_ index: Int, for text: String, preserving prior: [Int: String]) -> [Int: String]? {
+            guard !truncated, protectedWords.isEmpty, !verbatimVerse, matches.indices.contains(index),
+                  original.utf8.elementsEqual(text.utf8) else { return nil }
+            let match = matches[index]
+            guard !match.folded, !match.punctuated, match.conflicts.isEmpty,
+                  match.passage.isVerse || match.passage.note?.fullyMarked == true,
+                  let inputRange = Range(match.inputRange, in: original),
+                  let sourceRange = Range(match.sourceRange, in: match.passage.text) else { return nil }
+            let words = Word.scan(String(original[inputRange]))
+            let reference = Word.scan(String(match.passage.text[sourceRange]))
+            guard !words.isEmpty, words.count == reference.count else { return nil }
+            var result = prior
+            var changed = false
+            for (typed, expected) in zip(words, reference) {
+                let id = match.inputRange.location + typed.range.location
+                guard typed.raw.utf16.count <= 128,
+                      let reading = typed.completing(from: expected, strict: true),
+                      let rendered = ArabicMarks.merge(typed.raw, reading, carrier: nil),
+                      rendered.full.utf8.elementsEqual(reading.utf8) else { return nil }
+                if let accepted = prior[id] {
+                    guard accepted.utf8.elementsEqual(reading.utf8) else { return nil }
+                } else {
+                    result[id] = reading
+                    changed = changed || !typed.raw.utf8.elementsEqual(reading.utf8)
+                }
+            }
+            return changed ? result : nil
+        }
     }
 
     static let shared = Index(
@@ -280,7 +315,7 @@ enum ArabicWitness {
             func report(_ matches: [Match] = [], _ readings: [Int: String] = [:], truncated: Bool = false) -> Report {
                 Report(matches: matches, rules: rules, hasNotes: hasNotes, hasQuran: hasQuran,
                        truncated: truncated, protectedWords: truncated ? [:] : readings,
-                       verbatimVerse: !truncated && verbatimVerse)
+                       verbatimVerse: !truncated && verbatimVerse, original: text)
             }
             // Match before sentence windowing so a citation cannot disappear at
             // an editor seam. Bound individual tokens and total matching work.

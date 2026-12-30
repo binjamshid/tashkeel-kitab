@@ -161,3 +161,50 @@ extension WriterUITests {
     func testArabicWordReviewAndUndo() { checkWordReview("ar") }
     func testEnglishWordReviewAndUndo() { checkWordReview("en") }
 }
+
+extension WriterUITests {
+    private func checkExcerptChoice(_ language: String) {
+        let app = launch(language)
+        let editor = app.textViews["tashkeel.editor"]
+        let text = "كل نفس ذائقة الموت"
+        // Shared opening of 3:185, 21:35 and 29:57 in the bundled numbered text.
+        let reading = "كُلُّ نَفْسٍ ذَائِقَةُ الْمَوْتِ"
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText(text)
+        app.buttons["tashkeel.dismiss"].tap()
+        let preview = app.staticTexts["tashkeel.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 35))
+        let original = preview.label
+        func tap(_ name: String, up: Bool = true) {
+            let button = app.buttons[name]
+            for _ in 0..<7 where !button.isHittable {
+                if up { app.swipeUp() } else { app.swipeDown() }
+            }
+            XCTAssertTrue(button.isHittable, name)
+            button.tap()
+        }
+        tap("tashkeel.witnesses")
+        let match = app.buttons["witness.match.0"]
+        XCTAssertTrue(match.waitForExistence(timeout: 35))
+        XCTAssertTrue(match.label.contains(language == "ar" ? "إحالات متعدّدة" : "Competing references"), match.label)
+        tap("witness.match.0")
+        let choice = app.buttons["witness.use.0"]
+        XCTAssertTrue(choice.waitForExistence(timeout: 10))
+        XCTAssertEqual(choice.label, language == "ar" ? "استخدم الضبط في المعاينة" : "Use reading in preview")
+        capture("Review an excerpt " + language)
+        tap("witness.use.0")
+        let previewed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", reading), object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [previewed], timeout: 25), .completed)
+        XCTAssertEqual(editor.value as? String, text)
+        XCTAssertTrue(app.buttons["analysis.undo"].waitForExistence(timeout: 15))
+        tap("analysis.undo", up: false)
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", original), object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 20), .completed)
+        XCTAssertFalse(app.buttons["analysis.undo"].exists)
+        XCTAssertEqual(editor.value as? String, text)
+    }
+
+    func testArabicExcerptChoice() { checkExcerptChoice("ar") }
+    func testEnglishExcerptChoice() { checkExcerptChoice("en") }
+}

@@ -11,7 +11,12 @@ struct WritingView: View {
     @State private var vocalizer = PassageVocalizer()
     @State private var review: PassageReview?
     @State private var choices: [Int: String] = [:]
-    @State private var history: [[Int: String]] = []
+    private struct PreviewStep {
+        let choices: [Int: String]
+        let mode: VowelMode?
+        let fillOnly: Bool
+    }
+    @State private var history: [PreviewStep] = []
     @State private var choiceRevision = 0
     @State private var choiceSource: UInt64?
     @State private var completionOnly = false
@@ -36,15 +41,18 @@ struct WritingView: View {
                                   choose: { index, value in
                         guard self.review?.sourceRevision == source.snapshot.revision,
                               review.choiceRevision == choiceRevision else { return }
-                        history.append(choices)
-                        if history.count > 30 { history.removeFirst() }
-                        choices[index] = value
-                        choiceSource = snapshot.revision
-                        invalidateChoices()
+                        var next = choices
+                        next[index] = value
+                        setChoices(next, for: snapshot)
                     }, undo: {
                         guard source.snapshot.revision == review.sourceRevision,
+                              review.choiceRevision == choiceRevision,
                               let last = history.popLast() else { return }
-                        choices = last
+                        choices = last.choices
+                        if let previous = last.mode, mode == .full, !completionOnly {
+                            mode = previous
+                            completionOnly = last.fillOnly
+                        }
                         invalidateChoices()
                     })
                 }
@@ -54,7 +62,16 @@ struct WritingView: View {
                     Label("analysis.witnesses", systemImage: "books.vertical")
                         .frame(minHeight: 44)
                 }.accessibilityIdentifier("tashkeel.witnesses")
-                .sheet(isPresented: $showWitnesses) { WitnessExplorer(text: snapshot.text) }
+                .sheet(isPresented: $showWitnesses) {
+                    let revision = choiceRevision
+                    WitnessExplorer(text: snapshot.text, choices: choices) { updated in
+                        guard source.snapshot.revision == snapshot.revision,
+                              choiceRevision == revision, choiceSource == snapshot.revision,
+                              source.snapshot.text.utf8.elementsEqual(snapshot.text.utf8) else { return false }
+                        setChoices(updated, for: snapshot, showFull: true)
+                        return true
+                    }
+                }
                 Button {
                     showWorkshop = true
                 } label: {
@@ -130,6 +147,18 @@ struct WritingView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             Task { await vocalizer.releaseFont() }
         }
+    }
+
+    private func setChoices(_ updated: [Int: String], for snapshot: PassageSnapshot, showFull: Bool = false) {
+        history.append(PreviewStep(choices: choices, mode: showFull ? mode : nil, fillOnly: completionOnly))
+        if showFull {
+            mode = .full
+            completionOnly = false
+        }
+        if history.count > 30 { history.removeFirst() }
+        choices = updated
+        choiceSource = snapshot.revision
+        invalidateChoices()
     }
 
     private func invalidateChoices() {

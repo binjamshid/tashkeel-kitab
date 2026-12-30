@@ -3,6 +3,10 @@ import SwiftUI
 /// Presented as a sheet. Nothing here edits or persists the writer's text.
 struct WitnessExplorer: View {
     let text: String
+    let choices: [Int: String]
+    let use: ([Int: String]) -> Bool
+    @State private var expanded: Int?
+    @State private var stale = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @State private var byRule = false
@@ -49,6 +53,8 @@ struct WitnessExplorer: View {
                     ArabicWitness.shared.lookup(snapshot)
                 }.value
                 guard !Task.isCancelled else { return }
+                expanded = nil
+                stale = false
                 revision = snapshot
                 result = report
             }
@@ -120,15 +126,51 @@ struct WitnessExplorer: View {
             }
             ForEach(report.matches.indices, id: \.self) { i in
                 let match = report.matches[i]
-                DisclosureGroup {
-                    evidence(match)
+                let open = expanded == i
+                Button {
+                    expanded = open ? nil : i
+                    stale = false
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(title(match.passage)).font(.headline)
+                        HStack {
+                            Text(title(match.passage)).font(.headline)
+                            Spacer()
+                            Image(systemName: open ? "chevron.down" : "chevron.forward")
+                                .accessibilityHidden(true)
+                        }
                         Text(status(match)).font(.subheadline)
                         excerpt(text, range: match.inputRange, locus: match.inputLocus)
                     }
+                    .frame(minHeight: 44)
                     .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("witness.match.\(i)")
+                .accessibilityValue(open ? Text("analysis.expanded") : Text("analysis.collapsed"))
+                if open {
+                    if let updated = report.preview(i, for: text, preserving: choices) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(l("ضبط الموضع المحدد في المصدر", "Reading for the matched words")).font(.headline)
+                            excerpt(match.passage.text, range: match.sourceRange, locus: match.passage.locus)
+                            Text(l("يُطبّق الضبط على هذا الموضع في المعاينة الكاملة فقط. يبقى الأصل كما كتبته، ولا يثبت الاختيار نسبة النص. يمكنك التراجع عن الاختيار دفعةً واحدة.",
+                                   "Apply these marks to this occurrence in Full preview. The original stays intact. This choice makes no claim about attribution. Undo restores the whole passage at once."))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            Button {
+                                if use(updated) { dismiss() } else { stale = true }
+                            } label: {
+                                Label(l("استخدم الضبط في المعاينة", "Use reading in preview"), systemImage: "checkmark.circle")
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("witness.use.\(i)")
+                            if stale {
+                                warning(l("تغيّر النص. أعد فتح الشواهد للتحقق من الموضع.",
+                                          "The text changed. Reopen textual evidence to check the occurrence."))
+                            }
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 10) { evidence(match) }
                 }
             }
         }
