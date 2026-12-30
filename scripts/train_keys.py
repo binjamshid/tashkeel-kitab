@@ -12,7 +12,7 @@ import torch
 from torch import nn
 
 from sentence_data import arrays, keyboard_index, keyboard_windows, reserved_rows
-from train_sentence import SentenceModel, encode
+from train_sentence import SentenceModel, encode, restore
 
 
 def batches(records, indices, device, rng=None, samples=500_000):
@@ -49,35 +49,6 @@ def evaluate(model, validation, index, device):
     if counts[2] != len(index) or not counts[2]:
         raise ValueError("Pending word count mismatch")
     return list(map(int, counts))
-
-
-def restore(model, raw, digest):
-    """Load an authenticated predictor as an initialization without pickle."""
-    expected = {b"TKKEYS01": 621_542, b"TKKEYS02": 1_671_206}
-    if (not model.keyboard or sha256(raw).hexdigest() != digest or raw[:8] != model.magic
-            or len(raw) != expected.get(model.magic)):
-        raise ValueError("Invalid keyboard initialization")
-    values = np.frombuffer(raw, dtype="<f2", offset=8).astype(np.float32)
-    if not np.isfinite(values).all():
-        raise ValueError("Invalid weights")
-    cursor = 0
-    def copy(tensor):
-        nonlocal cursor
-        end = cursor + tensor.numel()
-        tensor.copy_(torch.from_numpy(values[cursor:end].reshape(tensor.shape)))
-        cursor = end
-    with torch.no_grad():
-        for layer in (model.symbol, model.start, model.end, model.hint):
-            copy(layer.weight)
-        for k in range(model.encoder.num_layers):
-            for suffix in (f"_l{k}", f"_l{k}_reverse"):
-                for field in ("weight_ih", "weight_hh", "bias_ih"):
-                    copy(getattr(model.encoder, field + suffix))
-                getattr(model.encoder, "bias_hh" + suffix).zero_()
-        copy(model.output.weight)
-        copy(model.output.bias)
-    if cursor != len(values) or encode(model) != raw:
-        raise ValueError("Initialization round trip failed")
 
 
 def train(data, validation, out, device, epochs, *, start_from=None, digest=None, wide=False,
@@ -165,7 +136,8 @@ if __name__ == "__main__":
         hold = np.concatenate([arrays(path, train=False)[0] for path in (args.data/"fadel-val.txt", file)])
     train(records, hold, args.output, args.device, args.epochs, start_from=args.start_from, digest=args.digest,
           wide=args.wide, samples=args.samples, lineage=initial)
-    if sources() != initial:
+    if (sources() != initial or
+            (args.start_from and sha256(args.start_from.read_bytes()).hexdigest() != args.digest)):
         raise ValueError("Training inputs changed during fitting")
     observations = json.loads((args.output / "report.json").read_text())
     best = min(observations, key=lambda row: row["incorrect_letters"]/row["letters"] + row["ending_errors"]/row["words"])

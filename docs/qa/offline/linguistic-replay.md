@@ -142,3 +142,18 @@ python -B scripts/measure_keys.py "$DATA/news-test.diac" --news --probe "$RUN/me
 Without `--committed`, the keyboard receives the two preceding unmarked words. With it, it receives only the words that it previously proposed itself. It never sees the right context or the reference marks. Every row carries a mode identifier so a stale probe cannot silently pass as a different test. Fit metrics describe the predictor alone. The real extension also applies the lexical, case and manual-mark rules.
 
 For the separate class imbalance experiment add `--balance-voices` to the syntax training command, using a new output directory. The passive-subject weight is the training ratio of active to passive subjects, bounded between 1 and 16. Report correct, expected and predicted counts on the reserved training validation split and compare the integrated result on development input. Keep a predicted subject distinct from voice. In a longer clause the rendered verb and agreement with the independent state estimate can support a tentative passive subject, even when the relationship predictor supplies only a general subject label.
+
+### Continuing a fit from fixed bytes
+
+The editor and both prefix layouts can start a new local fit from their own checked export. No executable model object is deserialized. Each input must have its own expected digest, magic number, byte length, finite parameters, zero embedding padding and an exact byte round trip. The optimizer starts afresh. Check the source hashes in both training records. No part of the news, classical or treebank test sets belongs in this step. Use the training environment with NumPy 2.6.0 and PyTorch 2.16.0.
+
+```sh
+python -B -m unittest discover -s scripts -p test_training_restore.py
+python -B scripts/train_keys.py "$DATA" "$RUN/prefix2" --wide --device mps --epochs 20 --samples 2200000 \
+    --start-from "$RUN/wide/epoch-20.bin" --digest "$KEYS_SHA256"
+python -B scripts/train_sentence.py --train "$DATA/context-train.txt" --validation "$DATA/fadel-val.txt" \
+    --first-register "$DATA/fadel-clean.txt" --output "$RUN/sentence2" --seed 43 --device mps --epochs 10 \
+    --start-from "$RUN/mixed/epoch-12.bin" --digest "$EDITOR_SHA256"
+```
+
+Compare the validation criterion of the new export with that of its predecessor before changing the staged provider. Keep correct and excess kasras visible. A smaller average error cannot excuse a regression on the mandatory examples.

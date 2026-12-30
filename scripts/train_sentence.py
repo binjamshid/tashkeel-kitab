@@ -72,6 +72,40 @@ def encode(model):
     return bytes(data)
 
 
+def restore(model, raw, digest):
+    """Load an authenticated predictor as an initialization without pickle."""
+    expected = {MAGIC: 4_567_526, b"TKKEYS01": 621_542, b"TKKEYS02": 1_671_206}
+    if (model.keyboard != (model.magic != MAGIC) or sha256(raw).hexdigest() != digest or raw[:8] != model.magic
+            or len(raw) != expected.get(model.magic)):
+        raise ValueError("Invalid predictor initialization")
+    values = np.frombuffer(raw, dtype="<f2", offset=8).astype(np.float32)
+    if not np.isfinite(values).all():
+        raise ValueError("Invalid weights")
+    cursor = 0
+    for layer in (model.symbol, model.start, model.end, model.hint):
+        if np.any(values[cursor:cursor+layer.embedding_dim]):
+            raise ValueError("Nonzero padding")
+        cursor += layer.weight.numel()
+    cursor = 0
+    def copy(tensor):
+        nonlocal cursor
+        end = cursor + tensor.numel()
+        tensor.copy_(torch.from_numpy(values[cursor:end].reshape(tensor.shape)))
+        cursor = end
+    with torch.no_grad():
+        for layer in (model.symbol, model.start, model.end, model.hint):
+            copy(layer.weight)
+        for k in range(model.encoder.num_layers):
+            for suffix in (f"_l{k}", f"_l{k}_reverse"):
+                for field in ("weight_ih", "weight_hh", "bias_ih"):
+                    copy(getattr(model.encoder, field + suffix))
+                getattr(model.encoder, "bias_hh" + suffix).zero_()
+        copy(model.output.weight)
+        copy(model.output.bias)
+    if cursor != len(values) or encode(model) != raw:
+        raise ValueError("Initialization round trip failed")
+
+
 def batches(records, rng, batch_letters):
     lengths = (records[..., 0] != 0).sum(axis=1)
     pairs = []
@@ -115,9 +149,9 @@ def evaluate(model, records, device, batch_letters):
                 der=wrong/letters, final_accuracy=1-endings/words, correct_kasra=true_k, excess_kasra=false_k)
 
 
-def train(model, train_data, val_data, destination, epochs, batch_letters, seed, device):
+def train(model, train_data, val_data, destination, epochs, batch_letters, seed, device, *, rate=.0025):
     rng = np.random.default_rng(seed)
-    opt = torch.optim.AdamW(model.parameters(), lr=.0025, weight_decay=.002)
+    opt = torch.optim.AdamW(model.parameters(), lr=rate, weight_decay=.002)
     best = math.inf
     report = []
     for epoch in range(1, epochs+1):
@@ -138,7 +172,7 @@ def train(model, train_data, val_data, destination, epochs, batch_letters, seed,
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.)
             step = (epoch-1 + i/len(order)) / epochs
-            lr = .0025 * min(1., ((epoch-1)*len(order)+i+30)/300) * (.1 + .9*(1+math.cos(math.pi*step))/2)
+            lr = rate * min(1., ((epoch-1)*len(order)+i+30)/300) * (.1 + .9*(1+math.cos(math.pi*step))/2)
             opt.param_groups[0]["lr"] = lr
             opt.step()
             if i % 100 == 0:
@@ -165,15 +199,26 @@ def main():
     p.add_argument("--device", choices=["cpu", "mps", "cuda"], default="cpu")
     p.add_argument("--first-register", type=Path,
                    help="For a mixed run, require this prefix and validate on a reserved slice after it")
+    p.add_argument("--start-from", type=Path, help="Resume from a checked TKBIDI01 export with a fresh optimizer")
+    p.add_argument("--digest", help="SHA-256 of the initial weights")
     p.add_argument("--epochs", type=int, default=12)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--batch-letters", type=int, default=12288)
     args = p.parse_args()
+    if bool(args.start_from) != bool(args.digest):
+        p.error("Supply both initialization and digest")
     if args.epochs <= 0 or args.batch_letters < 128:
         raise ValueError("Invalid training budget")
     digests = [sha256(path.read_bytes()).hexdigest() for path in (args.train, args.validation)]
     if digests[0] == digests[1]:
         raise ValueError("Validation must be separate from training")
+    torch.set_num_threads(4)
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    model = SentenceModel()
+    if args.start_from:
+        restore(model, args.start_from.read_bytes(), args.digest)
+    rate = .0008 if args.start_from else .0025
     args.output.mkdir(parents=True, exist_ok=False)
     train_data, tr = arrays(args.train, train=True)
     val_data, va = arrays(args.validation, train=False)
@@ -188,16 +233,16 @@ def main():
                          held_sha256=sha256(path.read_bytes()).hexdigest())
     config = dict(secondary=other, train_sha256=digests[0], validation_sha256=digests[1], train=tr, validation=va,
                   device=args.device, seed=args.seed, batch_letters=args.batch_letters, epochs=args.epochs,
+                  initial_sha256=args.digest, learning_rate=rate,
                   torch=str(torch.__version__), numpy=np.__version__,
                   code={name: sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                         for name in ("train_sentence.py", "sentence_data.py", "scorer.py")})
     (args.output / "config.json").write_text(json.dumps(config, indent=2))
-    torch.set_num_threads(4)
-    random.seed(args.seed)
-    torch.manual_seed(args.seed)
-    model = SentenceModel().to(args.device)
-    report = train(model, train_data, val_data, args.output, args.epochs, args.batch_letters, args.seed, args.device)
-    if [sha256(path.read_bytes()).hexdigest() for path in (args.train, args.validation)] != digests:
+    report = train(model.to(args.device), train_data, val_data, args.output, args.epochs,
+                   args.batch_letters, args.seed, args.device, rate=rate)
+    if ([sha256(path.read_bytes()).hexdigest() for path in (args.train, args.validation)] != digests
+            or (args.start_from and sha256(args.start_from.read_bytes()).hexdigest() != args.digest)
+            or (args.first_register and sha256(args.first_register.read_bytes()).hexdigest() != other["prefix_sha256"])):
         raise ValueError("Training inputs changed during fitting")
     best = min(report, key=lambda row: row["der"] + row["ending_errors"]/row["words"])
     if sha256((args.output / f"epoch-{best['epoch']}.bin").read_bytes()).hexdigest() != best["sha256"]:
