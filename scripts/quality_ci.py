@@ -28,8 +28,13 @@ def enhanced():
                         *sorted((ROOT / "ios/Shared").glob("Arabic*.swift")),
                         ROOT / "ios/Shared/EngineGlyph.swift", ROOT / "ios/Shared/TashkeelEngine.swift",
                         ROOT / "ios/Tools/measure_analysis.swift", "-o", binary], check=True)
-        policy = ROOT / "ios/Resources/ArabicScorer-policy.json"
-        (binary.parent / policy.name).write_bytes(policy.read_bytes())
+        witness = Path(scratch) / "witness"
+        subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-O", "-whole-module-optimization",
+                        ROOT / "ios/Shared/ArabicWitness.swift", ROOT / "ios/Tools/check_witnesses.swift",
+                        "-o", witness], check=True)
+        subprocess.run([witness], check=True, cwd=ROOT)
+        for name in ("ArabicScorer-policy.json", "Witnesses.json", "tanzil-plain.txt"):
+            (binary.parent / name).write_bytes((ROOT / "ios/Resources" / name).read_bytes())
         for mode in ("rules", "hybrid", "keyboard", "typing"):
             outputs = Path(scratch) / f"{mode}.json"
             with outputs.open("wb") as out:
