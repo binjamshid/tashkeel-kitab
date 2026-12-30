@@ -1,0 +1,75 @@
+"""Public, focused controls and pinned font comparisons. No private fixture access."""
+
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from tempfile import TemporaryDirectory
+
+from quality_data import decode, digest, require
+
+ROOT = Path(__file__).resolve().parents[1]
+QA = ROOT / "docs/qa/offline"
+PINNED = QA / "pinned.json"
+
+
+def controls(path, pattern, expected):
+    suite = unittest.TestLoader().discover(str(path), pattern=pattern)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    require(result.wasSuccessful() and result.testsRun == expected and not result.skipped
+            and not result.expectedFailures, f"expected {expected} passing tests for {pattern}")
+
+
+def enhanced():
+    with TemporaryDirectory() as scratch:
+        binary = Path(scratch) / "measure"
+        subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-whole-module-optimization",
+                        *sorted((ROOT / "ios/Shared").glob("Arabic*.swift")),
+                        ROOT / "ios/Shared/EngineGlyph.swift", ROOT / "ios/Shared/TashkeelEngine.swift",
+                        ROOT / "ios/Tools/measure_analysis.swift", "-o", binary], check=True)
+        for mode in ("rules", "hybrid", "keyboard", "typing"):
+            outputs = Path(scratch) / f"{mode}.json"
+            with outputs.open("wb") as out:
+                subprocess.run([binary, ROOT / "dist/TashkeelKitab.ttf", QA / "endings.tsv", mode],
+                               cwd=ROOT, check=True, stdout=out)
+            result = subprocess.check_output([sys.executable, "-B", QA / "endings.py", "--outputs", outputs])
+            report = decode(result.decode())
+            require(report["targets"] == 28 and not report["failed"], "enhanced ending regression")
+            print(f"{mode}: 28/28 targeted decisions")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--swift", action="store_true", help="run the macOS parity check only")
+    args = parser.parse_args()
+    require(digest(PINNED) == "ab8de6501eb51b8c2b824d4cf8730d61c5951d5073f9b8e5e93e37cccdde7504",
+            "unreviewed diagnostic baseline")
+    baseline = decode(PINNED.read_text(encoding="utf-8"))
+    require(digest(ROOT / "dist/TashkeelKitab.ttf") == baseline["artifact_sha256"], "changed pinned font")
+    if args.swift:
+        command = ["sh", str(QA / "compare_swift.sh")]
+    else:
+        controls(QA, "test_endings.py", 8)
+        controls(ROOT / "scripts", "test_sequence.py", 7)
+        controls(ROOT / "scripts", "test_quality_*.py", 27)
+        controls(ROOT / "scripts", "test_context_endings.py", 7)
+        controls(ROOT / "scripts", "test_scorer.py", 8)
+        controls(ROOT / "scripts", "test_neural_compare.py", 10)
+        controls(ROOT / "scripts", "test_workshop.py", 12)
+        controls(ROOT / "scripts", "export_workshop_test.py", 2)
+        subprocess.run([sys.executable, "-B", ROOT / "scripts/witness_check.py",
+                        "--verses", ROOT / "ios/Resources/tanzil-plain.txt"], check=True)
+        command = [sys.executable, "-B", str(QA / "endings.py")]
+    out = subprocess.check_output(command + ["--compare", str(PINNED)], cwd=ROOT)
+    report = decode(out.decode("utf-8"))
+    require(report["targets"] == 28 and len(report["outputs"]) == 21 and
+            report["outputs"] == baseline["outputs"] and report["failed"] == baseline["failed"],
+            "changed reference output")
+    if args.swift:
+        enhanced()
+    print(f"Pinned parity for 21 inputs, 28 targets, {len(report['failed'])} known failures. No release verdict.")
+
+
+if __name__ == "__main__":
+    main()

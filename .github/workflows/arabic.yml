@@ -1,0 +1,48 @@
+name: Offline Arabic controls
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arabic-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  focused:
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            check: Linguistic controls and HarfBuzz
+          - os: macos-15
+            check: Swift pinned predictions
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare pinned Python tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/arabic-tools"
+          "$RUNNER_TEMP/arabic-tools/bin/python" -m pip install --only-binary=:all: uv==0.14.0
+          echo "$RUNNER_TEMP/arabic-tools/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/arabic-tools/bin/uv" python install 3.12
+      - name: Run focused scorer, ingestion, rules and pinned font checks
+        if: runner.os == 'Linux'
+        run: |
+          uv run --no-project --python 3.12 --no-build \
+            --with 'fonttools[woff]==4.69.1' --with uharfbuzz==0.57.0 \
+            --with numpy==2.6.0 --with scikit-learn==1.10.0 \
+            python -B scripts/quality_ci.py
+      - name: Compare Swift Full output on all pinned inputs
+        if: runner.os == 'macOS'
+        run: uv run --offline --no-project --python 3.12 python -B scripts/quality_ci.py --swift

@@ -7,6 +7,8 @@ import hashlib
 import plistlib
 import re
 import subprocess
+
+from verify_offline import check_assets
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -84,6 +86,7 @@ def check_product(bundle: Path, identifier: str, kind: str) -> dict:
     require(manifest == read_plist(resources / "PrivacyInfo.xcprivacy"), "manifest drift")
     require(manifest["NSPrivacyTracking"] is False and not manifest["NSPrivacyCollectedDataTypes"],
             "unexpected data collection")
+    check_assets(bundle, extension=kind == "XPC!")
     for language in ("ar", "en"):
         directory = bundle / f"{language}.lproj"
         require(bool(read_plist(directory / "InfoPlist.strings").get("CFBundleDisplayName")),
