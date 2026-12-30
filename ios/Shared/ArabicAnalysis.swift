@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// An offset only identifies an occurrence within the revision that produced it.
@@ -165,6 +166,8 @@ extension TashkeelEngine {
                 let ranked = scorer?.predict(bounded, baseline: baseline, leftOnly: keyboard) ?? baseline
                 let decisions = ArabicGrammar.analyze(bounded, baseline: ranked.count == bounded.count ? ranked : baseline, pending: keyboard && range.upperBound == spans.count)
                 guard decisions.count == context.count else { return nil }
+                let useSelector = scorer != nil && !keyboard && ranked.count == context.count
+                    && decisions.contains { $0.role == "غير محسوم" }
                 for index in cursor..<stop {
                     let i = index - range.lowerBound
                     let span = context[i]
@@ -172,7 +175,13 @@ extension TashkeelEngine {
                     let decision = decisions[i]
                     let locked = references[span.id]
                     let override = choices[span.id]
-                    let chosen = locked ?? override ?? decision.reading
+                    let selected: String
+                    if useSelector && !original.unicodeScalars.contains(where: EngineGlyph.isMark) {
+                        selected = ReadingPolicy.bundled?.select(decision, prior: baseline[i], ranked: ranked[i]) ?? ranked[i]
+                    } else {
+                        selected = decision.reading
+                    }
+                    let chosen = locked ?? override ?? selected
                     let candidate = ArabicMarks.merge(original, chosen, carrier: decision.carrier)
                     let literal = VocalizedForms(raw: original, full: original, internalOnly: original)
                     let tooLong = bounded[i].isEmpty
@@ -194,6 +203,7 @@ extension TashkeelEngine {
                     }
                     let governor = decision.governor.flatMap { context.indices.contains($0) ? context[$0].id : nil }
                     let incompatible = ArabicMarks.merge(result.full, decision.reading, carrier: nil) == nil
+                        || (selected != decision.reading && result.full != decision.reading && decision.carrier != nil)
                     words.append(.init(id: span.id, source: original, full: result.full, decision: decision,
                                        governor: governor, alternatives: alternatives, protected: locked != nil,
                                        conflict: candidate == nil || incompatible, limitedContext: clipped || tooLong))
@@ -207,8 +217,47 @@ extension TashkeelEngine {
         endings += trailing
         let output = VocalizedForms(raw: text, full: full, internalOnly: inner, endings: endings,
                                     alternatives: words.last?.alternatives ?? [])
-        return ArabicAnalysis(forms: output, words: words, completion: completion + trailing, modelAvailable: scorer != nil,
+        return ArabicAnalysis(forms: output, words: words, completion: completion + trailing, modelAvailable: scorer != nil && (keyboard || ReadingPolicy.bundled != nil),
                               referenceAvailable: evidence?.hasQuran == true && evidence?.hasNotes == true,
                               partial: partial)
+    }
+}
+
+/// Validation-fitted choices for clauses where the parser had to leave a token
+/// unresolved. Select whole words. Never synthesize a hybrid of incompatible tags.
+private struct ReadingPolicy: Decodable {
+    let schema: Int
+    let rules: [String: Int]
+    let exceptions: [String]
+
+    static let bundled: ReadingPolicy? = {
+        guard let url = Bundle.main.url(forResource: "ArabicScorer-policy", withExtension: "json"),
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count <= 128_000,
+              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() ==
+                "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
+              let policy = try? JSONDecoder().decode(Self.self, from: data),
+              policy.schema == 1, !policy.rules.isEmpty, policy.rules.values.allSatisfy({ (0...2).contains($0) })
+        else { return nil }
+        return policy
+    }()
+
+    func select(_ d: ArabicGrammar.Decision, prior: String, ranked: String) -> String {
+        func mark(_ text: String) -> String {
+            guard let ending = text.last, let vowel = ending.unicodeScalars.first(where: ArabicMarks.short)
+            else { return "-" }
+            return String(vowel)
+        }
+        let a = mark(prior), b = mark(ranked), c = mark(d.reading)
+        let state = (d.uncertain ? "1" : "0") + (d.governor == nil ? "0" : "1")
+        let suffix = a + b + c
+        let group = a == c ? "same" : "different"
+        for (label, key) in [(d.role, suffix), (d.role, group), (d.pos, suffix), (d.pos, group), ("*", suffix)] {
+            let rule = label + "/" + state + "/" + key
+            if let choice = rules[rule] {
+                if b == "ِ" && !exceptions.contains(rule) { return ranked }
+                return [prior, ranked, d.reading][choice]
+            }
+        }
+        return ranked
     }
 }

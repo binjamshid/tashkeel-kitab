@@ -118,6 +118,9 @@
 		B0E5ABAB7B7D5E7FE3E80C7B /* WorkshopRules.br in Resources */ = {isa = PBXBuildFile; fileRef = 99961E3D46059A4FC136511E /* WorkshopRules.br */; };
 		8F55603328BE1DABC1B8165D /* WorkshopRules.br in Resources */ = {isa = PBXBuildFile; fileRef = 99961E3D46059A4FC136511E /* WorkshopRules.br */; };
 		FD9FA482F76144CC318EFBC4 /* Kitab-Regular.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */; };
+		D194D33D246BA3C758B4393F /* ArabicScorer-policy.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */; };
+		3F769DC172940A7ED0379AFC /* ArabicScorer-policy.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */; };
+		EFCB9A27D2A7A0AB517325CF /* OfflinePerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BE1A42EB170AC2A92B245A7 /* OfflinePerformanceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -235,6 +238,8 @@
 		C9AB95C1FD7502EDA2620C0A /* ArabicScorer.bin */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ArabicScorer.bin"; sourceTree = "<group>"; };
 		99961E3D46059A4FC136511E /* WorkshopRules.br */ = {isa = PBXFileReference; lastKnownFileType = file; path = "WorkshopRules.br"; sourceTree = "<group>"; };
 		3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "../../base/Kitab-Regular.woff2"; sourceTree = "<group>"; };
+		2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "ArabicScorer-policy.json"; sourceTree = "<group>"; };
+		4BE1A42EB170AC2A92B245A7 /* OfflinePerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OfflinePerformanceTests.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -361,6 +366,7 @@
 				C9AB95C1FD7502EDA2620C0A /* ArabicScorer.bin */,
 				99961E3D46059A4FC136511E /* WorkshopRules.br */,
 				3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */,
+				2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */,
 				4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */,
 				35AD18FF7C01AC49442E5983FAA592C9 /* Assets.xcassets */,
 			);
@@ -464,6 +470,7 @@
 				AE3FE51826FB0744B51C1C03 /* ArabicScorerTests.swift */,
 				10085A4916C786D16B56C37A /* WitnessTests.swift */,
 				77E504AD79B939402F9B53F0 /* FontWorkshopTests.swift */,
+				4BE1A42EB170AC2A92B245A7 /* OfflinePerformanceTests.swift */,
 				325071928B51CC46464404998BE82C0D /* EngineTests.swift */,
 				3A5E0EFEC4796F83E6846218014320B8 /* InputDirectionTests.swift */,
 				AF24A0ED86BD22740F69EB6562267BB9 /* InputSessionTests.swift */,
@@ -628,6 +635,7 @@
 				BC56D4E28DA050DD0D6DC892 /* ArabicScorer-LICENSE.txt in Resources */,
 				7ABE24B5B61882838378D50F /* ArabicScorer.bin in Resources */,
 				B0E5ABAB7B7D5E7FE3E80C7B /* WorkshopRules.br in Resources */,
+				D194D33D246BA3C758B4393F /* ArabicScorer-policy.json in Resources */,
 				E2C721976749A1D5A54788D2990132AC /* TashkeelKitab.ttf in Resources */,
 				7C9AD5FDEF4E612943732E49F8157042 /* LICENSE.txt in Resources */,
 				D86053E9984DA1D97A85ECF9147FD324 /* OFL.txt in Resources */,
@@ -653,6 +661,7 @@
 				C8F9EDAB2BC2CEE4179D359C /* ArabicScorer.bin in Resources */,
 				8F55603328BE1DABC1B8165D /* WorkshopRules.br in Resources */,
 				FD9FA482F76144CC318EFBC4 /* Kitab-Regular.woff2 in Resources */,
+				3F769DC172940A7ED0379AFC /* ArabicScorer-policy.json in Resources */,
 				BB08E3D017BB1164F6C41635CA35FEC8 /* TashkeelKitab.ttf in Resources */,
 				9FA6505F7980A99917CE1FBCC122B181 /* EnginePredictions.json in Resources */,
 			);
@@ -763,6 +772,7 @@
 				296189D1EC3EAC9610D9D50E /* ArabicScorerTests.swift in Sources */,
 				54CBDAED8EC89DC33AEAE7A2 /* WitnessTests.swift in Sources */,
 				6AC5FE565FB55E9D3BC997BD /* FontWorkshopTests.swift in Sources */,
+				EFCB9A27D2A7A0AB517325CF /* OfflinePerformanceTests.swift in Sources */,
 				8AE7FA840B31B47CE1E5918290FEC6DC /* EngineTests.swift in Sources */,
 				1CF7C8BCD6BC181032DEAF5C1AEF4D3D /* InputDirectionTests.swift in Sources */,
 				7E5D9BF06002AC7F020AD2DC612C1B55 /* InputSessionTests.swift in Sources */,

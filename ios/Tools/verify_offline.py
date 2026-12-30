@@ -10,6 +10,7 @@ SHARED = {
     "ArabicScorer-LICENSE.txt": "e9fe052b01607abc7d4d891702a76c3066010ff6d7984ba506d0ce2828f87666",
 }
 APP_ONLY = {
+    "ArabicScorer-policy.json": "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
     "tanzil-plain.txt": "99e5c6c43076f63aa81f9f22e5017dce477ee6d912bfb2a6b57c0c7931f4edfc",
     "Witnesses.json": "c9c70a9242047c97a722654dc7ee0f430742678b0b8b87464fab98feb54b5047",
     "WorkshopRules.br": "e568880c9a44429abcfac6aa5d5aaa7fb059ad1394f527910cdf16ac64ba3968",

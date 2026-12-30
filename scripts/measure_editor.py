@@ -25,7 +25,7 @@ def measure(corpus):
                         *sorted(shared.glob("Arabic*.swift")), shared / "EngineGlyph.swift",
                         shared / "TashkeelEngine.swift", ios / "Tools/measure_corpus.swift",
                         "-o", binary], check=True)
-        for resource in ("Witnesses.json", "tanzil-plain.txt"):
+        for resource in ("Witnesses.json", "tanzil-plain.txt", "ArabicScorer-policy.json"):
             (Path(temp) / resource).write_bytes((ios / "Resources" / resource).read_bytes())
         p = subprocess.run([binary, font, model], input="".join(raw + "\n" for raw, _ in rows),
                            text=True, stdout=subprocess.PIPE, check=True)
