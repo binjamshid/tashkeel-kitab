@@ -492,6 +492,10 @@
 
 .arabic-editor {
   font-family: "Tashkeel Kitab", serif;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  /* للنثر بمسافات عادية، مع إبقاء فواصل الأسطر */
+  white-space: pre-line;
   font-palette: --aid-blue;
   /* Optional: internal vowels only (96.91% MSA accuracy, keeps shadda & dagger alif) */
   /* font-feature-settings: "ss01" 1; */

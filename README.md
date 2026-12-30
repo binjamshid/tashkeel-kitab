@@ -153,6 +153,10 @@ bun install
 bun run build
 ```
 
+### Preserve word context on the web
+
+Keep neighboring Arabic words in the same styled text run. Enable `font-kerning: normal` and `text-rendering: optimizeLegibility` on a WOFF2 preview. For a canvas set `ctx.fontKerning = "normal"` and `ctx.textRendering = "optimizeLegibility"` after assigning the font. For ordinary prose with line breaks use `white-space: pre-line`. Preserve formatting instead for tabs and deliberate extra spaces. In WebKit, preformatted text can lose context even when canvas output agrees. Hosts that shape each word independently can lose the context needed to distinguish جاء الطالبُ from رأيت الطالبَ. The Unicode editor remains usable with a host that cannot join the run.
+
 ## Build with a different Arabic base font
 
 The porting tool applies the automatic diacritization rules from the checked-in Tashkeel Kitab font to a local static TrueType font. It uses the base font’s outlines, Arabic joining and mark positioning. In this build, only full automatic tashkeel is added. The base font keeps its own stylistic sets and the port omits Kitab’s color palettes.

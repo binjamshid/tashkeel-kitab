@@ -89,3 +89,17 @@ Only the small, separately trained prefix model is eligible for the keyboard. It
 The number of corpus workers controls HarfBuzz extraction only. The two seeded K-means steps run inside a scoped single-thread numerical context supplied by threadpoolctl, a dependency of scikit-learn. Processing identical encoded observations twice with twelve OpenMP workers produced different word-class assignments. Even a small difference affects downstream references. The focused regression forces a multithreaded host before fitting and confirms the caller's settings are restored afterward.
 
 On 30 December, two fits under host thread limits of three and eight both learned 10,550 initial transitions, 11,548 readings and 453 collocations. The sense overlay added 680 readings and retained 1,430 numbered safeguards. Both resulting JSON files matched the first proof byte for byte with SHA-256 `954d8ff66ba4d14862978b90a46afc5b715d0f37ed0be8ae54ec72d33bee8721`. The different parallel result with 1,431 guards is excluded. A new platform or toolchain must repeat the check before reusing a prior artifact approval.
+
+### Browser shaping and copying
+
+The [layout check](../../../scripts/check_web_fonts.py) compares the portable face on raw words with its unmodified original on explicitly marked text. It compares pixels at the same position on the canvas, in ordinary page content and in an editable text area. Each input also has to differ visibly when the original face receives the raw text. Read the selected text back without normalization. The native [WebKit harness](../../../ios/Tools/check_webkit.swift) runs outside the app and keyboard with a nonpersistent data store, restricted navigation and a document policy that blocks remote loads. The Playwright contexts are disconnected and reject attempted page requests.
+
+Use a private test directory on the host's internal drive for the browser binaries, caches and temporary files. With Python 3.12, the font compiler's dependencies and Playwright 1.64.1 with its matching browsers prepared locally, run the following. On macOS the last command uses the installed WebKit framework. The public Linux job builds an uncolored portable face with the unchanged v2 rules and runs both Chromium and Firefox on the 19 original examples. Enhanced checks add 80 contextual examples and retain the same imperative distinction used by the HarfBuzz checker.
+
+```sh
+python -B scripts/check_web_fonts.py base/Kitab-Regular.woff2 "$PUBLIC_WOFF2" --pinned --engine chromium --engine firefox
+python -B scripts/check_web_fonts.py base/Kitab-Regular.woff2 "$BAYAN_WOFF2" --engine chromium
+python -B scripts/check_web_fonts.py base/Kitab-Regular.woff2 "$BAYAN_WOFF2" --engine apple
+```
+
+For a host that uses the automatic canvas default, add `--automatic-canvas` to run and strictly compare that path as well. On the development Mac an unconfigured Chromium canvas rendered only 14 of 80 contextual examples identically. Setting normal font kerning and optimizing legibility fixed the canvas. WebKit's preformatted layout still shaped words separately with `pre`, `pre-wrap` and `break-spaces`. It preserved context in these examples with `pre-line`, which retains line breaks but can collapse runs of spaces. The demo switches back to preserving whitespace when there are tabs, indentation, repeated spaces or an unfinished trailing space. The underlying text remains intact. A host that cannot shape the complete run still needs the Unicode output for those contexts.

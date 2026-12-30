@@ -67,7 +67,7 @@ def metadata(font, count):
                 outlines=tuple(t for t in ("glyf", "CFF ", "CFF2") if t in font))
 
 
-def verify_outputs(base, paths, family, *, contextual=False, verses=None, sequence=False, senses=False):
+def prediction_examples(*, contextual=False, sequence=False, senses=False):
     fixtures = resource("ios/Tests/Fixtures/EnginePredictions.json", FIXTURE_SHA)
     cases = json.loads(fixtures)["cases"]
     if not cases:
@@ -85,6 +85,11 @@ def verify_outputs(base, paths, family, *, contextual=False, verses=None, sequen
                 raise ValueError("Missing sense cases")
             examples.extend(SENSE_CASES)
 
+    return examples
+
+
+def verify_outputs(base, paths, family, *, contextual=False, verses=None, sequence=False, senses=False):
+    examples = prediction_examples(contextual=contextual, sequence=sequence, senses=senses)
     require(paths, "format")
     count = len(base.getGlyphOrder())
     expected = metadata(base, count)

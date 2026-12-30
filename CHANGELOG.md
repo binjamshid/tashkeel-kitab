@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preserve cross-word shaping in the browser demo and check canvas output, page text and editable text against the original marked face. Keep intentionally repeated spaces intact.
 - Offer optional half-line scansion and repeated final consonant checks using common patterns across sixteen classical meters. Preserve ambiguous matches and original spelling.
 - Distinguish both exclamation patterns, quantities and questions, praise and blame, vocatives, emphatic pronouns, exceptions, copular mood and temporal expressions. Keep contextually linked readings together.
 - Resolve word senses, governing particles, relative clauses, number agreement and case carriers before attached pronouns. Explain competing readings in English and Arabic.

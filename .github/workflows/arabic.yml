@@ -22,6 +22,8 @@ jobs:
         include:
           - os: ubuntu-24.04
             check: Linguistic controls and HarfBuzz
+          - os: ubuntu-24.04
+            check: Browser word context
           - os: macos-15
             check: Swift pinned predictions
     runs-on: ${{ matrix.os }}
@@ -37,12 +39,26 @@ jobs:
           echo "$RUNNER_TEMP/arabic-tools/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/arabic-tools/bin/uv" python install 3.12
       - name: Run focused scorer, ingestion, rules and pinned font checks
-        if: runner.os == 'Linux'
+        if: matrix.check == 'Linguistic controls and HarfBuzz'
         run: |
           uv run --no-project --python 3.12 --no-build \
             --with 'fonttools[woff]==4.69.1' --with uharfbuzz==0.57.0 \
             --with numpy==2.6.0 --with scikit-learn==1.10.0 \
             python -B scripts/quality_ci.py
+      - name: Render the public portable font in offline Chromium and Firefox contexts
+        if: matrix.check == 'Browser word context'
+        run: |
+          set -euo pipefail
+          browser_tools="$RUNNER_TEMP/layout-tools"
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/layout-browsers"
+          uv venv --offline --python 3.12 "$browser_tools"
+          uv pip install --python "$browser_tools/bin/python" --only-binary :all: \
+            'fonttools[woff]==4.69.1' uharfbuzz==0.57.0 playwright==1.64.1
+          "$browser_tools/bin/python" -m playwright install --with-deps --only-shell chromium firefox
+          "$browser_tools/bin/python" -B scripts/port_font.py --base-font base/Kitab-Regular.woff2 \
+            --family 'Kitab Public Proof' --format web --output-dir "$RUNNER_TEMP/proof"
+          "$browser_tools/bin/python" -B scripts/check_web_fonts.py base/Kitab-Regular.woff2 \
+            "$RUNNER_TEMP/proof/KitabPublicProof-Regular.woff2" --pinned --engine chromium --engine firefox
       - name: Compare Swift Full output on all pinned inputs
         if: runner.os == 'macOS'
         run: uv run --offline --no-project --python 3.12 python -B scripts/quality_ci.py --swift
