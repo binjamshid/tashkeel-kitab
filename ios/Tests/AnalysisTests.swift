@@ -66,6 +66,30 @@ final class AnalysisTests: XCTestCase {
         XCTAssertTrue(typed.full.hasSuffix("بٍ"))
     }
 
+    func testInternalModeOnIsolatedAndIndeclinableWords() throws {
+        let engine = try engine()
+        let word = try XCTUnwrap(engine.keyboardForms(for: "كتب"))
+        XCTAssertEqual(word.full, "كَتَبَ")
+        XCTAssertEqual(word.internalOnly, "كَتَب")
+        XCTAssertEqual(word.endings, "كتبَ")
+        XCTAssertEqual(try XCTUnwrap(engine.keyboardForms(for: "كتبُ")).internalOnly.last, "بُ")
+        XCTAssertTrue(try XCTUnwrap(engine.analyze("كَتَبَ الطالب")).forms.internalOnly.hasPrefix("كَتَبَ "))
+        XCTAssertEqual(try XCTUnwrap(engine.keyboardForms(for: "في كتابه")).internalOnly, "فِي كِتَابهِ")
+    }
+
+    func testOccurrenceRangesSurviveCliticsAndEmoji() throws {
+        let source = "🌙  وَبِكِتابه ثم كتابه"
+        let result = try XCTUnwrap(try engine().analyze(source))
+        let first = try XCTUnwrap(result.words.first)
+        XCTAssertEqual(first.range.location, 4)
+        XCTAssertTrue((source as NSString).substring(with: first.range).utf8.elementsEqual(first.source.utf8))
+        XCTAssertEqual(first.decision.cuts, [1, 2, 6])
+        XCTAssertTrue(first.parts.joined().utf8.elementsEqual(first.full.utf8))
+        let last = try XCTUnwrap(result.words.last)
+        XCTAssertEqual(last.decision.cuts, [4])
+        XCTAssertNotEqual(first.id, last.id)
+    }
+
     func testBadChoicesCannotChangeSource() throws {
         let engine = try engine()
         for wrong in ["بديل", "كتاب  ", "كتاب\u{200f}", "كِتَابُُ"] {

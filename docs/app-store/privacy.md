@@ -1,6 +1,6 @@
 # سياسة خصوصية تشكيل
 
-آخر تحديث في ٢٧ ديسمبر ٢٠٢٦
+آخر تحديث في ٣٠ ديسمبر ٢٠٢٦
 
 تعمل لوحة مفاتيح تشكيل ومحرّر النصوص على جهازك. لا يجمع المطوّر ما تكتبه ولا يرسله إلى خادم. لا تحتاج إلى حساب أو إلى تفعيل «السماح بالوصول الكامل».
 
@@ -11,6 +11,10 @@
 ## المحرّر والنسخ
 
 يعالج المحرّر النص الذي تكتبه أو تلصقه في الذاكرة، ولا ينشئ ملفًا أو مسوّدة محفوظة. إذا اخترت «نسخ النتيجة»، يضع المحرّر النص على حافظة النظام العامة مع قصر النسخة على جهازك. قد تتمكّن تطبيقات أخرى على الجهاز من الوصول إليها وفق إعدادات النظام. يمكنك استبدالها بنسخ شيء آخر.
+
+## الشواهد وملفات الخطوط
+
+يُبحث عن الشواهد في المراجع المرفقة على الجهاز. فتح رابط مرجعي خارجي اختياري. تُعالج ورشة الخطوط الملف الذي تختاره محليًا ولا تستبدل الأصل. لا تحفظ نسخة من النص أو الخط إلا عند اختيار الحفظ. قد يزامن مزوّد الملفات المجلد الذي تختاره. تبقى الملفات التي صدّرتها حتى تحذفها من موضعها.
 
 ## أين يبقى النص
 
@@ -30,7 +34,7 @@
 
 # Tashkeel privacy policy
 
-Last updated 27 December 2026
+Last updated 30 December 2026
 
 Tashkeel Keyboard and its editor run on your device. The developer does not collect your typing or send it to a server. You do not need an account or Allow Full Access.
 
@@ -41,6 +45,10 @@ The keyboard uses the keys you press, selected text and the portion of text arou
 ## The editor and clipboard
 
 The editor processes text you type or paste in memory. It does not create a saved file or draft. When you choose Copy result, the editor writes the text to the general system clipboard with the local-only option. Other apps on this device may be able to access it under the operating system’s rules. Copy something else to replace it.
+
+## Reference lookup and font files
+
+Reference searches use bundled data. Opening an external source link is optional. The workshop processes the file you select locally and preserves the original. It exports a text or font copy only when you choose Save. Your file provider may synchronize a folder you choose. Exported files remain until you remove them from that location.
 
 ## Where text can remain
 

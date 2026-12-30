@@ -7,6 +7,8 @@ struct WitnessExplorer: View {
     @Environment(\.locale) private var locale
     @State private var byRule = false
     @State private var query = ""
+    @State private var chapter = ""
+    @State private var number = ""
     @State private var result: ArabicWitness.Report?
     @State private var revision: String?
 
@@ -24,6 +26,7 @@ struct WitnessExplorer: View {
                 .pickerStyle(.segmented)
                 if let result, let revision, revision.utf8.elementsEqual(text.utf8) {
                     coverage(result)
+                    if result.hasQuran { referencePicker }
                     if byRule {
                         rules(result)
                     } else {
@@ -48,6 +51,32 @@ struct WitnessExplorer: View {
                 guard !Task.isCancelled else { return }
                 revision = snapshot
                 result = report
+            }
+        }
+    }
+
+    private func numeric(_ text: String) -> Int? {
+        guard (1...3).contains(text.count), text.allSatisfy({ $0.isWholeNumber }) else { return nil }
+        return Int(text.compactMap { $0.wholeNumberValue }.map { String($0) }.joined())
+    }
+
+    private var referencePicker: some View {
+        Section {
+            DisclosureGroup(l("التحقق برقم السورة والآية", "Verify by surah and verse")) {
+                TextField(l("رقم السورة", "Surah number"), text: $chapter)
+                    .keyboardType(.numberPad).frame(minHeight: 44)
+                TextField(l("رقم الآية", "Verse number"), text: $number)
+                    .keyboardType(.numberPad).frame(minHeight: 44)
+                if !chapter.isEmpty && !number.isEmpty {
+                    if let chapter = numeric(chapter), let number = numeric(number),
+                       let verse = ArabicWitness.shared.verse(chapter: chapter, number: number) {
+                        Text(title(verse)).font(.headline)
+                        reference(verse, showNote: true)
+                            .textSelection(.enabled)
+                    } else {
+                        warning(l("لم يُعثر على هذه الآية. راجع الرقمين.", "Reference unavailable. Check both numbers."))
+                    }
+                }
             }
         }
     }

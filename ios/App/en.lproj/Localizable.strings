@@ -80,3 +80,4 @@
 "analysis.help.body" = "Enter your text, choose a mode and review the result. Tap Grammar and review to explore a word, choose another reading or keep the original. Endings adds grammatical vowels. Internal leaves them out. Existing marks stay in place. Copy writes the preview only. Your keyboard uses less context, so suggestions may differ.";
 "analysis.help.source" = "Quran text from Tanzil Project. Consult the source for edition updates.";
 "analysis.modelNotice" = "Fadel et al. · training corpus notice";
+"analysis.parts" = "Word parts";

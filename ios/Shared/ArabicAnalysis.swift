@@ -13,6 +13,12 @@ struct ArabicAnalysis: Sendable {
         let protected: Bool
         let conflict: Bool
         let limitedContext: Bool
+        var range: NSRange { NSRange(location: id, length: source.utf16.count) }
+        var parts: [String] {
+            let units = Array(full)
+            let bounds = [0] + decision.cuts.filter { $0 < units.count } + [units.count]
+            return zip(bounds, bounds.dropFirst()).map { String(units[$0..<$1]) }
+        }
     }
 
     let forms: VocalizedForms
@@ -167,7 +173,7 @@ extension TashkeelEngine {
                 let decisions = ArabicGrammar.analyze(bounded, baseline: ranked.count == bounded.count ? ranked : baseline, pending: keyboard && range.upperBound == spans.count)
                 guard decisions.count == context.count else { return nil }
                 let useSelector = scorer != nil && !keyboard && ranked.count == context.count
-                    && decisions.contains { $0.role == "غير محسوم" }
+                    && decisions.contains { !$0.hasResolvedRole }
                 for index in cursor..<stop {
                     let i = index - range.lowerBound
                     let span = context[i]
@@ -182,7 +188,7 @@ extension TashkeelEngine {
                         selected = decision.reading
                     }
                     let chosen = locked ?? override ?? selected
-                    let candidate = ArabicMarks.merge(original, chosen, carrier: decision.carrier)
+                    let candidate = ArabicMarks.merge(original, chosen, carrier: decision.displayEnding(in: original))
                     let literal = VocalizedForms(raw: original, full: original, internalOnly: original)
                     let tooLong = bounded[i].isEmpty
                     partial = partial || tooLong || clipped

@@ -174,6 +174,13 @@ enum ArabicWitness {
         private static let packSHA = "c9c70a9242047c97a722654dc7ee0f430742678b0b8b87464fab98feb54b5047"
         private static let verseSHA = "1879cf5a4271e0d0c6da082b071ef81eb5b51ce7f6f31e21ff3e6ff5da7bed6d"
         private let passages: [Passage]
+        private let versePositions: [String: Int]
+
+        /// Resolve an explicit reference independently of prediction or ranked search.
+        func verse(chapter: Int, number: Int) -> Passage? {
+            guard let i = versePositions["\(chapter):\(number)"] else { return nil }
+            return passages[i]
+        }
         private let anchors: [String: [Anchor]]
         private let rules: [Passage]
         private let hasQuran, hasNotes: Bool
@@ -194,6 +201,7 @@ enum ArabicWitness {
                 sources.append(Passage(id: entry.id, text: text, words: Word.scan(text), note: entry, isVerse: false))
             }
             passages = sources
+            versePositions = Dictionary(uniqueKeysWithValues: rows.enumerated().map { ($1.id, $0) })
             rules = sources.filter { $0.note != nil }
             var index: [String: [Anchor]] = [:]
             for (p, source) in sources.enumerated() {
@@ -354,7 +362,7 @@ enum ArabicWitness {
                     if !typed.bare.utf8.elementsEqual(expected.bare.utf8) {
                         folded = true
                     } else if let marked = typed.completing(from: expected, strict: strict) {
-                        if strict && marked.unicodeScalars.contains(where: Word.isMark) {
+                        if strict {
                             aligned[typed.range.location] = marked
                         }
                     } else {

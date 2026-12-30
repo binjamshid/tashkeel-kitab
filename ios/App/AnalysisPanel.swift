@@ -83,6 +83,9 @@ struct AnalysisPanel: View {
                 if d.uncertain || word.limitedContext {
                     Label("analysis.uncertain", systemImage: "questionmark.circle")
                 }
+                if !d.cuts.isEmpty {
+                    fact("analysis.parts", "\u{2067}" + word.parts.joined(separator: " · ") + "\u{2069}")
+                }
                 fact("analysis.pos", arabic ? d.pos : d.posEN)
                 fact("analysis.root", d.root)
                 fact("analysis.pattern", d.pattern)

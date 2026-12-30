@@ -36,6 +36,37 @@ final class WitnessTests: XCTestCase {
         }
     }
 
+    func testEveryNumberedVerseRetainsItsVerbatimReading() throws {
+        let contents = String(decoding: try resource("tanzil-plain", "txt"), as: UTF8.self)
+        let lines = contents.split(whereSeparator: \.isNewline).filter { $0.first?.isNumber == true }
+        XCTAssertEqual(lines.count, 6236)
+        let heading = try XCTUnwrap(lines.first?.split(separator: "|").last)
+        var words = 0
+        for line in lines {
+            let fields = line.split(separator: "|")
+            let chapter = try XCTUnwrap(Int(fields[0]))
+            let number = try XCTUnwrap(Int(fields[1]))
+            let verse = try XCTUnwrap(Self.index.verse(chapter: chapter, number: number))
+            let content = number == 1 && chapter != 1 && chapter != 9
+                ? fields[2].dropFirst(heading.count + 1) : fields[2]
+            XCTAssertTrue(verse.text.utf8.elementsEqual(content.utf8), verse.id)
+            words += verse.words.count
+        }
+        XCTAssertEqual(words, 77800)
+        XCTAssertNil(Self.index.verse(chapter: 1, number: 8))
+        XCTAssertNil(Self.index.verse(chapter: 0, number: 1))
+    }
+
+    func testLongDocumentKeepsWitnessOffsetsAcrossAWindow() throws {
+        let passage = try rule("35:28")
+        let prefix = String(repeating: "٠ ", count: 2020)
+        let text = prefix + passage.text + "، تم"
+        let hit = try XCTUnwrap(Self.index.lookup(text).matches.first { $0.passage.id == "35:28" })
+        XCTAssertTrue(hit.embedded)
+        XCTAssertEqual(hit.inputRange.location, prefix.utf16.count)
+        XCTAssertEqual((text as NSString).substring(with: hit.inputRange), passage.text)
+    }
+
     func testFatirGuardUsesOriginalOffsetsAndSuppliedMarkOrder() throws {
         let passage = try rule("35:28")
         let text = "﴿" + bare(passage.text) + "﴾"

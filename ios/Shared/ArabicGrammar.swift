@@ -21,6 +21,20 @@ struct ArabicGrammar {
         var posEN: String
         var alternatives: [String]
         var uncertain: Bool
+
+        /// Boundaries between clitics and the host, counted in Arabic bases.
+        var cuts: [Int] = []
+
+        var hasResolvedRole: Bool { role != unknown.ar }
+
+        /// Internal mode also suppresses a predicted terminal vowel when the
+        /// role is unresolved or indeclinable. This is not a claim of case.
+        func displayEnding(in original: String) -> Int? {
+            if let carrier { return carrier }
+            guard !hasResolvedRole || state == fixed.ar || state == noRole.ar else { return nil }
+            let n = original.count
+            return n == 0 ? nil : n - 1
+        }
     }
 
     static func analyze(_ words: [String], baseline: [String], pending: Bool = false) -> [Decision] {
@@ -930,7 +944,14 @@ private struct Parser {
             }
             let next = i + 1 < tokens.count ? tokens[i + 1] : nil
             let after = i + 2 < tokens.count ? tokens[i + 2] : nil
-            let result = analyze(i, token, next: next, after: after)
+            var result = analyze(i, token, next: next, after: after)
+            let prefix = (token.conjunction ? 1 : 0) + (token.attachedPrep ? 1 : 0)
+            var cuts: [Int] = []
+            if token.conjunction { cuts.append(1) }
+            if token.attachedPrep { cuts.append(prefix) }
+            if token.article { cuts.append(token.start) }
+            if !token.suffix.isEmpty { cuts.append(token.source.marks.count - token.suffix.count) }
+            result.cuts = Set(cuts.filter { $0 > 0 && $0 < token.source.marks.count }).sorted()
             results.append(result)
         }
         return results
