@@ -32,7 +32,36 @@ final class FontWorkshopTests: XCTestCase {
         let reopened = try WorkshopFile.read(desktop)
         XCTAssertEqual(try WorkshopFile.read(web).sfnt(), desktop)
         XCTAssertEqual(desktop.wkSum, 0xb1b0afba)
-        XCTAssertEqual(CTFontGetGlyphCount(product.face), CTFontGetGlyphCount(base.original) + 761)
+        if try rules.wk32(0) == 0x544b5031 {
+            XCTAssertEqual(CTFontGetGlyphCount(product.face), CTFontGetGlyphCount(base.original) + 761)
+        } else {
+            var reader = WorkshopReader(data: rules)
+            XCTAssertEqual(try reader.number(4), 0x544b5032)
+            _ = try reader.vector()
+            let mode = try reader.number()
+            XCTAssertTrue([1, 2].contains(mode))
+            let classes = try reader.vector()
+            XCTAssertEqual(Array(classes.prefix(761)), Array(repeating: 1, count: 761))
+            XCTAssertTrue(classes.contains(2))
+            XCTAssertTrue(classes.dropFirst(761).allSatisfy { $0 == 2 || (mode == 2 && $0 == 3) })
+            let first = CTFontGetGlyphCount(base.original)
+            XCTAssertEqual(CTFontGetGlyphCount(product.face), first + classes.count)
+
+            // Walk the reopened GDEF independently of the rule decoder.
+            let gdef = try reopened.table("GDEF")
+            let offset = try gdef.wk16(4)
+            XCTAssertEqual(try gdef.wk16(offset), 2)
+            var actual = [Int]()
+            for i in 0..<(try gdef.wk16(offset + 2)) {
+                let p = offset + 4 + 6 * i
+                let start = max(first, try gdef.wk16(p)), end = try gdef.wk16(p + 2)
+                if end < first { continue }
+                XCTAssertEqual(start, first + actual.count)
+                let value = try gdef.wk16(p + 4)
+                if start <= end { actual += Array(repeating: value, count: end - start + 1) }
+            }
+            XCTAssertEqual(actual, classes)
+        }
         for tag in ["GPOS", "cmap", "glyf", "OS/2"] {
             XCTAssertEqual(try reopened.table(tag), try base.file.table(tag))
         }
@@ -40,6 +69,9 @@ final class FontWorkshopTests: XCTestCase {
             return XCTFail("Second conversion must be refused")
         }
         rules[0] ^= 1
+        XCTAssertThrowsError(try WorkshopRules(font: base.original, data: rules))
+        rules[0] ^= 1
+        rules[3] ^= 3  // Swap TKP1 and TKP2. A different supported magic still invalidates the pin.
         XCTAssertThrowsError(try WorkshopRules(font: base.original, data: rules))
         XCTAssertEqual(input.wkHash, product.sourceDigest)
     }

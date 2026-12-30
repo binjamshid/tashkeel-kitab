@@ -153,7 +153,7 @@ struct WorkshopFace: @unchecked Sendable {
         else {
             throw WorkshopError.verification
         }
-        try verify(face)
+        try verify(face, mode: rules.mode)
         let desktop = ps + (copy.flavor == WorkshopFile.otto ? ".otf" : ".ttf")
         var files = [desktop: bytes]
         if web {
@@ -166,11 +166,27 @@ struct WorkshopFace: @unchecked Sendable {
         return WorkshopProduct(face: face, name: ps, files: files, sourceDigest: sourceDigest, index: index)
     }
 
-    private func verify(_ face: CTFont) throws {
-        let probes = [
+    private func verify(_ face: CTFont, mode: WorkshopRules.Mode) throws {
+        var probes = [
             ("عليكم", "عَلَيْكُمْ"), ("الكتاب", "الْكِتَابِ"), ("السلام عليكم", "اَلسَّلَامُ عَلَيْكُمْ"),
             ("كُتِبَ", "كُتِبَ"), ("مُدَرِّسٌ", "مُدَرِّسٌ"),
         ]
+        // Match the contextual controls in scripts/context_cases.py, including
+        // a typed passive and a manual vowel that contradicts the inferred case.
+        if mode != .pinned {
+            probes += [
+                ("جاء الطالب", "جَاءَ الطَّالِبُ"), ("رأيت الطالب", "رَأَيْتُ الطَّالِبَ"),
+                ("على الطالب", "عَلَى الطَّالِبِ"), ("كُتِبَ الدرس", "كُتِبَ الدَّرْسُ"),
+                ("رأيت الطالبِ", "رَأَيْتُ الطَّالِبِ"),
+            ]
+        }
+        if mode == .sequence {
+            probes += [
+                ("من طلب العلم نجح", "مَنْ طَلَبَ الْعِلْمَ نَجَحَ"),
+                ("في كتابه", "فِي كِتَابِهِ"), ("هذا كتابه", "هَٰذَا كِتَابُهُ"),
+                ("في كتابِهُ", "فِي كِتَابِهُ"),
+            ]
+        }
         var settings: [[Int: Double]] = [[:]]
         for axis in axes {
             for limit in [axis.minimum, axis.maximum] where limit != axis.initial {
@@ -262,7 +278,7 @@ private extension WorkshopFile {
             guard values[mark, default: 3] == 3 else { throw WorkshopError.layout }
             values[mark] = 3
         }
-        for i in count..<(count + rules.extra) { values[i] = 1 }
+        for (index, value) in rules.extraClasses.enumerated() { values[count + index] = value }
         try gdef.wkSet(4, gdef.count)
         gdef.append(try WorkshopRules.classDef(values))
         tables["GDEF"] = gdef
