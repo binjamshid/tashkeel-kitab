@@ -30,7 +30,24 @@ struct ArabicAnalysis: Sendable {
             let d = decision
             let bare = String(full.unicodeScalars.filter { !EngineGlyph.isMark($0) })
             let ids: [String]
-            if (d.role == "فعل التعجب" && d.pattern == "أَفْعِلْ") || d.state == "مجرور لفظًا مرفوع محلًّا" {
+            if !d.illustrationIDs.isEmpty {
+                ids = d.illustrationIDs
+            } else if d.state == "مجرور لفظًا منصوب محلًّا" && d.role == "خبر ما" {
+                ids = ["ibn.athir.ba"]
+            } else if d.role == "ما الحجازية" || d.role == "اسم ما" || d.role == "خبر ما" {
+                ids = d.role == "خبر ما" && d.sign.contains("الكسرة") ? ["58:2"] : ["12:31"]
+            } else if d.role == "أداة حصر" && bare == "إلا" {
+                ids = ["3:144", "54:50"]
+            } else if d.role == "مفعول به مقدم" && d.pos == "ضمير منفصل" {
+                ids = ["1:5"]
+            } else if d.role == "محذَّر منه" || d.role == "ضمير التحذير" {
+                ids = ["hisham.warning"]
+            } else if d.pos.hasPrefix("فعل مضارع") && d.sign.contains("المقدرة") && bare.hasSuffix("ى") {
+                ids = d.state == "منصوب" ? ["2:120", "jawjari.alif"] : ["jawjari.alif"]
+            } else if d.pos.hasPrefix("اسم") && d.sign.contains("المقدرة") && bare.hasSuffix("ي")
+                        && d.cuts.last != bare.count - 1 {
+                ids = ["jawjari.defective"]
+            } else if (d.role == "فعل التعجب" && d.pattern == "أَفْعِلْ") || d.state == "مجرور لفظًا مرفوع محلًّا" {
                 ids = ["19:38"]
             } else if d.role == "توكيد معنوي" {
                 ids = ["15:30"]

@@ -1013,6 +1013,422 @@
         "ar": "وعلى وجه العطف تكون «الراسخون» معطوفةً مرفوعةً، وجملة «يقولون» حالًا. لا تفصل علامة الرفع وحدها بين الوجهين، ولا ترجيح هنا.",
         "en": "On the coordinated analysis the noun is also nominative and the following clause is circumstantial. Its ending alone cannot decide between the readings. Neither is selected here."
       }
+    },
+    {
+      "id": "1:5",
+      "source": {
+        "ar": "القرآن الكريم · الفاتحة ٥",
+        "en": "Quran · al-Fātiḥah 1:5"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#1:5",
+      "analysisReference": "https://shamela.ws/book/22916/17",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "تقديم ضمير المفعول به",
+        "en": "A fronted object pronoun"
+      },
+      "locus": [
+        0,
+        2
+      ],
+      "argument": {
+        "ar": "تقدّم المفعول على «نعبد» فجاء ضميرًا منفصلًا في محلّ نصب. والفاعل ضمير مستتر تقديره نحن.",
+        "en": "The object precedes نعبد and appears as an independent accusative pronoun. The verb has an implicit first-person plural subject."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "يُعرب «إيّاك» كلّه ضميرًا، أو «إيّا» وحده والكاف حرف خطاب. لا يتغيّر موضع المفعول.",
+        "en": "One analysis treats the whole expression as a pronoun. Another treats the kāf as an address marker. Both assign the same object position."
+      }
+    },
+    {
+      "id": "2:120",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ١٢٠",
+        "en": "Quran · al-Baqarah 2:120"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:120",
+      "analysisReference": "https://shamela.ws/book/22916/240",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "النصب المقدّر على ألف المضارع",
+        "en": "Estimated subjunctive on final alif"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "نصبت «لن» الفعل «ترضى». تُقدّر الفتحة على الألف لتعذّر ظهورها. ولا يدلّ خلوّ آخر الفعل من حركة مكتوبة على غياب النصب.",
+        "en": "Lan governs the subjunctive of ترضى. The final alif cannot carry a visible fatḥa. Its absence in the spelling is consistent with the subjunctive."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "3:144",
+      "source": {
+        "ar": "القرآن الكريم · آل عمران ١٤٤",
+        "en": "Quran · Āl ʿImrān 3:144"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#3:144",
+      "analysisReference": "https://shamela.ws/book/11825/269",
+      "analysisSource": {
+        "ar": "ابن هشام · أوضح المسالك",
+        "en": "Ibn Hishām · Awḍaḥ al-masālik"
+      },
+      "rule": {
+        "ar": "انتقاض النفي بإلّا",
+        "en": "Restriction with illā"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "جاءت «إلّا» للحصر. فلم تعمل «ما» عمل ليس. «محمد» مبتدأ مرفوع و«رسول» خبر مرفوع.",
+        "en": "Illā restricts the statement. Mā does not govern the following noun and predicate. Both the topic محمد and its predicate رسول are nominative."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "12:31",
+      "source": {
+        "ar": "القرآن الكريم · يوسف ٣١",
+        "en": "Quran · Yūsuf 12:31"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#12:31",
+      "analysisReference": "https://shamela.ws/book/11825/267",
+      "analysisSource": {
+        "ar": "ابن هشام · أوضح المسالك",
+        "en": "Ibn Hishām · Awḍaḥ al-masālik"
+      },
+      "rule": {
+        "ar": "إعمال ما الحجازية",
+        "en": "Governing negative mā"
+      },
+      "locus": [
+        24,
+        27
+      ],
+      "argument": {
+        "ar": "عملت «ما» عمل ليس. «هذا» في محلّ رفع اسمها، و«بشرًا» خبرها منصوب بالفتحة. الحامل هو الراء قبل ألف التنوين.",
+        "en": "Here mā governs like laysa. The demonstrative occupies the nominative subject position. The predicate بشرًا carries its accusative on rāʾ before the support alif."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "36:39",
+      "source": {
+        "ar": "القرآن الكريم · يس ٣٩",
+        "en": "Quran · Yā Sīn 36:39"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#36:39",
+      "analysisReference": "https://shamela.ws/book/2163/4308",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "النصب على الاشتغال",
+        "en": "An implied verb before a resumptive pronoun"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "اشتغل «قدّرناه» عن الاسم السابق بضميره. على قراءة النصب «القمر» مفعول به لفعل محذوف يفسّره المذكور. والهاء مفعول الفعل الظاهر.",
+        "en": "The visible verb already takes the attached pronoun as its object. On the accusative reading an implied verb governs القمر and is explained by the verb that follows."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "ذكر الدرويش وجه الرفع على الابتداء أو العطف. يبقى نصّ النسخة المعروضة على نصبه.",
+        "en": "Al-Darwīsh also reports a nominative reading as a topic or through coordination. The displayed edition retains its accusative."
+      }
+    },
+    {
+      "id": "54:50",
+      "source": {
+        "ar": "القرآن الكريم · القمر ٥٠",
+        "en": "Quran · al-Qamar 54:50"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#54:50",
+      "analysisReference": "https://shamela.ws/book/11825/269",
+      "analysisSource": {
+        "ar": "ابن هشام · أوضح المسالك",
+        "en": "Ibn Hishām · Awḍaḥ al-masālik"
+      },
+      "rule": {
+        "ar": "الحصر مع اسم مضاف إلى ضمير",
+        "en": "Restriction with a possessive suffix"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "لم تعمل «ما» لانتقاض النفي بإلّا. ضمة «أمرنا» على الراء قبل ضمير الإضافة، و«واحدة» خبر مرفوع.",
+        "en": "The restrictive illā blocks government by mā. The nominative mark of أمرنا is on rāʾ before the possessive pronoun. واحدة is the nominative predicate."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "58:2",
+      "source": {
+        "ar": "القرآن الكريم · المجادلة ٢",
+        "en": "Quran · al-Mujādilah 58:2"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#58:2",
+      "analysisReference": "https://shamela.ws/book/11825/267",
+      "analysisSource": {
+        "ar": "ابن هشام · أوضح المسالك",
+        "en": "Ibn Hishām · Awḍaḥ al-masālik"
+      },
+      "rule": {
+        "ar": "خبر ما المنصوب بالكسرة",
+        "en": "Accusative kasra on the predicate of mā"
+      },
+      "locus": [
+        5,
+        8
+      ],
+      "argument": {
+        "ar": "«هنّ» في محلّ رفع اسم ما. و«أمهاتهم» خبرها منصوب بالكسرة على التاء قبل الضمير. الكسرة هنا لا تدلّ على الجرّ.",
+        "en": "The pronoun هنّ occupies the nominative position. The predicate أمهاتهم takes an accusative kasra on tāʾ before the possessive suffix."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "84:1",
+      "source": {
+        "ar": "القرآن الكريم · الانشقاق ١",
+        "en": "Quran · al-Inshiqāq 84:1"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#84:1",
+      "analysisReference": "https://shamela.ws/book/2163/5580",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "الاسم المرفوع بعد إذا الشرطية",
+        "en": "A nominative after conditional idhā"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "على وجه الدرويش «السماء» فاعل لفعل محذوف يفسّره «انشقّت». فلا يُجعل الفعل الظاهر عاملًا في اسم متقدّم عليه.",
+        "en": "In al-Darwīsh’s analysis السماء is the subject of an implied verb. The following verb explains the omission. The position of the missing governor cannot be assigned to a printed word."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "ibn.athir.ba",
+      "source": {
+        "ar": "ابن الأثير · البديع في علم العربية",
+        "en": "Ibn al-Athīr · al-Badīʿ fī ʿilm al-ʿArabiyyah"
+      },
+      "edition": {
+        "ar": "الشاملة · ج ١ · ص ٥٦٧ · نقل إملائي",
+        "en": "Shamela · vol. 1, p. 567 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/17905/730",
+      "text": "ما زيد بقائم",
+      "rule": {
+        "ar": "الباء في خبر ما",
+        "en": "The reinforcing bāʾ after mā"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "تجرّ الباء «قائم» لفظًا. مع إعمال «ما» كليس يكون الخبر في محل نصب.",
+        "en": "Bāʾ gives قائم a genitive form. In the reading where mā governs like laysa the predicate occupies an accusative position."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "مع إهمال «ما» يبقى الخبر في محل رفع ولا تتغيّر الكسرة الظاهرة.",
+        "en": "In the non-governing reading the predicate occupies a nominative position with the same visible kasra."
+      }
+    },
+    {
+      "id": "ibn.athir.resumption",
+      "source": {
+        "ar": "ابن الأثير · البديع في علم العربية",
+        "en": "Ibn al-Athīr · al-Badīʿ fī ʿilm al-ʿArabiyyah"
+      },
+      "edition": {
+        "ar": "الشاملة · ج ١ · ص ١٤٦ · نقل إملائي",
+        "en": "Shamela · vol. 1, p. 146 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/17905/307",
+      "text": "زيدا ضربته وعمرا مررت به",
+      "rule": {
+        "ar": "تفسير الفعل المحذوف في الاشتغال",
+        "en": "Resumption and an implied governor"
+      },
+      "locus": [
+        0,
+        2
+      ],
+      "argument": {
+        "ar": "نُصب «زيدًا» بفعل مقدّر. الهاء في «ضربته» مفعول به يعود على زيد، فالفعل المذكور مشغول بضميره.",
+        "en": "An implied verb governs زيدًا. The written verb has the attached hāʾ as its object and that pronoun refers back to Zayd."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "يجيز المؤلّف الرفع على الابتداء أيضًا. يختلف رسم زيدٌ عن زيدًا، فلا يُبدَّل أحد الرسمين بالآخر.",
+        "en": "The author also allows a nominative topic. The support alif distinguishes the two spellings and cannot be silently inserted or removed."
+      }
+    },
+    {
+      "id": "jawjari.defective",
+      "source": {
+        "ar": "الجوجري · شرح شذور الذهب",
+        "en": "Al-Jawjarī · Sharḥ Shudhūr al-dhahab"
+      },
+      "edition": {
+        "ar": "الشاملة · ج ١ · ص ٢١٦ · نقل إملائي",
+        "en": "Shamela · vol. 1, p. 216 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/9134/200",
+      "text": "جاء القاضي ومررت بالقاضي",
+      "rule": {
+        "ar": "تقدير الرفع والجرّ في المنقوص",
+        "en": "Estimated case on a final long ī"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "في الأولى «القاضي» فاعل مرفوع، وفي الثانية اسم مجرور بالباء. تُقدّر الضمة والكسرة على الياء للثقل. لا تفرّق صورة الآخر بينهما.",
+        "en": "The first occurrence is a nominative subject. The second is governed by bāʾ. Neither the estimated ḍamma nor the estimated kasra is written on the final yāʾ."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "jawjari.alif",
+      "source": {
+        "ar": "الجوجري · شرح شذور الذهب",
+        "en": "Al-Jawjarī · Sharḥ Shudhūr al-dhahab"
+      },
+      "edition": {
+        "ar": "الشاملة · ج ١ · ص ٢١٦ · نقل إملائي",
+        "en": "Shamela · vol. 1, p. 216 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/9134/200",
+      "text": "هو يخشى ولن يخشى",
+      "rule": {
+        "ar": "اتفاق صورة المضارع المرفوع والمنصوب",
+        "en": "Identical forms in two moods"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "رُفع «يخشى» أوّلًا، ونُصب بـ«لن» ثانيًا. قُدّرت الضمة ثم الفتحة على الألف.",
+        "en": "The first imperfect is indicative. Lan places the second in the subjunctive. The final alif bears neither mark visibly."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "hisham.warning",
+      "source": {
+        "ar": "ابن هشام · أوضح المسالك",
+        "en": "Ibn Hishām · Awḍaḥ al-masālik"
+      },
+      "edition": {
+        "ar": "الشاملة · ج ٢ · ص ١٦٦ · نقل إملائي",
+        "en": "Shamela · vol. 2, p. 166 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/11825/533",
+      "text": "إياك والأسد",
+      "rule": {
+        "ar": "حذف العامل في التحذير",
+        "en": "Omission in a warning"
+      },
+      "locus": [
+        0,
+        2
+      ],
+      "argument": {
+        "ar": "في تقدير ابن هشام يُنصب الضمير بفعل محذوف، و«الأسد» بفعل محذوف معناه احذر. الواو ليست حرف جرّ.",
+        "en": "In Ibn Hishām’s analysis the pronoun has an omitted governor. A second implied verb meaning beware governs الأسد. The wāw does not assign genitive case."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:133",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ١٣٣",
+        "en": "Quran · al-Baqarah 2:133"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:133",
+      "analysisReference": "https://shamela.ws/book/2163/188",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "تقديم المفعول به للاستفهام وثبوت النون",
+        "en": "A fronted interrogative and retained nūn"
+      },
+      "locus": [
+        10,
+        14
+      ],
+      "argument": {
+        "ar": "«ما» اسم استفهام في محل نصب مفعول به مقدّم. «تعبدون» مضارع مرفوع بثبوت النون، والواو فاعله.",
+        "en": "Interrogative mā is the fronted direct object. Retention of nūn marks the indicative on تعبدون and the plural wāw supplies the subject."
+      },
+      "scope": "regular"
     }
   ]
 }

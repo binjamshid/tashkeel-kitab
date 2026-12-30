@@ -16,19 +16,33 @@ enum ArabicConstruction {
                         delimiter: String) -> [ArabicGrammar.Decision]? {
         guard words.count >= 2, words.count == prior.count else { return nil }
         let initial = String(words[0].unicodeScalars.filter { !EngineGlyph.isMark($0) })
+        if initial == "إذا" { return ArabicGrammar.conditionalWithOvertSubject(words, prior: prior) }
+        if words.count == 2 {
+            if initial.hasPrefix("إيا") { return ArabicGrammar.independentObject(words, prior: prior) }
+            if let resumed = ArabicGrammar.resumedObject(words, prior: prior) { return resumed }
+        }
         guard ["ما", "كم", "نعم", "بئس", "حبذا"].contains(initial)
                 || (words.count == 2 && forms.contains(initial)) else { return nil }
         let cues = delimiter.prefix { !$0.isNewline && ("!؟? ".contains($0) || $0 == "\t") }
         let asking = cues.contains("?") || cues.contains("؟")
         let emphatic = cues.contains("!")
+        if initial == "ما", !asking, words.count >= 3,
+           !forms.contains(String(words[1].unicodeScalars.filter { !EngineGlyph.isMark($0) })),
+           let negative = ArabicGrammar.negativePredicate(words, prior: prior) { return negative }
         if initial == "كم" {
             return count(words, prior: prior, asking: asking, emphatic: emphatic)
         }
         if words.count == 2, forms.contains(initial) {
             return wonderWithBa(initial, words: words, prior: prior, emphatic: emphatic && !asking)
         }
-        if initial == "ما", words.count == 2 {
-            return wonderWithPronoun(words: words, asking: asking, emphatic: emphatic)
+        if initial == "ما" {
+            if words.count == 2, let pronoun = wonderWithPronoun(words: words, asking: asking, emphatic: emphatic) {
+                return pronoun
+            }
+            if !forms.contains(String(words[1].unicodeScalars.filter { !EngineGlyph.isMark($0) })),
+               let reading = ArabicGrammar.interrogativeOrNegative(words, prior: prior, asking: asking) {
+                return reading
+            }
         }
         if initial != "ما" {
             return evaluation(initial, words: words, prior: prior)

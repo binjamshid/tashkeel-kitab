@@ -162,6 +162,118 @@ extension ArabicSyntax {
         return nil
     }
 
+    /// The case predicted for a noun is independent of the final printed
+    /// vowel. Require the complete form of the suffix before assigning a
+    /// letter sign, and do not invent a visible mark on a weak final.
+    private struct Ending {
+        let ar: String
+        let en: String
+        let carrier: Int?
+        var explanation: (String, String)?
+
+        init(_ ar: String, _ en: String, _ carrier: Int?, _ explanation: (String, String)? = nil) {
+            self.ar = ar
+            self.en = en
+            self.carrier = carrier
+            self.explanation = explanation
+        }
+    }
+
+    private static let lexicalNun: Set<String> = [
+        "قانون", "شؤون", "زيتون", "ليمون", "مليون", "إنسان", "ميدان", "برهان", "حصان", "صين",
+        "فلسطين", "تشرين", "حسين", "دين", "عين", "حين", "لبنان", "سودان", "إيران", "عمان", "يابان",
+        "أردن", "إعلان", "بيان", "مكان", "سكان", "يقين", "ملايين", "مسكين", "سكين", "حنين",
+        "تمرين", "تكوين", "تعاون", "تلفزيون", "برلمان", "لسان", "زمن", "ميزان", "عنوان", "تأمين",
+        "حنان", "امتحان", "ديوان", "إحسان", "موازين", "قوانين", "شرايين", "عناوين"
+    ]
+
+    private static func ending(_ hint: Hint, key: String, stem: String, form: [[Unicode.Scalar]],
+                               previous: String, next: String, article: Bool) -> Ending? {
+        let end = form.count - 1
+        let mood = hint.state
+        let verb = hint.part == .imperfect
+        func short(_ i: Int) -> Unicode.Scalar? { form[i].first(where: ArabicMarks.short) }
+        let last = short(end)
+        let before = short(end-1)
+        let support = !verb && key.hasSuffix("ا") && before == "ً" && last == nil
+        let pronounVerb = verb && (key.first == "ت" || key.first == "ي") && form.count >= 5
+        let letterEnding = key.hasSuffix("ون") || key.hasSuffix("ين") || key.hasSuffix("ان")
+        if letterEnding && (verb || !lexicalNun.contains(stem)) {
+            guard form.count >= 4, !form[end].contains("ّ") else { return nil }
+            let preceding = short(end-2)
+            let dualAlif = key.hasSuffix("ان") && preceding == "َ" && before == nil && last == "ِ"
+            let dualYa = key.hasSuffix("ين") && preceding == "َ" && before == "ْ" && last == "ِ"
+            let pluralWaw = key.hasSuffix("ون") && preceding == "ُ" && before == nil && last == "َ"
+            let pluralYa = key.hasSuffix("ين") && preceding == "ِ" && before == nil && last == "َ"
+            if verb {
+                guard pronounVerb, mood == .indicative,
+                      dualAlif || pluralWaw || (pluralYa && key.first == "ت") else { return nil }
+                return Ending("ثبوت النون", "Retention of nūn", end,
+                              ("ثبوت النون علامة رفع الفعل من الأفعال الخمسة.",
+                               "Retention of nūn marks the indicative in this verb form."))
+            }
+            // A proper name, such as عثمان, is not a dual just because it ends in ان.
+            if hint.part == .name {
+                guard mood == .genitive, last == "َ", !article, ArabicGrammar.knownDiptote(key) else { return nil }
+            } else {
+                let nominative = mood == .nominative
+                guard nominative ? (dualAlif || pluralWaw) : (dualYa || pluralYa) else { return nil }
+                let dual = dualAlif || dualYa
+                let label = nominative ? (dual ? ("الألف", "Alif") : ("الواو", "Wāw")) : ("الياء", "Yāʾ")
+                let why = dual
+                    ? ("علامة المثنى هي الحرف قبل النون. وتُكسر النون في هذه القراءة.",
+                       "The letter before nūn marks dual case. The nūn carries a kasra in this reading.")
+                    : ("علامة الجمع هي الحرف قبل النون. وتُفتح النون في هذه القراءة.",
+                       "The letter before nūn marks plural case. The nūn carries a fatḥa in this reading.")
+                return Ending(label.0, label.1, end-1, why)
+            }
+        }
+        if key.hasSuffix("وا") {
+            guard pronounVerb, last == nil, before == nil, short(end-2) == "ُ",
+                  (mood == .jussive && ["لم","لما"].contains(previous)) ||
+                  (mood == .subjunctive && ["لن","كي","أن","حتى"].contains(previous)) else { return nil }
+            return Ending("حذف النون", "Deletion of nūn", nil,
+                          ("حُذفت نون الفعل وبقيت واو الجماعة والألف الفارقة.",
+                           "The plural wāw and its following alif remain after the nūn is dropped."))
+        }
+        if last == nil && !form[end].contains("ّ") {
+            let alif = key.hasSuffix("ى") && (before == "َ" || (!verb && before == "ً"))
+            let ya = key.hasSuffix("ي") && before == "ِ"
+            let waw = key.hasSuffix("و") && before == "ُ"
+            if (verb && mood == .indicative && (alif || ya || waw))
+                || (!verb && mood == .nominative && (alif || (ya && article))) {
+                return Ending("الضمة المقدرة", "Estimated ḍamma", nil)
+            }
+            if alif && (mood == .accusative || mood == .subjunctive) {
+                return Ending("الفتحة المقدرة", "Estimated fatḥa", nil)
+            }
+            if mood == .genitive && (alif || (ya && article)) {
+                return Ending("الكسرة المقدرة", "Estimated kasra", nil)
+            }
+        }
+        if key.hasSuffix("ى") || (key.hasSuffix("ا") && !support) { return nil }
+        let plural = stem.hasSuffix("ات") && !ArabicGrammar.brokenPluralOrSingular(stem)
+        switch mood {
+        case .nominative where last == "ُ" || last == "ٌ", .indicative where last == "ُ":
+            return Ending("الضمة الظاهرة", "Visible damma", end)
+        case .accusative where plural && (last == "ِ" || last == "ٍ"):
+            return Ending("الكسرة نيابة عن الفتحة", "Kasra in place of fatha", end)
+        case .accusative where !plural && (last == "َ" || last == "ً" || support), .subjunctive where last == "َ":
+            return Ending("الفتحة الظاهرة", "Visible fatha", support ? end-1 : end)
+        case .genitive where last == "ِ" || last == "ٍ":
+            return Ending("الكسرة الظاهرة", "Visible kasra", end)
+        case .genitive where last == "َ" && !article && hint.part == .name && ArabicGrammar.knownDiptote(key):
+            return Ending("الفتحة نيابة عن الكسرة", "Fatḥa in place of kasra", end,
+                          ("هذا العلم ممنوع من الصرف في هذه القراءة.",
+                           "This proper name takes diptote inflection in this reading."))
+        case .jussive where last == "ْ":
+            return Ending("السكون", "Sukun", end)
+        case .jussive where last == "ِ" && next.hasPrefix("ال") && ["لم", "لما"].contains(previous):
+            return Ending("السكون، وحُرِّك بالكسر لالتقاء الساكنين", "Sukun with a connecting kasra", end)
+        default: return nil
+        }
+    }
+
     /// Expose a tentative case even when the attachment remains unresolved.
     /// Never turn a predicted dependency into a governor without the local
     /// preposition, verb, or construct head needed for that interpretation.
@@ -173,7 +285,8 @@ extension ArabicSyntax {
               let raw = ArabicMarks.units(words[i]), let form = ArabicMarks.units(reading),
               form.count == raw.count, form.count >= 2,
               zip(raw, form).allSatisfy({ $0[0] == $1[0] }),
-              let last = form.last, !old.cuts.contains(where: { $0 >= form.count - 1 && $0 > 2 })
+              ArabicMarks.merge(words[i], reading, carrier: nil)?.full == reading,
+              !old.cuts.contains(where: { $0 >= form.count - 1 && $0 > 2 })
         else { return old }
         let imperfect = hint.part == .imperfect
         guard (imperfect && [.indicative, .subjunctive, .jussive].contains(hint.state))
@@ -189,7 +302,6 @@ extension ArabicSyntax {
         }
         let previous = i > 0 ? bare(words[i-1]) : ""
         let next = i+1 < words.count ? bare(words[i+1]) : ""
-        let vowel = last.first(where: ArabicMarks.short)
         let chained = previous.first == "و" || previous.first == "ف" && previous != "في"
         let prepStem = chained ? String(previous.dropFirst()) : previous
         let who = prepStem == "من" &&
@@ -204,38 +316,18 @@ extension ArabicSyntax {
             }
         }
         let hasArticle = article(key)
-        let supported = key.hasSuffix("ا") && form[form.count-2].contains("ً")
-        let plural = key.hasSuffix("ات") && !["أوقات", "أبيات", "أصوات", "أموات", "نبات", "ثبات"]
-            .contains(hasArticle ? String(key.dropFirst(2)) : key)
-        // Do not generalize a short-vowel rule to a letter sign or a suffix.
-        if old.carrier.map({ $0 < form.count-1 }) == true && !supported { return old }
-        let articleless = key.hasPrefix("ال") ? String(key.dropFirst(2)) : key
-        let lexicalNun = ["قانون", "شؤون", "زيتون", "ليمون", "مليون", "إنسان", "ميدان", "برهان",
-                           "حصان", "صين", "فلسطين", "تشرين", "حسين", "دين", "عين", "حين", "لبنان",
-                           "سودان", "إيران", "عمان", "يابان", "أردن", "إعلان", "بيان", "مكان", "سكان"].contains(articleless)
-        if !lexicalNun && (key.hasSuffix("ون") || key.hasSuffix("ين") || key.hasSuffix("ان")) { return old }
-        if key.hasSuffix("وا") || key.hasSuffix("ى") || (key.hasSuffix("ا") && !supported) { return old }
+        let prefix = ["وبال", "فبال", "وال", "فال", "بال", "كال", "ولل", "فلل", "لل", "ال"].first {
+            key.hasPrefix($0) && key.count >= $0.count + 2
+        }
+        let stem = prefix.map { String(key.dropFirst($0.count)) } ?? key
+        guard let sign = ending(hint, key: key, stem: stem, form: form, previous: prepStem, next: next,
+                                article: hasArticle) else { return old }
+        if let carrier = old.carrier, carrier < form.count-1, carrier != sign.carrier { return old }
         if !imperfect && !hasArticle && ArabicGrammar.hasBoundPronoun(words[i]) { return old }
         if imperfect {
             guard let initial = key.first, "أنيت".contains(initial), !hasArticle, !prep else { return old }
         } else if ["الذي", "التي", "الآن", "الذين", "اللاتي", "هذا", "هذه", "هو", "هي"].contains(key) {
             return old
-        }
-        var sign: (String, String)
-        switch hint.state {
-        case .nominative where vowel == "ُ" || vowel == "ٌ", .indicative where vowel == "ُ":
-            sign = ("الضمة الظاهرة", "Visible damma")
-        case .accusative where plural && (vowel == "ِ" || vowel == "ٍ"):
-            sign = ("الكسرة نيابة عن الفتحة", "Kasra in place of fatha")
-        case .accusative where vowel == "َ" || vowel == "ً" || supported, .subjunctive where vowel == "َ":
-            sign = ("الفتحة الظاهرة", "Visible fatha")
-        case .genitive where vowel == "ِ" || vowel == "ٍ":
-            sign = ("الكسرة الظاهرة", "Visible kasra")
-        case .jussive where vowel == "ْ":
-            sign = ("السكون", "Sukun")
-        case .jussive where vowel == "ِ" && next.hasPrefix("ال") && ["لم", "لمّا"].contains(previous):
-            sign = ("السكون، وحُرِّك بالكسر لالتقاء الساكنين", "Sukun with a connecting kasra")
-        default: return old
         }
         let state = hint.state.label
         let generic = old.role == "مبتدأ" || old.role == "خبر"
@@ -249,12 +341,12 @@ extension ArabicSyntax {
         d.reading = reading
         d.state = state.0
         d.stateEN = state.1
-        d.sign = sign.0
-        d.signEN = sign.1
+        d.sign = sign.ar
+        d.signEN = sign.en
         d.pos = imperfect ? "فعل مضارع" : (hint.part == .adjective ? "صفة" : "اسم")
         d.posEN = imperfect ? "Imperfect verb" : (hint.part == .adjective ? "Adjective" : "Noun")
         d.uncertain = true
-        d.carrier = form.count - (supported ? 2 : 1)
+        d.carrier = sign.carrier
         d.pattern = nil
         d.root = nil
         d.governor = nil
@@ -290,7 +382,7 @@ extension ArabicSyntax {
             }
         } else if hint.state == .genitive && prep {
             explain("اسم مجرور", "Object of a preposition", i-1,
-                    "سبق الاسم حرف جر، ووافقت الكسرة هذا التركيب.", "The preceding preposition and the kasra agree.")
+                    "سبق الاسم حرف جر، فاقتضى جرّه.", "The preceding preposition governs the genitive.")
         } else if let h = hint.head, h >= 0, h < i, let head = hints[h],
                   hint.linkScore >= 0.62, hint.headScore >= 0.55, head.classScore >= 0.65 {
             let verb = head.part == .imperfect || head.part == .perfect
@@ -330,6 +422,10 @@ extension ArabicSyntax {
                 explain("فاعل", "Subject", h,
                         "يرجّح رفع الاسم وتعلّقه بالفعل أنه الفاعل.", "The nominative and the preceding verb suggest a subject.")
             }
+        }
+        if let why = sign.explanation {
+            d.reason += " " + why.0
+            d.reasonEN += " " + why.1
         }
         return d
     }

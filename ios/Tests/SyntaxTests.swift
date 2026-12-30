@@ -196,4 +196,90 @@ final class SyntaxTests: XCTestCase {
         XCTAssertEqual(r.role, "نعت")
         XCTAssertEqual(r.governor, 0)
     }
+
+    func testContextAndLetterPatternsDistinguishNunFromTheCaseCarrier() throws {
+        let prior = try XCTUnwrap(ArabicGrammar.analyze(["لوزم"], baseline: []).first)
+        let adp = predicted(.adposition, .other)
+        func read(_ raw: String, _ vocalized: String) -> ArabicGrammar.Decision {
+            ArabicSyntax.refine(prior, reading: vocalized, index: 1, words: ["من", raw],
+                hints: [adp, predicted(.noun, .genitive)])
+        }
+        for (raw, word) in [("المعلمين","الْمُعَلِّمِينَ"), ("المعلمين","الْمُعَلِّمَيْنِ"),
+                            ("المتطوعين","الْمُتَطَوِّعِينَ"), ("المترجمتين","الْمُتَرْجِمَتَيْنِ")] {
+            let d = read(raw, word)
+            XCTAssertEqual(d.sign, "الياء", raw)
+            XCTAssertEqual(d.carrier, raw.count-2, raw)
+            XCTAssertEqual(d.state, "مجرور", raw)
+            XCTAssertTrue(d.uncertain)
+            XCTAssertTrue(d.reason.contains("النون"))
+        }
+        for (raw, word) in [("اليقين","الْيَقِينِ"), ("العين","الْعَيْنِ"), ("القانون","الْقَانُونِ"),
+                            ("الملايين","الْمَلَايِينِ")] {
+            let d = read(raw, word)
+            XCTAssertEqual(d.sign, "الكسرة الظاهرة", raw)
+            XCTAssertEqual(d.carrier, raw.count-1)
+        }
+        for (raw, word, sign) in [("المراجعان","الْمُرَاجِعَانِ","الألف"),
+                                  ("المراجعون","الْمُرَاجِعُونَ","الواو")] {
+            let d = ArabicSyntax.refine(prior, reading: word, index: 1, words: ["حضر", raw],
+                hints: [predicted(.perfect, .other), predicted(.noun, .nominative, link: .subject, head: 0)])
+            XCTAssertEqual(d.sign, sign)
+            XCTAssertEqual(d.carrier, raw.count - 2)
+            XCTAssertEqual(d.role, "فاعل")
+        }
+        XCTAssertNotEqual(read("المتطوعون", "الْمُتَطَوِّعُونَ").state, "مجرور")
+        XCTAssertNotEqual(read("المعلمين", "الْمُعَلِّمِين").sign, "الياء")
+    }
+
+    func testEstimatedSignsAndDiptotesHaveAccuratePrepositionExplanations() throws {
+        let prior = try XCTUnwrap(ArabicGrammar.analyze(["لوزم"], baseline: []).first)
+        let adp = predicted(.adposition, .other)
+        for (raw, full, part, sign, visible) in [
+            ("المستشفى","الْمُسْتَشْفَى",ArabicSyntax.Part.noun,"الكسرة المقدرة",false),
+            ("النادي","النَّادِي",.noun,"الكسرة المقدرة",false),
+            ("الكرسي","الْكُرْسِيِّ",.noun,"الكسرة الظاهرة",true),
+            ("إبراهيم","إِبْرَاهِيمَ",.name,"الفتحة نيابة عن الكسرة",true)
+        ] {
+            let d = ArabicSyntax.refine(prior, reading: full, index: 1, words: ["إلى",raw],
+                hints: [adp,predicted(part,.genitive)])
+            XCTAssertEqual(d.state, "مجرور", raw)
+            XCTAssertEqual(d.role, "اسم مجرور", raw)
+            XCTAssertEqual(d.governor, 0)
+            XCTAssertEqual(d.sign, sign, raw)
+            XCTAssertEqual(d.carrier, visible ? raw.count - 1 : nil, raw)
+            if sign != "الكسرة الظاهرة" {
+                XCTAssertFalse(d.reason.contains("وافقت الكسرة"))
+                XCTAssertFalse(d.reasonEN.contains("the kasra agree"))
+            }
+        }
+        let mismatch = ArabicSyntax.refine(prior, reading: "الْمَكْتَبَ", index: 1, words: ["إلى","المكتب"],
+            hints: [adp,predicted(.noun,.genitive)])
+        XCTAssertNotEqual(mismatch.state, "مجرور")
+    }
+
+    func testWeakIndicativesAndFiveVerbsAvoidAnInventedFinalVowel() throws {
+        let prior = try XCTUnwrap(ArabicGrammar.analyze(["لوزم"], baseline: []).first)
+        for (raw, full, retained) in [
+            ("ينتمي","يَنْتَمِي",false), ("يدعو","يَدْعُو",false), ("يرضى","يَرْضَى",false),
+            ("ينتظرون","يَنْتَظِرُونَ",true), ("تراجعين","تُرَاجِعِينَ",true), ("يتعاونان","يَتَعَاوَنَانِ",true)
+        ] {
+            let d = ArabicSyntax.refine(prior, reading: full, index: 0, words: [raw],
+                hints: [predicted(.imperfect,.indicative)])
+            XCTAssertEqual(d.state, "مرفوع", raw)
+            XCTAssertEqual(d.sign, retained ? "ثبوت النون" : "الضمة المقدرة", raw)
+            XCTAssertEqual(d.carrier, retained ? raw.count - 1 : nil, raw)
+            XCTAssertEqual(d.reading, full)
+        }
+        for (prefix, state) in [("لم",ArabicSyntax.State.jussive), ("لن",.subjunctive)] {
+            let hints = [predicted(.particle,.other), predicted(.imperfect,state)]
+            let d = ArabicSyntax.refine(prior, reading: "يَنْتَظِرُوا", index: 1,
+                                        words: [prefix,"ينتظروا"], hints: hints)
+            XCTAssertEqual(d.sign, "حذف النون")
+            XCTAssertNil(d.carrier)
+            XCTAssertEqual(d.governor, 0)
+            let mismatch = ArabicSyntax.refine(prior, reading: "يَنْتَظِرُونَ", index: 1,
+                                               words: [prefix,"ينتظرون"], hints: hints)
+            XCTAssertNotEqual(mismatch.sign, "حذف النون")
+        }
+    }
 }

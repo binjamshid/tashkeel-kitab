@@ -58,9 +58,39 @@ LOCI = {
     "38:30": "نعم العبد",
     "98:1": "لم يكن الذين كفروا من أهل الكتاب والمشركين منفكين",
     "99:7": "فمن يعمل مثقال ذرة خيرا يره",
+    "1:5": "إياك نعبد",
+    "2:120": "ولن ترضى عنك اليهود",
+    "3:144": "وما محمد إلا رسول",
+    "12:31": "ما هذا بشرا",
+    "36:39": "والقمر قدرناه منازل",
+    "54:50": "وما أمرنا إلا واحدة",
+    "58:2": "ما هن أمهاتهم",
+    "84:1": "إذا السماء انشقت",
+    "ibn.athir.ba": "ما زيد بقائم",
+    "ibn.athir.resumption": "زيدا ضربته",
+    "jawjari.defective": "جاء القاضي ومررت بالقاضي",
+    "jawjari.alif": "هو يخشى ولن يخشى",
+    "hisham.warning": "إياك والأسد",
+    "2:133": "ما تعبدون من بعدي",
+}
+
+TRANSCRIPTS = {
+    "ibn.athir.ba": "https://shamela.ws/book/17905/730",
+    "ibn.athir.resumption": "https://shamela.ws/book/17905/307",
+    "jawjari.defective": "https://shamela.ws/book/9134/200",
+    "jawjari.alif": "https://shamela.ws/book/9134/200",
+    "hisham.warning": "https://shamela.ws/book/11825/533",
 }
 
 ANALYSIS_SOURCES = {
+    "1:5": "https://shamela.ws/book/22916/17",
+    "2:120": "https://shamela.ws/book/22916/240",
+    "3:144": "https://shamela.ws/book/11825/269",
+    "12:31": "https://shamela.ws/book/11825/267",
+    "36:39": "https://shamela.ws/book/2163/4308",
+    "54:50": "https://shamela.ws/book/11825/269",
+    "58:2": "https://shamela.ws/book/11825/267",
+    "84:1": "https://shamela.ws/book/2163/5580",
     "2:2": "https://shamela.ws/book/22916/23",
     "2:25": "https://shamela.org/gen/92f1f531e8e6e49ef990c951e5c3fc5d_gen.pdf#page=39",
     "3:92": "https://shamela.ws/book/22916/759",
@@ -89,6 +119,7 @@ ANALYSIS_SOURCES = {
     "38:30": "https://shamela.ws/book/9617/3949",
     "98:1": "https://shamela.ws/book/22916/5868",
     "99:7": "https://shamela.ws/book/22916/5876",
+    "2:133": "https://shamela.ws/book/2163/188",
 }
 
 
@@ -127,6 +158,8 @@ def validate(pack, quran):
     require(len(entries) == len(pack["entries"]) and entries.keys() == LOCI.keys(), "coverage or duplicate")
     for key, note in entries.items():
         require(note["reference"].startswith("https://"), f"{key} locator")
+        if key in TRANSCRIPTS:
+            require(note["reference"] == TRANSCRIPTS[key], f"{key} transcription locator")
         if key in ANALYSIS_SOURCES:
             require(note.get("analysisReference") == ANALYSIS_SOURCES[key], f"{key} analysis locator")
             require(all(note["analysisSource"][lang] for lang in ("ar", "en")), f"{key} analysis source")
@@ -146,6 +179,9 @@ def validate(pack, quran):
         require(MARKS.sub("", " ".join(words[start:end])) == LOCI[key], f"{key} locus")
     require(entries["3:7"]["scope"] == "disputed" and entries["3:7"].get("alternative"),
             "3:7 competing analyses")
+    for key in ("1:5", "36:39", "ibn.athir.ba", "ibn.athir.resumption"):
+        require(entries[key]["scope"] == "disputed" and entries[key].get("alternative"),
+                f"{key} competing analyses")
     require(entries["sibawayh.poetry"]["scope"] == "poetic", "poetic licence")
     require(entries["maydani.2725"]["scope"] == "fixed", "fixed address")
     for key in ("labid.line", "sibawayh.poetry"):
@@ -170,7 +206,13 @@ def controls(pack_bytes, verse_bytes):
     next(n for n in mislinked["entries"] if n["id"] == "19:38")["analysisReference"] = ANALYSIS_SOURCES["2:21"]
     erased = json.loads(pack_bytes)
     del next(n for n in erased["entries"] if n["id"] == "3:7")["alternative"]
+    reassigned = json.loads(pack_bytes)
+    next(n for n in reassigned["entries"] if n["id"] == "ibn.athir.ba")["reference"] = TRANSCRIPTS["hisham.warning"]
+    one_reading = json.loads(pack_bytes)
+    del next(n for n in one_reading["entries"] if n["id"] == "36:39")["alternative"]
     for label, probe in [
+        ("ibn.athir.ba transcription locator", lambda: validate(reassigned, quran)),
+        ("36:39 competing analyses", lambda: validate(one_reading, quran)),
         ("witness pack digest", lambda: check(pack_bytes + b" ", verse_bytes)),
         ("numbered verse digest", lambda: check(pack_bytes, verse_bytes.replace(b"35|28|", b"35|29|", 1))),
         ("35:28 locus", lambda: validate(pack, quran)),
@@ -194,4 +236,4 @@ if __name__ == "__main__":
     reference = args.verses.read_bytes()
     check(source, reference)
     controls(source, reference)
-    print(f"{len(LOCI)} loci, 6236 verses, 77800 words, 6 negative controls passed")
+    print(f"{len(LOCI)} loci, 6236 verses, 77800 words, 8 negative controls passed")

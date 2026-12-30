@@ -12,7 +12,7 @@ SHARED = {
 APP_ONLY = {
     "ArabicScorer-policy.json": "17da34e6fb7826325dc5d597c78018a9cd362bff11f79d511009d29769b2c7c2",
     "tanzil-plain.txt": "99e5c6c43076f63aa81f9f22e5017dce477ee6d912bfb2a6b57c0c7931f4edfc",
-    "Witnesses.json": "350eafd5b3b1e022b7e8bbcd27ee7cad07f3bc47b33f3dc026b77cb1f2a5d595",
+    "Witnesses.json": "3e47e243056e79a10a06b27056a4918506f415004c077b5ab8a4db5280ba9e83",
     "WorkshopRules.br": "e568880c9a44429abcfac6aa5d5aaa7fb059ad1394f527910cdf16ac64ba3968",
 }
 

@@ -157,3 +157,21 @@ python -B scripts/train_sentence.py --train "$DATA/context-train.txt" --validati
 ```
 
 Compare the validation criterion of the new export with that of its predecessor before changing the staged provider. Keep correct and excess kasras visible. A smaller average error cannot excuse a regression on the mandatory examples.
+
+### When the same letters support different grammatical relationships
+
+The 55 annotated passages have separate word ranges and bibliographic locators. A related example on a word card does not attribute the user’s sentence to a source. A two-word warning can match an indexed example exactly and still be too short to establish attribution. The numbered source file remains unchanged. The pack integrity command checks all 55 loci and eight deliberate corruptions or omissions. These are editorial annotations awaiting independent assessment.
+
+| Contrast | How to check it | Grammatical reference |
+|---|---|---|
+| ما كتب الطالب؟ and ما كُتُبُ الطالبِ؟ | Choose the nominal reading of كتب in the first question. The following noun should move from a subject to a genitive complement. A typed genitive constrains both words. | [Al-Darwīsh on the interrogative object in 2:133](https://shamela.ws/book/2163/188) |
+| ما المعلم غائبًا and ما المعلم غائبٌ | Keep the nominative subject. In the first reading the negative particle governs the accusative predicate. A nominative predicate supports the non-governing reading. | [Ibn Hishām on governing mā](https://shamela.ws/book/11825/267) and [Ibn al-Athīr on the alternative and the reinforcing bāʾ](https://shamela.ws/book/17905/730) |
+| ما الطالب إلا مجتهد and ما الطالب بغائب | In the restriction, expect a nominative predicate. With the reinforcing bāʾ the displayed kasra does not determine whether the syntactic position is accusative or nominative. | [Restriction and government](https://shamela.ws/book/11825/269) |
+| الكتابُ قرأتُه and الكتابَ قرأتُه | In the first reading the verbal clause supplies the predicate. In the second, the accusative has an implied governor. The pronoun already occupies the object position of the written verb. Do not assign a printed offset to the missing verb. | [Al-Badīʿ, vol. 1, p. 146](https://shamela.ws/book/17905/307) and [al-Darwīsh on 36:39](https://shamela.ws/book/2163/4308) |
+| إياك أحترم and إياك والكذب | Only the former has an overt governing verb. Preserve explicit feminine address and offer both addresses when the spelling allows them. | [The separate pronoun in 1:5](https://shamela.ws/book/22916/17) and [Ibn Hishām on warnings](https://shamela.ws/book/11825/533) |
+| إذا الشمس أشرقت and إذا الكتاب كُتِبَ | On the implied-verb analysis the following verb explains the ellipsis. Check the nominal’s role against active or passive voice. | [Ibn Jinnī on omitted predicates](https://shamela.ws/book/9986/797) and [al-Darwīsh on 84:1](https://shamela.ws/book/2163/5580) |
+| الطالبان غائبان and ما الطالبان غائبين | An oblique dual ends in ـَيْنِ and an oblique sound masculine plural in ـِينَ. إعراب is carried by the preceding letter. An ordinary final ن in العين or القانون remains part of the stem. | [Dual and plural yāʾ](https://cp.alukah.net/books/files/book_16791/bookfile/ajrom100nahw.pdf#page=30) |
+| في النادي and على الكرسيِّ | Distinguish a long ī from a doubled yāʾ. The former can have an estimated case. A short written kasra on the latter is visible. | [Al-Jawjarī on defective nouns](https://shamela.ws/book/9134/200) |
+| ينتمي, لن يخشى, ينتظرون and لم ينتظروا | Separate an estimated vowel from retained or dropped nūn. Never add or remove a base letter to satisfy a mood. | [Ibn Hishām on weak verbs](https://shamela.ws/book/6969/69), [al-Jadwal on 2:120](https://shamela.ws/book/22916/240) and [the five verbs](https://ensb.dz/wp-content/uploads/2024/11/bertouli_Final.pdf#page=88) |
+
+The short-construction tests require matching verbal valency, compatible explicit marks and the supported word order. A two-word resumption requires a compatible object pronoun. The conditional test covers the nominal plus perfect pattern. In longer or unfamiliar clauses the local syntax model offers tentative readings. Its relation estimates alone cannot establish a grammatical governor.

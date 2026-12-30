@@ -27,6 +27,9 @@ struct ArabicGrammar {
         /// The reading is one part of a constrained multi-word analysis.
         /// An independent lexical vote must not change just this member.
         var linkedReading = false
+        /// Construction-specific links illustrate a rule even when another
+        /// interpretation has the same visible role and spelling.
+        var illustrationIDs: [String] = []
 
         var hasResolvedRole: Bool { role != unknown.ar }
 
@@ -211,6 +214,7 @@ private let brokenAT = words("أبيات أصوات أوقات أموات نبا
 private let sun = Set("تثدذرزسشصضطظلن")
 private let nominalForms = forms(
     """
+    أَسَد كَسَل حَسَد تَهَوُّر سِحْر بَطَل أَبْطَال
     أَيُّهَا أَيَّتُهَا قَوْم صِدْق كَذِب صَفْحَة عَيْن أَنْفُس أَعْيُن جَمِيع طَعَام سَمَاء نُجُوم شَجَرَة إِنْسَان غَيْر
     أُسْبُوع شَهْر سَنَة عَام لَيْلَة جُمُعَة مَرَّة ظُهْر فَجْر أَذَان مَوْت زَرْع زُجَاج سَيْل أَمْطَار
     شَرْح جَار كَرَم سَفَر طَرِيق جُهْد أَمْر مُرُور تَمْر خُبْز تُفَّاحَة عِنَب لَبَن حَلِيب إِمَام قَارِئ كَلَام مَوْضُوع مَدْخَل غَزَارَة
@@ -231,6 +235,7 @@ private let nominalForms = forms(
 private let adjectives = forms(
     """
     فَائِز مَذْمُوم مَحْمُود مُسْتَحِقّ ضَعِيف دَائِم بَارِد سَاخِن حَارّ لَطِيف فَصِيح شُجَاع وَفِيّ نَظِيف مُتْعَب كَثِير قَلِيل مُتَأَخِّر مُتَقَدِّم مُسْتَعِدّ مُتَأَلِّق مُنْتَظِر غَنِيّ فَقِير
+    قَادِم مُثْمِر غَافِل صَادِق كَاذِب مَجْهُول
     مُجْتَهِد حَاضِر غَائِب مَاهِر نَشِيط نَاجِح جَدِيد قَدِيم جَمِيل صَغِير كَبِير مَفْتُوح
     مُفِيد طَوِيل قَصِير كَرِيم سَعِيد مَسْرُور مُبْتَسِم ضَاحِك رَاكِض مُسْرِع وَاقِف جَالِس
     صَالِح قَائِم ذَكِيّ قَوِيّ عَالِم فَاضِل حَسَن شَدِيد حَسَنَة أَمِين مُخْلِص مُتَفَوِّق
@@ -357,6 +362,7 @@ private let verbs: [String: Verb] = {
     }
     register(
         "جَاءَ جَاءَتْ حَضَرَ حَضَرَتْ قَامَ قَامَتْ عَادَ وَصَلَ وَصَلَتْ سَافَرَ مَرَّ نَامَ وَقَفَ فَازَ مَاتَ ظَهَرَ غَابَ سَقَطَ سَارَ زَادَ ازْدَادَ امْتَلَأَ انْطَلَقَ اجْتَهَدَ", .past, 0)
+    register("أَشْرَقَ أَشْرَقَتْ طَلَعَ طَلَعَتْ ظَهَرَتْ اِنْشَقَّ اِنْشَقَّتْ", .past, 0)
     register("أَقْبَلَ أَقْبَلَتْ أَتَى اِنْكَسَرَ اِلْتَقَى جَدَّ زَادَتْ", .past, 0)
     register("وَجَدَ تَلَقَّى", .past, 1)
     register("اِجْتَهَدُوا اِجْتَهَدَا", .past, 0, true)
@@ -399,7 +405,7 @@ private let verbs: [String: Verb] = {
                      passive: first + "َ" + r[2] + "ُ", root: root))
         }
     }
-    register("أَكْرَمْتُ أَرْسَلْتُ أَغْلَقْتُ", .past, 1, true)
+    register("أَكْرَمْتُ أَرْسَلْتُ أَغْلَقْتُ شَجَّعْتُ كَافَأْتُ صَحَّحْتُ", .past, 1, true)
     add(Verb("قِيلَ", .past, 1, passive: "قِيلَ", root: "قول"))
     return result
 }()
@@ -636,7 +642,7 @@ private struct Token {
             // Tāʾ before the dual can stand for a feminine ending. It is
             // not evidence that an unrelated word like زيتون is a plural.
             let feminineDual = candidate.hasSuffix("ت") && !key.hasSuffix("ون")
-                && knownNoun(String(candidate.dropLast()) + "ة")
+                && (knownNoun(String(candidate.dropLast()) + "ة") || adjectives[String(candidate.dropLast())] != nil)
             if knownNoun(candidate) || feminineDual || explicitLetter
                 || ["عشر", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثمان", "تسع"].contains(candidate)
             {
@@ -766,13 +772,14 @@ private struct Assignment {
 }
 
 private extension Token {
-    func noun(_ assignment: Assignment, construct: Bool) -> Decision {
+    func noun(_ assignment: Assignment, construct: Bool, lexicalForm: String? = nil) -> Decision {
         let state = assignment.state
         var s = surface
         let solar = article && key.first.map({ sun.contains($0) }) == true
-        let lexical = nominalForms[stem] ?? adjectives[stem]
+        let lexical = lexicalForm ?? nominalForms[stem] ?? adjectives[stem]
         if number == .dual && stem.hasSuffix("ت"),
-           let feminine = nominalForms[String(stem.dropLast()) + "ة"] {
+           let feminine = nominalForms[String(stem.dropLast()) + "ة"]
+                ?? adjectives[String(stem.dropLast())].map({ $0 + "َة" }) {
             s.apply(String(feminine.dropLast()) + "ت", at: start, inflected: true, solar: solar)
         } else if let lexical {
             s.apply(lexical, at: start, inflected: true, solar: solar)
@@ -2211,6 +2218,9 @@ private struct Parser {
 
 
 extension ArabicGrammar {
+    static func knownDiptote(_ key: String) -> Bool { diptotes.contains(key) }
+    static func brokenPluralOrSingular(_ key: String) -> Bool { brokenAT.contains(key) }
+
     static func hasBoundPronoun(_ text: String) -> Bool {
         !Token(text, baseline: text).suffix.isEmpty
     }
@@ -2262,5 +2272,357 @@ extension ArabicGrammar {
         result.cuts = prior.cuts
         result.linkedReading = true
         return result
+    }
+}
+
+// Only recognize a complete, bounded construction. Do not infer a negative
+// predicate from the opening of a longer relative or interrogative clause.
+extension ArabicGrammar {
+    private static func fixedMember(
+        _ raw: String, _ reading: String, _ pos: Label, _ role: Label, _ state: Label, _ reason: Label,
+        governor: Int? = nil, uncertain: Bool = false
+    ) -> Decision? {
+        guard let form = ArabicMarks.merge(raw, reading, carrier: nil) else { return nil }
+        var d = Decision(Surface(Spelling(form.full), Spelling(form.full)),
+                         pos, role, state, noSign, reason, governor: governor, uncertain: uncertain)
+        d.linkedReading = true
+        return d
+    }
+
+    static func negativePredicate(_ words: [String], prior: [Decision]) -> [Decision]? {
+        let restricted = words.count == 4 && Spelling(words[2]).bare == "إلا"
+        guard words.count == 3 || restricted else { return nil }
+        let last = words.count - 1
+        let subject = Token(words[1], baseline: prior[1].reading)
+        var predicate = Token(words[last], baseline: prior[last].reading)
+        let reinforced = predicate.attachedPrep && words[last].first?.unicodeScalars.first == "ب"
+        let invariant = subject.key == "أنت" && subject.manual == kasra
+            ? "أَنْتِ" : demonstratives[subject.key] ?? pronouns[subject.key]
+        let feminineDual = predicate.number == .dual && predicate.stem.hasSuffix("ت")
+            && adjectives[String(predicate.stem.dropLast())] != nil
+        guard subject.source.valid, predicate.source.valid, subject.end < 128, predicate.end < 128,
+              subject.definite, !subject.attachedPrep, !subject.conjunction,
+              !predicate.conjunction, !predicate.definite, !predicate.attachedPrep || reinforced,
+              !reinforced || (!restricted && predicate.adjective),
+              predicate.adjective || knownNoun(predicate.stem) || predicate.number == .feminine || feminineDual,
+              predicate.verb == nil, predicate.suffix.isEmpty else { return nil }
+        // The same ين spelling may have -ayni or -īna. A dual subject
+        // and a corresponding adjective supply number independently of case.
+        if predicate.adjective || feminineDual {
+            if subject.number == .dual && predicate.key.hasSuffix("ين") {
+                predicate.number = .dual
+            } else if subject.number == .masculine && predicate.key.hasSuffix("ين") && !feminineDual {
+                predicate.number = .masculine
+            }
+        }
+
+        // Both constructions are possible when the predicate has the same
+        // letters in the two cases. Rank only readings the writer could have
+        // written, including the supporting alif of accusative tanwīn.
+        func interpretation(_ governing: Bool) -> [Decision]? {
+            guard !restricted || !governing else { return nil }
+            let negative = governing
+                ? ("ما الحجازية", "Governing negative mā")
+                : ("ما النافية", "Non-governing negative mā")
+            let reason: Label = restricted
+                ? ("انتقض النفي بإلّا فبطل عمل ما وبقي المبتدأ والخبر مرفوعين.",
+                   "The restriction with illā prevents mā from governing the predicate.")
+                : governing ? ("تعمل ما في هذه القراءة عمل ليس، فترفع الاسم وتنصب الخبر.",
+                               "In this reading mā works like laysa, with a nominative subject and an accusative predicate.")
+                : ("على لغة تميم لا تغيّر ما إعراب الجملة الاسمية.",
+                   "In the Tamīmī reading mā leaves the nominal sentence unchanged.")
+            guard let ma = fixedMember(words[0], "مَا", particlePOS, negative, noRole, reason) else { return nil }
+            let role = governing ? ("اسم ما", "Subject of mā") : topicRole
+            let topic: Decision?
+            if let form = invariant {
+                topic = fixedMember(words[1], form, nounPOS, role, ("في محل رفع", "In nominative position"),
+                                    reason, governor: governing ? 0 : nil)
+            } else {
+                topic = complement(words[1], prior: prior[1], state: .nominative, role: role,
+                                   governor: governing ? 0 : nil, reason: reason, definite: true)
+            }
+            guard let topic else { return nil }
+            var result = [ma, topic]
+            if restricted {
+                guard let limit = fixedMember(words[2], "إِلَّا", particlePOS, ("أداة حصر", "Restrictive particle"),
+                                              noRole, reason) else { return nil }
+                result.append(limit)
+            }
+            let predicateRole = governing ? ("خبر ما", "Predicate of mā") : ("خبر", "Predicate")
+            if reinforced {
+                guard predicate.caseEvidence.admits(.genitive) else { return nil }
+                var d = predicate.noun(Assignment(predicateRole, .genitive, governing ? 0 : 1, reason),
+                                       construct: false)
+                guard d.state == "مجرور", d.reason != spellingWarning.ar else { return nil }
+                d.cuts = [1]
+                d.state = governing ? "مجرور لفظًا منصوب محلًّا" : "مجرور لفظًا مرفوع محلًّا"
+                d.stateEN = governing ? "Genitive in form, accusative in position" : "Genitive in form, nominative in position"
+                d.reason = "الباء لتوكيد النفي فجرّت الخبر لفظًا. محلّه النصب مع إعمال ما، والرفع مع إهمالها."
+                d.reasonEN = "The reinforcing bāʾ gives the predicate a genitive form. Its position is accusative if mā governs, nominative otherwise."
+                d.linkedReading = true
+                result.append(d)
+            } else {
+                let state: Case = governing ? .accusative : .nominative
+                guard predicate.caseEvidence.admits(state) else { return nil }
+                let human = predicate.stem == "بشر" && invariant != nil && predicate.source.vowel(0) != kasra
+                var d = predicate.noun(Assignment(predicateRole, state, governing ? 0 : 1, reason),
+                                       construct: false, lexicalForm: human ? "بَشَر" : nil)
+                guard d.state != unknown.ar, d.reason != spellingWarning.ar else { return nil }
+                d.cuts = prior[last].cuts
+                d.linkedReading = true
+                result.append(d)
+            }
+            return result
+        }
+        let hijazi = interpretation(true), tamimi = interpretation(false)
+        guard var result = hijazi ?? tamimi else {
+            // A dual/plural mismatch cannot be repaired by taking the
+            // pre-yāʾ vowel from one reading and sukūn from the other.
+            guard (subject.number == .dual || subject.number == .masculine),
+                  predicate.adjective || feminineDual, predicate.key.hasSuffix("ين") else { return nil }
+            return words.map { word in
+                var d = Decision(Surface(Spelling(word), Spelling(word)), nounPOS, unknown, unknown, unknown,
+                    ("لا يوافق ضبط الخبر عدد الاسم في القراءة المدعومة. حُفظ النص للمراجعة.",
+                     "The predicate marking does not agree in number with the subject in the supported reading. Review the original."),
+                    uncertain: true)
+                d.linkedReading = true
+                return d
+            }
+        }
+        if hijazi != nil, let alternative = tamimi {
+            for index in result.indices {
+                result[index].uncertain = true
+                if result[index].reading != alternative[index].reading {
+                    result[index].alternatives.append(alternative[index].reading)
+                }
+            }
+        }
+        return result
+    }
+}
+
+// A suffix on the visible verb can already occupy its object slot.
+// A fronted accusative then has an implicit governor, never a fabricated offset.
+extension ArabicGrammar {
+    static func resumedObject(_ words: [String], prior: [Decision]) -> [Decision]? {
+        guard words.count == 2 else { return nil }
+        let head = Token(words[0], baseline: prior[0].reading)
+        let tail = Token(words[1], baseline: prior[1].reading)
+        guard head.source.valid, tail.source.valid, head.end < 128, tail.end < 128,
+              !head.conjunction, !head.attachedPrep, head.suffix.isEmpty,
+              head.article || head.proper || (head.support && properNames.contains(head.stem)),
+              !tail.conjunction, tail.independent, !tail.suffix.isEmpty,
+              let verb = tail.verb, verb.tense == .past, verb.objects == 1, verb.subject,
+              tail.key.hasSuffix("ت"), tail.manual != sukun else { return nil }
+        let suffix: String
+        switch head.number {
+        case .dual: suffix = "هما"
+        case .masculine: suffix = "هم"
+        case .feminine: suffix = "هن"
+        case .simple:
+            let feminine = head.key.hasSuffix("ة") ||
+                ["مريم","زينب","هند","سعاد","ليلى","سلمى","كتب","دروس","أبواب","رسائل"].contains(head.stem)
+            let people = ["طلاب","تلاميذ","رجال","أطفال","ضيوف","علماء"].contains(head.stem)
+            suffix = people ? "هم" : (feminine ? "ها" : "ه")
+        case .fiveNoun: return nil
+        }
+        guard suffix == tail.suffix else { return nil }
+        var (predicate, passive) = tail.finite(verb, mood: .nominative, governor: nil,
+                                              connected: false, preferActive: true)
+        guard !passive, predicate.state == fixed.ar,
+              ArabicMarks.merge(words[1], predicate.reading, carrier: nil) != nil else { return nil }
+        let nominative = complement(words[0], prior: prior[0], state: .nominative, role: topicRole,
+            governor: nil, reason: ("الجملة الفعلية خبر المبتدأ، والضمير المفعول به يعود عليه.",
+                                    "The verbal clause is the predicate. Its object pronoun refers back to this topic."),
+            definite: true)
+        let accusative = complement(words[0], prior: prior[0], state: .accusative,
+            role: ("مفعول به لفعل محذوف", "Object of an implied verb"), governor: nil,
+            reason: ("اشتغل الفعل المذكور بضمير الاسم السابق، فنُصب الاسم بفعل محذوف يفسّره المذكور.",
+                     "The written verb already takes a pronoun as its object. A matching implied verb governs the preceding accusative."),
+            definite: true)
+        guard var noun = nominative ?? accusative else { return nil }
+        if nominative != nil, let other = accusative {
+            noun.uncertain = true
+            noun.reason += " ويجوز النصب على الاشتغال."
+            noun.reasonEN += " An accusative with an implied verb is also possible."
+            if other.reading != noun.reading { noun.alternatives.append(other.reading) }
+        }
+        noun.illustrationIDs = ["36:39", "ibn.athir.resumption"]
+        predicate.reason = nominative == nil
+            ? "هذا الفعل يفسّر المحذوف، وضميره المتصل مفعول به."
+            : "الجملة خبر، والضمير المتصل مفعول به يربطها بالمبتدأ."
+        predicate.reasonEN = nominative == nil
+            ? "This verb explains the implied verb. Its attached pronoun is the object."
+            : "The clause is the predicate. Its object pronoun links it to the topic."
+        predicate.uncertain = noun.uncertain || tail.manual == nil
+        predicate.linkedReading = true
+        predicate.cuts = [tail.end, tail.end + 1].filter { $0 > 0 }
+        return [noun,predicate]
+    }
+
+    private static let objectPronouns = [
+        "إياي":"إِيَّايَ", "إيانا":"إِيَّانَا", "إياك":"إِيَّاكَ", "إياكما":"إِيَّاكُمَا",
+        "إياكم":"إِيَّاكُمْ", "إياكن":"إِيَّاكُنَّ", "إياه":"إِيَّاهُ", "إياها":"إِيَّاهَا",
+        "إياهما":"إِيَّاهُمَا", "إياهم":"إِيَّاهُمْ", "إياهن":"إِيَّاهُنَّ"
+    ]
+
+    static func independentObject(_ words: [String], prior: [Decision]) -> [Decision]? {
+        let pronoun = Spelling(words[0])
+        guard words.count == 2, pronoun.valid, let standard = objectPronouns[pronoun.bare] else { return nil }
+        let options = pronoun.bare == "إياك" ? [standard, "إِيَّاكِ"] : [standard]
+        let compatible = options.compactMap { ArabicMarks.merge(words[0], $0, carrier: nil)?.full }
+        guard let chosen = compatible.first else { return nil }
+        let second = Spelling(words[1])
+        guard second.valid, second.marks.count <= 128 else { return nil }
+        let warning = pronoun.bare.hasPrefix("إياك") && second.bare.hasPrefix("وال")
+        let head: Decision
+        if warning {
+            let noun = String(words[1].dropFirst())
+            guard let conjunction = ArabicMarks.merge(String(words[1].prefix(1)), "وَ", carrier: nil),
+                  var object = complement(noun, prior: prior[1], state: .accusative,
+                      role: ("محذَّر منه", "Object of warning"), governor: nil,
+                      reason: ("في هذا الوجه نُصب الاسم بفعل محذوف تقديره احذر.",
+                               "On this analysis an implied verb meaning beware governs the accusative."),
+                      definite: true) else { return nil }
+            object.reading = conjunction.full + object.reading
+            object.carrier = object.carrier.map { $0+1 }
+            object.cuts = [1,3]
+            object.uncertain = true
+            head = object
+        } else {
+            let token = Token(words[1], baseline: prior[1].reading)
+            let forms = ["أحترم":"أَحْتَرِمُ", "نحترم":"نَحْتَرِمُ", "نكرم":"نُكْرِمُ",
+                         "نريد":"نُرِيدُ", "أريد":"أُرِيدُ", "أقصد":"أَقْصِدُ", "نقصد":"نَقْصِدُ",
+                         "أعني":"أَعْنِي", "نعني":"نَعْنِي", "نعبد":"نَعْبُدُ", "أشكر":"أَشْكُرُ",
+                         "نشكر":"نَشْكُرُ", "أحب":"أُحِبُّ", "نحب":"نُحِبُّ"]
+            let verb = forms[second.bare].map {
+                Verb($0, .present, 1, subject: true, ending: second.bare.hasSuffix("ي") ? .weak : .regular)
+            } ?? token.verb
+            guard let verb, verb.subject, verb.objects == 1, token.suffix.isEmpty,
+                  !token.conjunction, !token.attachedPrep, !token.article,
+                  verb.tense == .past || verb.tense == .present else { return nil }
+            var (v, passive) = token.finite(verb, mood: .nominative, governor: nil,
+                                           connected: false, preferActive: true)
+            guard !passive, v.state != unknown.ar, !v.uncertain else { return nil }
+            v.linkedReading = true
+            head = v
+        }
+        let role = warning ? ("ضمير التحذير", "Pronoun of warning") : ("مفعول به مقدم", "Fronted direct object")
+        let reason = warning
+            ? ("في أسلوب التحذير ينصب الضميرَ فعلٌ محذوف وجوبًا.", "The warning uses an object pronoun governed by an obligatorily omitted verb.")
+            : ("تقدّم المفعول به على فعله فانفصل الضمير.", "The object takes a separate pronoun because it precedes its verb.")
+        guard var object = fixedMember(words[0], chosen, ("ضمير منفصل", "Independent pronoun"), role,
+                ("في محل نصب", "In accusative position"), reason, governor: warning ? nil : 1,
+                uncertain: warning || compatible.count > 1) else { return nil }
+        object.alternatives = Array(compatible.dropFirst())
+        return [object,head]
+    }
+}
+
+// In an isolated short question the same bare spelling may introduce
+// either a verb with a subject or a possessive nominal expression.
+extension ArabicGrammar {
+    static func interrogativeOrNegative(_ words: [String], prior: [Decision], asking: Bool) -> [Decision]? {
+        guard (2...3).contains(words.count) else { return nil }
+        let second = Token(words[1], baseline: prior[1].reading)
+        guard second.source.valid, second.end < 128, second.suffix.isEmpty,
+              !second.conjunction, !second.attachedPrep else { return nil }
+        let tail = words.count == 3 ? Token(words[2], baseline: prior[2].reading) : nil
+        if let tail, !tail.source.valid || tail.end >= 128 { return nil }
+
+        func verbal() -> [Decision]? {
+            guard !second.article, let candidate = second.verb, candidate.tense == .past,
+                  candidate.subject == (tail == nil), !asking || candidate.objects == 1 else { return nil }
+            var (verb, passive) = second.finite(candidate, mood: .nominative, governor: nil,
+                                                connected: false, preferActive: true)
+            guard verb.state != unknown.ar, !asking || !passive else { return nil }
+            let why: Label = asking
+                ? ("سُئل عن الشيء الذي وقع عليه الفعل فتقدّم اسم الاستفهام.",
+                   "The question asks for the object of the verb, so the interrogative comes first.")
+                : ("تنفي ما هنا وقوع الفعل الماضي ولا تغيّر إعراب الاسم بعده.",
+                   "Here mā negates a past event without changing the case of the following noun.")
+            guard var ma = fixedMember(words[0], "مَا", asking ? questionRole : particlePOS,
+                asking ? ("مفعول به مقدم", "Fronted direct object") : ("ما النافية", "Negative mā"),
+                asking ? ("في محل نصب", "In accusative position") : noRole, why,
+                governor: asking ? 1 : nil) else { return nil }
+            if asking { ma.illustrationIDs = ["2:133"] }
+            verb.cuts = prior[1].cuts
+            verb.linkedReading = true
+            var result = [ma,verb]
+            if let tail {
+                guard let noun = complement(words[2], prior: prior[2], state: .nominative,
+                    role: passive ? ("نائب فاعل", "Passive subject") : subjectRole, governor: 1,
+                    reason: passive ? ("رُفع الاسم لنيابته عن الفاعل بعد المبني للمجهول.",
+                                       "The passive verb takes a nominative deputy subject.")
+                                    : ("أُسند الفعل إلى الاسم الظاهر بعده.",
+                                       "This noun is the overt subject of the preceding verb."),
+                    definite: tail.definite) else { return nil }
+                result.append(noun)
+            }
+            return result
+        }
+        func nominal() -> [Decision]? {
+            guard asking, second.nominal, second.caseEvidence.admits(.nominative),
+                  tail == nil ? second.definite : (!second.article && !second.tanwin && knownNoun(second.stem)),
+                  let ma = fixedMember(words[0], "مَا", questionRole, questionRole,
+                       ("في محل رفع خبر مقدم","Fronted predicate"),
+                       ("السؤال عن حقيقة الاسم الآتي.", "The question asks for the identity of what follows."))
+            else { return nil }
+            var topic = second.noun(Assignment(("مبتدأ مؤخر", "Delayed topic"), .nominative, 0,
+                ("تقدّم الخبر للاستفهام.", "The interrogative predicate comes first.")), construct: tail != nil)
+            guard topic.state == "مرفوع", topic.reason != spellingWarning.ar else { return nil }
+            topic.linkedReading = true
+            topic.cuts = prior[1].cuts
+            var nominal = [ma, topic]
+            if let tail {
+                guard tail.definite, let part = complement(words[2], prior: prior[2], state: .genitive,
+                    role: constructRole, governor: 1,
+                    reason: ("أُضيف الاسم المسؤول عنه إلى هذا الاسم.",
+                             "This noun completes the possessive construction in the question."),
+                    definite: true) else { return nil }
+                nominal.append(part)
+            }
+            return nominal
+        }
+        let action = verbal(), entity = nominal()
+        guard var result = action ?? entity else { return nil }
+        if action != nil, let other = entity {
+            for i in result.indices {
+                result[i].uncertain = true
+                if result[i].reading != other[i].reading { result[i].alternatives.append(other[i].reading) }
+            }
+            result[0].reason += " ويحتمل اللفظ سؤالًا عن تركيب إضافي."
+            result[0].reasonEN += " The spelling also admits a question about a possessive expression."
+        }
+        return result
+    }
+
+    static func conditionalWithOvertSubject(_ words: [String], prior: [Decision]) -> [Decision]? {
+        guard words.count == 3 else { return nil }
+        let head = Token(words[1], baseline: prior[1].reading)
+        let tail = Token(words[2], baseline: prior[2].reading)
+        guard head.source.valid, tail.source.valid, head.end < 128, tail.end < 128,
+              head.article || head.proper, head.number == .simple, head.suffix.isEmpty,
+              tail.simpleWord, !tail.conjunction, let verb = tail.verb, verb.tense == .past, !verb.subject
+        else { return nil }
+        var (visible, passive) = tail.finite(verb, mood: .nominative, governor: nil,
+                                            connected: false, preferActive: true)
+        guard visible.state == fixed.ar else { return nil }
+        let role: Label = passive
+            ? ("نائب فاعل لفعل محذوف", "Passive subject of an implied verb")
+            : ("فاعل لفعل محذوف", "Subject of an implied verb")
+        guard let particle = fixedMember(words[0], "إِذَا", ("ظرف", "Adverb"), ("إذا الشرطية", "Conditional idhā"),
+            ("في محل نصب", "In accusative position"),
+            ("ظرف لما يُستقبل متضمّن معنى الشرط.", "A temporal adverb introducing a condition.")),
+           var noun = complement(words[1], prior: prior[1], state: .nominative, role: role,
+                governor: nil, reason: ("على تقدير جملة فعلية بعد إذا، رُفع الاسم بفعل محذوف يفسّره ما بعده.",
+                                        "On the verbal-clause analysis of idhā, the noun is governed by an implied verb explained by the next word."),
+                definite: true) else { return nil }
+        noun.uncertain = true
+        noun.illustrationIDs = ["84:1"]
+        visible.reason = "يفسّر الفعل المذكور الفعل المحذوف بعد إذا."
+        visible.reasonEN = "This verb explains the omitted predicate following idhā."
+        visible.linkedReading = true
+        return [particle,noun,visible]
     }
 }
