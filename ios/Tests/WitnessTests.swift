@@ -21,7 +21,7 @@ final class WitnessTests: XCTestCase {
         let report = Self.index.lookup("")
         XCTAssertTrue(report.hasNotes)
         XCTAssertTrue(report.hasQuran)
-        XCTAssertEqual(report.rules.count, 55)
+        XCTAssertEqual(report.rules.count, 66)
         for passage in report.rules {
             let note = try XCTUnwrap(passage.note)
             XCTAssertFalse(note.argument.ar.isEmpty)
@@ -142,6 +142,52 @@ final class WitnessTests: XCTestCase {
             XCTAssertFalse(result.matches.contains { $0.passage.id == "35:28" && $0.confirmed })
             XCTAssertTrue(result.protectedWords.isEmpty)
         }
+    }
+
+    func testReportingFormulaNeverEntersTheTextOrPreviewOfANarration() throws {
+        let other = try XCTUnwrap(try rule("bukhari.54").note?.reportingFormula)
+        for key in ["bukhari.1", "bukhari.54", "muslim.2256a"] {
+            let source = try rule(key)
+            let lead = try XCTUnwrap(source.note?.reportingFormula)
+            let unmarked = bare(source.text)
+            let text = "🖋 " + lead + " «" + unmarked + "» ثم شرح المؤلف"
+            let report = Self.index.lookup(text)
+            let i = try XCTUnwrap(report.matches.firstIndex { $0.passage.id == key && $0.complete })
+            let hit = report.matches[i]
+            let leadRange = try XCTUnwrap(hit.reportingRange, key)
+            XCTAssertEqual((text as NSString).substring(with: leadRange), lead)
+            XCTAssertLessThan(NSMaxRange(leadRange), hit.inputRange.location)
+            XCTAssertEqual((text as NSString).substring(with: hit.inputRange), unmarked)
+            XCTAssertTrue(report.protectedWords.isEmpty)
+            if let selected = report.preview(i, for: text, preserving: [:]) {
+                XCTAssertTrue(selected.keys.allSatisfy { NSLocationInRange($0, hit.inputRange) })
+            }
+            XCTAssertFalse(Self.index.lookup(lead).matches.contains { $0.passage.id == key && $0.complete })
+            let wrongLead = key == "bukhari.54" ? try XCTUnwrap(try rule("bukhari.1").note?.reportingFormula) : other
+            for gap in [". ", "\n", " نص آخر ", " \u{2067} "] {
+                let separated = Self.index.lookup(lead + gap + unmarked)
+                XCTAssertTrue(separated.matches.allSatisfy { $0.reportingRange == nil })
+            }
+            let mixed = Self.index.lookup(wrongLead + " «" + unmarked + "»")
+            XCTAssertTrue(mixed.matches.allSatisfy { $0.reportingRange == nil })
+        }
+    }
+
+    func testReportedExceptionsNeverAuthorizeAnAutomaticChange() throws {
+        for key in ["hisham.proximity","jinni.name","aqil.light"] {
+            let source = try rule(key)
+            let report = Self.index.lookup(source.text)
+            let index = try XCTUnwrap(report.matches.firstIndex { $0.passage.id == key && $0.complete })
+            XCTAssertTrue(report.protectedWords.isEmpty)
+            XCTAssertNil(report.preview(index, for: source.text, preserving: [:]))
+        }
+        for key in ["hisham.proximity","4:70","4:162"] {
+            let note = try XCTUnwrap(try rule(key).note)
+            XCTAssertEqual(note.scope, .disputed)
+            XCTAssertNotNil(note.alternative)
+        }
+        let phrase = "هذا كتاب طالب جديد"
+        XCTAssertFalse(Self.index.lookup(phrase).matches.contains { $0.passage.id == "hisham.proximity" })
     }
 
     func testSeparateRecensionsAndCommentary() throws {

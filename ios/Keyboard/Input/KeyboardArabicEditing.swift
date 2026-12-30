@@ -137,14 +137,22 @@ enum KeyboardArabicEditing {
         }
 
         var hasArabicLetter = false
+        var inWord = false, needsLetter = false
         for character in source {
             if let unit = letters(in: String(character)), unit.count == 1 {
                 hasArabicLetter = true
-            } else if !character.unicodeScalars.allSatisfy(isWordBoundary) {
-                return false
+                inWord = true
+                needsLetter = false
+            } else if inWord && character == "ـ" {
+                // A complete selection may include a kashida between bases.
+                // A live composition still flushes at a joining control.
+                needsLetter = true
+            } else {
+                guard !needsLetter, character.unicodeScalars.allSatisfy(isWordBoundary) else { return false }
+                inWord = false
             }
         }
-        return hasArabicLetter
+        return hasArabicLetter && !needsLetter
     }
 
     private static func hasSelectionGraphemeBoundaries(before: String, source: String, after: String) -> Bool {

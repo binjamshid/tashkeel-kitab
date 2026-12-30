@@ -56,8 +56,15 @@
 "analysis.undo" = "Undo last choice";
 "analysis.expanded" = "Expanded";
 "analysis.collapsed" = "Collapsed";
+"analysis.find" = "Find a word in the passage";
+"analysis.clear" = "Clear search";
+"analysis.noWord" = "No match among the displayed words. Try a whole word or show all words.";
 "analysis.showAll" = "Show all words";
 "analysis.emptyReview" = "No flagged readings. Proofread the whole passage.";
+"analysis.alternateView" = "Another interpretation";
+"analysis.sourceCommentary" = "Commentary source";
+"analysis.noteLimit" = "The linguistic note awaits independent review. See Sources and examples for the exact reference.";
+"analysis.automatic" = "Automated word analysis";
 "analysis.reference" = "Matched reference text";
 "analysis.review" = "Review";
 "analysis.uncertain" = "Possible analysis. Check the context.";

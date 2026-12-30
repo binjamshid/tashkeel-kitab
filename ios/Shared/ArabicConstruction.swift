@@ -17,6 +17,8 @@ enum ArabicConstruction {
         guard words.count >= 2, words.count == prior.count else { return nil }
         let initial = String(words[0].unicodeScalars.filter { !EngineGlyph.isMark($0) })
         if initial == "إذا" { return ArabicGrammar.conditionalWithOvertSubject(words, prior: prior) }
+        if initial == "إن" { return ArabicGrammar.predicateWithLam(words, prior: prior) }
+        if initial == "كفى" || initial == "وكفى" { return ArabicGrammar.sufficientWithBa(words, prior: prior) }
         if words.count == 2 {
             if initial.hasPrefix("إيا") { return ArabicGrammar.independentObject(words, prior: prior) }
             if let resumed = ArabicGrammar.resumedObject(words, prior: prior) { return resumed }

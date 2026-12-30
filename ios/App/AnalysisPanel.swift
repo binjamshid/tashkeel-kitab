@@ -12,6 +12,8 @@ struct AnalysisPanel: View {
     @State private var expanded = false
     @State private var showProsody = false
     @State private var openWords = Set<Int>()
+    @State private var query = ""
+    @FocusState private var searching: Bool
 
     private var arabic: Bool { locale.language.languageCode?.identifier == "ar" }
 
@@ -61,20 +63,53 @@ struct AnalysisPanel: View {
                         }
                     }
                     Toggle("analysis.showAll", isOn: $showAll).frame(minHeight: 44)
-                    let visible = showAll ? analysis.words : analysis.words.filter {
-                        $0.conflict || $0.decision.uncertain || !$0.alternatives.isEmpty || $0.limitedContext
+                    if analysis.words.count >= 4 {
+                        HStack {
+                            TextField("analysis.find", text: $query)
+                                .textFieldStyle(.roundedBorder)
+                                .focused($searching)
+                                .autocorrectionDisabled()
+                                .submitLabel(.search)
+                                .accessibilityIdentifier("analysis.find")
+                            if !query.isEmpty {
+                                Button {
+                                    query = ""
+                                    searching = false
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .frame(width: 44, height: 44)
+                                }
+                                .accessibilityLabel("analysis.clear")
+                                .accessibilityIdentifier("analysis.clear")
+                            }
+                        }
                     }
+                    let term = analysis.words.count >= 4 ? query : ""
+                    let visible = analysis.reviewIndices(matching: term, all: showAll)
                     if visible.isEmpty {
-                        Text("analysis.emptyReview").foregroundStyle(.secondary)
+                        if term.isEmpty {
+                            Text("analysis.emptyReview").foregroundStyle(.secondary)
+                        } else {
+                            Text("analysis.noWord").foregroundStyle(.secondary)
+                        }
                     }
                     LazyVStack(alignment: .leading, spacing: 8) {
-                        ForEach(visible) { word in
+                        ForEach(visible, id: \.self) { index in
+                            let word = analysis.words[index]
                             let open = openWords.contains(word.id)
                             Button {
+                                searching = false
                                 if open { openWords.remove(word.id) } else { openWords.insert(word.id) }
                             } label: {
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text(verbatim: word.full).font(.title3)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(verbatim: word.full).font(.title3)
+                                        if !term.isEmpty {
+                                            Text(verbatim: analysis.context(at: index))
+                                                .font(.subheadline).foregroundStyle(.secondary)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                    }
                                     Spacer()
                                     if word.protected {
                                         Image(systemName: "book.closed").accessibilityLabel(Text("analysis.reference"))
@@ -110,41 +145,35 @@ struct AnalysisPanel: View {
     @ViewBuilder private func detail(_ word: ArabicAnalysis.Word) -> some View {
         let d = word.decision
         VStack(alignment: .leading, spacing: 10) {
-            if let gloss = ArabicSenses.gloss(word.full, decision: d) {
-                fact("analysis.meaning", arabic ? gloss.ar : gloss.en)
-            }
-            if let carrier = word.carrierCluster, let position = d.carrier, position < word.full.count - 1 {
-                fact("analysis.carrier", carrier)
-            }
-            fact("analysis.last", word.finalCluster)
-            if word.conflict {
-                Label("analysis.conflict", systemImage: "exclamationmark.triangle")
-                if d.reading != word.full { fact("analysis.other", d.reading) }
-            } else {
-                if d.uncertain || word.limitedContext {
-                    Label("analysis.uncertain", systemImage: "questionmark.circle")
-                }
-                if !d.cuts.isEmpty {
-                    fact("analysis.parts", "\u{2067}" + word.parts.joined(separator: " · ") + "\u{2069}")
-                }
-                fact("analysis.pos", arabic ? d.pos : d.posEN)
-                fact("analysis.root", d.root)
-                fact("analysis.pattern", d.pattern)
-                fact("analysis.role", arabic ? d.role : d.roleEN)
-                fact("analysis.state", arabic ? d.state : d.stateEN)
-                fact("analysis.sign", arabic ? d.sign : d.signEN)
-                if let id = word.governor, let head = analysis.words.first(where: { $0.id == id }) {
-                    fact("analysis.governor", head.full)
-                }
-                fact("analysis.why", arabic ? d.reason : d.reasonEN)
-                if !word.protected, let note = ArabicPause.guidance(word.full, decision: d),
-                   !d.uncertain || (note == .connected && d.linkedReading) {
-                    fact("analysis.pause", arabic ? note.ar : note.en)
-                }
-            }
-            if word.protected {
+            if let passage = analysis.commentary(for: word), let note = passage.note, let range = passage.locus {
                 Label("analysis.reference", systemImage: "book.closed")
+                Text(verbatim: arabic ? note.rule.ar : note.rule.en)
+                    .font(.headline)
+                    .accessibilityIdentifier("analysis.sourceRule.\(word.id)")
+                Text(verbatim: (passage.text as NSString).substring(with: range))
+                    .font(.title3)
+                    .environment(\.layoutDirection, .rightToLeft)
+                Text(verbatim: arabic ? note.source.ar : note.source.en)
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: arabic ? note.argument.ar : note.argument.en)
+                if let other = note.alternative {
+                    fact("analysis.alternateView", arabic ? other.ar : other.en)
+                }
+                if let commentary = note.analysisSource {
+                    fact("analysis.sourceCommentary", arabic ? commentary.ar : commentary.en)
+                }
+                Text("analysis.noteLimit").font(.footnote).foregroundStyle(.secondary)
+                DisclosureGroup {
+                    grammar(word)
+                } label: {
+                    Label("analysis.automatic", systemImage: "text.magnifyingglass")
+                        .frame(minHeight: 44)
+                }
             } else {
+                grammar(word)
+                if word.protected { Label("analysis.reference", systemImage: "book.closed") }
+            }
+            if !word.protected {
                 if !word.alternatives.isEmpty {
                     Text("analysis.alternatives").font(.subheadline.bold())
                     ForEach(Array(word.alternatives.enumerated()), id: \.offset) { index, reading in
@@ -194,6 +223,52 @@ struct AnalysisPanel: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)
+    }
+
+    @ViewBuilder private func grammar(_ word: ArabicAnalysis.Word) -> some View {
+        let d = word.decision
+        VStack(alignment: .leading, spacing: 10) {
+            if let gloss = ArabicSenses.gloss(word.full, decision: d) {
+                fact("analysis.meaning", arabic ? gloss.ar : gloss.en)
+            }
+            if let carrier = word.carrierCluster, let position = d.carrier,
+               position < word.full.filter({ $0 != "ـ" }).count - 1 {
+                fact("analysis.carrier", markedLetter(carrier))
+            }
+            if let last = word.finalCluster {
+                fact("analysis.last", markedLetter(last))
+            }
+            if word.conflict {
+                Label("analysis.conflict", systemImage: "exclamationmark.triangle")
+                if d.reading != word.full { fact("analysis.other", d.reading) }
+            } else {
+                if d.uncertain || word.limitedContext {
+                    Label("analysis.uncertain", systemImage: "questionmark.circle")
+                }
+                if !d.cuts.isEmpty {
+                    fact("analysis.parts", "\u{2067}" + word.parts.joined(separator: " · ") + "\u{2069}")
+                }
+                fact("analysis.pos", arabic ? d.pos : d.posEN)
+                fact("analysis.root", d.root)
+                fact("analysis.pattern", d.pattern)
+                fact("analysis.role", arabic ? d.role : d.roleEN)
+                fact("analysis.state", arabic ? d.state : d.stateEN)
+                fact("analysis.sign", arabic ? d.sign : d.signEN)
+                if let id = word.governor, let head = analysis.words.first(where: { $0.id == id }) {
+                    fact("analysis.governor", head.full)
+                }
+                fact("analysis.why", arabic ? d.reason : d.reasonEN)
+                if !word.protected, let note = ArabicPause.guidance(word.full, decision: d),
+                   !d.uncertain || (note == .connected && d.linkedReading) {
+                    fact("analysis.pause", arabic ? note.ar : note.en)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func markedLetter(_ cluster: String) -> String {
+        "\u{2067}\(cluster)\u{2069} · " + ArabicMarks.describe(cluster, arabic: arabic)
     }
 
     @ViewBuilder private func fact(_ title: LocalizedStringKey, _ value: String?) -> some View {

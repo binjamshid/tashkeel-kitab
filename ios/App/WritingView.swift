@@ -382,7 +382,7 @@ private extension PassageSnapshot {
 
     var input: Input {
         if hasMarkedText { return .marked }
-        if text.utf16.prefix(262_145).count > 262_144 { return .tooLong }
+        if !ArabicAnalysis.acceptsLength(text) { return .tooLong }
         return text.allSatisfy(\.isWhitespace) ? .empty : .ready
     }
 }

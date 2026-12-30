@@ -16,7 +16,24 @@ TRAINER = (ROOT / "scripts/train_context.py").read_text(encoding="utf-8")
 WORDS = re.compile(r"[ء-غف-ي][ء-غف-يً-ْٰ]*")
 MARKS = re.compile(r"[ً-ْٰ]")
 # Separate from the resource so that shifting a valid range cannot change the test oracle.
+FORMULAS = {
+    "bukhari.1": "6ca0a24e03a75176e44158e18aad95eb3cbd5ac3ac1731b8f15866c44b2da6ec",
+    "bukhari.54": "50fbe9725391ae035adfcda6def1acbe15aeb8561e702e0bb60eb0b989e2d8c6",
+    "muslim.2256a": "7e6ca17f69e833d04c1fe85029dd961c176d5f6a85be8f5ee18d35bcbbc9251c",
+}
+
 LOCI = {
+    "12:91": "تالله لقد آثرك الله",
+    "1:1": "بسم الله الرحمن الرحيم",
+    "1:2": "الحمد لله رب العالمين",
+    "30:17": "فسبحان الله",
+    "2:177": "والصابرين في البأساء",
+    "4:70": "وكفى بالله عليما",
+    "4:162": "والمقيمين الصلاة",
+    "20:63": "إن هذان لساحران",
+    "hisham.proximity": "هذا جحر ضب خرب",
+    "jinni.name": "ومررت بحمزة وحمزة آخر",
+    "aqil.light": "إن زيد لقائم",
     "35:28": "يخشى الله من عباده العلماء",
     "21:3": "وأسروا النجوى الذين ظلموا",
     "1:4": "مالك يوم الدين",
@@ -75,6 +92,9 @@ LOCI = {
 }
 
 TRANSCRIPTS = {
+    "hisham.proximity": "https://shamela.ws/book/6969/402",
+    "jinni.name": "https://shamela.ws/book/6987/146",
+    "aqil.light": "https://shamela.ws/book/9904/377",
     "ibn.athir.ba": "https://shamela.ws/book/17905/730",
     "ibn.athir.resumption": "https://shamela.ws/book/17905/307",
     "jawjari.defective": "https://shamela.ws/book/9134/200",
@@ -83,6 +103,14 @@ TRANSCRIPTS = {
 }
 
 ANALYSIS_SOURCES = {
+    "12:91": "https://shamela.ws/book/2163/2226",
+    "1:1": "https://shamela.ws/book/22916/12",
+    "1:2": "https://shamela.ws/book/2163/11",
+    "30:17": "https://shamela.ws/book/86/1766",
+    "2:177": "https://shamela.ws/book/86/135",
+    "4:70": "https://shamela.ws/book/22916/1075",
+    "4:162": "https://shamela.ws/book/2163/942",
+    "20:63": "https://shamela.ws/book/2163/3020",
     "1:5": "https://shamela.ws/book/22916/17",
     "2:120": "https://shamela.ws/book/22916/240",
     "3:144": "https://shamela.ws/book/11825/269",
@@ -158,6 +186,11 @@ def validate(pack, quran):
     require(len(entries) == len(pack["entries"]) and entries.keys() == LOCI.keys(), "coverage or duplicate")
     for key, note in entries.items():
         require(note["reference"].startswith("https://"), f"{key} locator")
+        if key in FORMULAS:
+            lead = note.get("reportingFormula", "")
+            require(hashlib.sha256(lead.encode()).hexdigest() == FORMULAS[key], f"{key} reporting formula")
+        else:
+            require("reportingFormula" not in note, "unexpected reporting formula")
         if key in TRANSCRIPTS:
             require(note["reference"] == TRANSCRIPTS[key], f"{key} transcription locator")
         if key in ANALYSIS_SOURCES:
@@ -179,7 +212,7 @@ def validate(pack, quran):
         require(MARKS.sub("", " ".join(words[start:end])) == LOCI[key], f"{key} locus")
     require(entries["3:7"]["scope"] == "disputed" and entries["3:7"].get("alternative"),
             "3:7 competing analyses")
-    for key in ("1:5", "36:39", "ibn.athir.ba", "ibn.athir.resumption"):
+    for key in ("1:2", "1:5", "36:39", "ibn.athir.ba", "ibn.athir.resumption", "4:70", "4:162", "hisham.proximity"):
         require(entries[key]["scope"] == "disputed" and entries[key].get("alternative"),
                 f"{key} competing analyses")
     require(entries["sibawayh.poetry"]["scope"] == "poetic", "poetic licence")
@@ -210,7 +243,11 @@ def controls(pack_bytes, verse_bytes):
     next(n for n in reassigned["entries"] if n["id"] == "ibn.athir.ba")["reference"] = TRANSCRIPTS["hisham.warning"]
     one_reading = json.loads(pack_bytes)
     del next(n for n in one_reading["entries"] if n["id"] == "36:39")["alternative"]
+    swapped = json.loads(pack_bytes)
+    formulas = {n["id"]: n for n in swapped["entries"] if "reportingFormula" in n}
+    formulas["bukhari.1"]["reportingFormula"] = formulas["bukhari.54"]["reportingFormula"]
     for label, probe in [
+        ("bukhari.1 reporting formula", lambda: validate(swapped, quran)),
         ("ibn.athir.ba transcription locator", lambda: validate(reassigned, quran)),
         ("36:39 competing analyses", lambda: validate(one_reading, quran)),
         ("witness pack digest", lambda: check(pack_bytes + b" ", verse_bytes)),
@@ -236,4 +273,4 @@ if __name__ == "__main__":
     reference = args.verses.read_bytes()
     check(source, reference)
     controls(source, reference)
-    print(f"{len(LOCI)} loci, 6236 verses, 77800 words, 8 negative controls passed")
+    print(f"{len(LOCI)} loci, 6236 verses, 77800 words, 9 negative controls passed")

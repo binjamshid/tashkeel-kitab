@@ -178,9 +178,11 @@ enum ArabicSenses {
             return nil
         }
 
-        func render(_ sense: Sense, ending: Mark?) -> String? {
+        func render(_ sense: Sense, ending: Mark?, keepAffixes: Bool = false) -> String? {
             guard let stem = Word(sense.rawValue), stem.bare == key, !sense.verb || !nounOnly else { return nil }
-            var form = base
+            // Gloss the displayed stem even when another provider has
+            // supplied a vowel on alif al-waṣl or a different suffix vowel.
+            var form = keepAffixes ? source : base
             for j in stem.marks.indices { form.marks[start + j] = stem.marks[j] }
             if article, ["شعر", "دين"].contains(key) { form.marks[start].insert(doubled, at: 0) }
             if !sense.verb, let ending { form.marks[end].append(ending) }
@@ -194,7 +196,7 @@ enum ArabicSenses {
         guard let word = Word(reading), let host = Host(word, decision),
               let options = families[host.key] else { return nil }
         let matches = options.filter { sense in
-            guard let rendered = host.render(sense, ending: word.vowel(host.end)) else { return false }
+            guard let rendered = host.render(sense, ending: word.vowel(host.end), keepAffixes: true) else { return false }
             return rendered == reading
         }
         return matches.count == 1 ? matches[0].meaning : nil

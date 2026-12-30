@@ -149,7 +149,8 @@ struct WitnessExplorer: View {
                 .accessibilityIdentifier("witness.match.\(i)")
                 .accessibilityValue(open ? Text("analysis.expanded") : Text("analysis.collapsed"))
                 if open {
-                    if let updated = report.preview(i, for: text, preserving: choices) {
+                    let reading = report.preview(i, for: text, preserving: choices)
+                    if let updated = reading {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(l("ضبط الموضع المحدد في المصدر", "Reading for the matched words")).font(.headline)
                             excerpt(match.passage.text, range: match.sourceRange, locus: match.passage.locus)
@@ -170,7 +171,7 @@ struct WitnessExplorer: View {
                             }
                         }
                     }
-                    VStack(alignment: .leading, spacing: 10) { evidence(match) }
+                    VStack(alignment: .leading, spacing: 10) { evidence(match, showingReading: reading != nil) }
                 }
             }
         }
@@ -180,10 +181,12 @@ struct WitnessExplorer: View {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let filtered = report.rules.filter { passage in
             guard let note = passage.note else { return false }
-            return term.isEmpty || [note.rule.ar, note.rule.en, note.source.ar, note.source.en,
-                                    note.argument.ar, note.argument.en, passage.text].contains { item in
-                item.range(of: term, options: [.diacriticInsensitive, .caseInsensitive]) != nil
-            }
+            let fields = [note.rule, note.source, note.argument, note.alternative, note.analysisSource]
+            return term.isEmpty || ArabicWitness.matches(term, in: passage.id)
+                || ArabicWitness.matches(term, in: passage.text)
+                || fields.compactMap { $0 }.contains {
+                    ArabicWitness.matches(term, in: $0.ar) || ArabicWitness.matches(term, in: $0.en)
+                }
         }
         Section {
             TextField(l("قاعدة أو مصدر أو لفظ", "Rule, source or wording"), text: $query)
@@ -227,18 +230,22 @@ struct WitnessExplorer: View {
         return labels.joined(separator: " · ")
     }
 
-    @ViewBuilder private func evidence(_ match: ArabicWitness.Match) -> some View {
+    @ViewBuilder private func evidence(_ match: ArabicWitness.Match, showingReading: Bool) -> some View {
         let start = match.inputRange.location, end = NSMaxRange(match.inputRange)
-        Text(l("الموضع بوحدات ترميز يونيكود ذات ١٦ بت من الصفر، دون الحد الأخير", "UTF-16 range, zero-based, end excluded")
-             + " ⁦\(start)–\(end)⁩")
-            .font(.caption).foregroundStyle(.secondary)
+        if let range = match.reportingRange {
+            Text(l("صيغة الأداء قبل المتن", "Reporting formula before the quotation")).font(.headline)
+            excerpt(text, range: range, locus: nil)
+            Text(l("توافق هذه الألفاظ ما قبل المقتطف في المصدر. ليست جزءًا من المتن، ولا يثبت بذلك اتصال السند أو صحة النسبة.",
+                   "These words also precede the excerpt in the source. They are outside the quoted wording. This match cannot authenticate a chain or attribution."))
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
         ForEach(match.conflicts.indices, id: \.self) { i in
             let difference = match.conflicts[i]
             warning(l("في النص", "Typed") + " «" + difference.typed + "»  "
                     + l("وفي المرجع", "Reference") + " «" + difference.expected + "»"
                     + " ⁦(\(difference.range.location))⁩")
         }
-        if !match.complete {
+        if !match.complete && !showingReading {
             Text(l("الجزء المقابل في المصدر", "Corresponding source fragment")).font(.caption)
             excerpt(match.passage.text, range: match.sourceRange, locus: match.passage.locus)
         }
@@ -246,6 +253,12 @@ struct WitnessExplorer: View {
             Text(l("لا يشمل التطابق محلّ الشاهد كاملًا.", "The match does not cover the full grammatical locus."))
         }
         reference(match.passage, showNote: match.inputLocus != nil)
+        DisclosureGroup(l("تفاصيل الموضع", "Position details")) {
+            Text(l("الموضع بوحدات ترميز يونيكود ذات ١٦ بت من الصفر، دون الحد الأخير", "UTF-16 range, zero-based, end excluded")
+                 + " ⁦\(start)–\(end)⁩")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(minHeight: 44)
     }
 
     @ViewBuilder private func reference(_ passage: ArabicWitness.Passage, showNote: Bool) -> some View {

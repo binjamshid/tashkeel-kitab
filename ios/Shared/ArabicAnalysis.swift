@@ -3,6 +3,13 @@ import Foundation
 
 /// An offset only identifies an occurrence within the revision that produced it.
 struct ArabicAnalysis: Sendable {
+    // Match the editor and the source index before allocating token storage.
+    // A supplementary scalar consumes two of these units.
+    static func acceptsLength(_ text: String) -> Bool {
+        let limit = 262_144
+        return text.utf16.prefix(limit + 1).count <= limit
+    }
+
     struct Word: Identifiable, Sendable {
         let id: Int
         let source: String
@@ -15,12 +22,12 @@ struct ArabicAnalysis: Sendable {
         let limitedContext: Bool
         var range: NSRange { NSRange(location: id, length: source.utf16.count) }
         var carrierCluster: String? {
-            guard !conflict, let i = decision.carrier, let units = ArabicMarks.units(full),
+            guard !conflict, let i = decision.carrier, let units = ArabicMarks.units(full.filter { $0 != "ـ" }),
                   units.indices.contains(i) else { return nil }
             return String(String.UnicodeScalarView(units[i]))
         }
         var finalCluster: String? {
-            guard let last = ArabicMarks.units(full)?.last else { return nil }
+            guard let last = ArabicMarks.units(full.filter { $0 != "ـ" })?.last else { return nil }
             return String(String.UnicodeScalarView(last))
         }
         /// These IDs illustrate the construction. They carry no authority
@@ -28,7 +35,7 @@ struct ArabicAnalysis: Sendable {
         var illustrations: [ArabicWitness.Passage] {
             guard !protected && !conflict && decision.hasResolvedRole else { return [] }
             let d = decision
-            let bare = String(full.unicodeScalars.filter { !EngineGlyph.isMark($0) })
+            let bare = String(full.unicodeScalars.filter { !EngineGlyph.isMark($0) && $0 != "ـ" })
             let ids: [String]
             if !d.illustrationIDs.isEmpty {
                 ids = d.illustrationIDs
@@ -97,9 +104,19 @@ struct ArabicAnalysis: Sendable {
             return ids.compactMap { ArabicWitness.shared.illustration($0) }
         }
         var parts: [String] {
-            let units = Array(full)
-            let bounds = [0] + decision.cuts.filter { $0 < units.count } + [units.count]
-            return zip(bounds, bounds.dropFirst()).map { String(units[$0..<$1]) }
+            var chunks = [String](), chunk = "", offset = 0
+            for c in full {
+                if c != "ـ" {
+                    if !chunk.isEmpty, decision.cuts.contains(offset) {
+                        chunks.append(chunk)
+                        chunk = ""
+                    }
+                    offset += 1
+                }
+                chunk.append(c)
+            }
+            if !chunk.isEmpty { chunks.append(chunk) }
+            return chunks
         }
     }
 
@@ -109,6 +126,70 @@ struct ArabicAnalysis: Sendable {
     let modelAvailable: Bool
     let referenceAvailable: Bool
     let partial: Bool
+    var matchedLocus: ArabicWitness.Match? = nil
+
+    /// A complete protected quotation can carry a note for only some of
+    /// its words. A similar construction in ordinary prose has no such note.
+    func commentary(for word: Word) -> ArabicWitness.Passage? {
+        guard word.protected, let match = matchedLocus, let range = match.inputLocus,
+              range.location <= word.id, NSMaxRange(word.range) <= NSMaxRange(range) else { return nil }
+        return match.passage
+    }
+}
+
+extension ArabicAnalysis {
+    func reviewIndices(matching query: String, all: Bool) -> [Int] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let wanted: String?
+        if term.isEmpty {
+            wanted = nil
+        } else {
+            let tokens = ArabicWitness.Word.scan(term)
+            guard tokens.count == 1, tokens[0].raw == term else { return [] }
+            wanted = tokens[0].key
+        }
+        return words.indices.filter { i in
+            let w = words[i]
+            guard all || w.conflict || w.decision.uncertain || !w.alternatives.isEmpty || w.limitedContext
+            else { return false }
+            guard let wanted else { return true }
+            return ArabicWitness.Word.scan(w.source).first?.key == wanted
+        }
+    }
+
+    func context(at index: Int) -> String {
+        guard words.indices.contains(index) else { return "" }
+        let a = words[max(index-2, 0)].range
+        let b = words[min(index+1, words.count-1)].range
+        let range = NSUnionRange(a, b)
+        guard range.length <= 160, let slice = Range(range, in: forms.raw) else {
+            return String(words[index].source.prefix(80))
+        }
+        return String(forms.raw[slice])
+    }
+}
+
+extension ArabicMarks {
+    /// Describe the marks that were actually rendered, even when an
+    /// estimated or non-final sign has no corresponding printed vowel.
+    static func describe(_ cluster: String, arabic: Bool) -> String {
+        let names = cluster.unicodeScalars.compactMap { s -> String? in
+            switch s {
+            case "ّ": return arabic ? "شدّة" : "Shadda"
+            case "ْ": return arabic ? "سكون" : "Sukūn"
+            case "َ": return arabic ? "فتحة" : "Fatha"
+            case "ُ": return arabic ? "ضمّة" : "Damma"
+            case "ِ": return arabic ? "كسرة" : "Kasra"
+            case "ً": return arabic ? "فتحتان" : "Fathatan"
+            case "ٌ": return arabic ? "ضمّتان" : "Dammatan"
+            case "ٍ": return arabic ? "كسرتان" : "Kasratan"
+            case "ٰ": return arabic ? "ألف خنجرية" : "Dagger alif"
+            default: return nil
+            }
+        }
+        guard !names.isEmpty else { return arabic ? "بلا حركة مكتوبة" : "No written vowel" }
+        return names.joined(separator: arabic ? " و" : " and ")
+    }
 }
 
 /// Never rebuild the user's string from normalized tokens. Only append compatible
@@ -164,31 +245,82 @@ enum ArabicMarks {
     }
 }
 
+/// Strip only a bare kashida between letters while computing the reading.
+/// Its exact place belongs to the source, including across a clitic cut.
+private struct InterletterStretch {
+    let spelling: String
+    let runs: [Int: Int]
+
+    init?(raw: String) {
+        guard raw.unicodeScalars.contains("ـ") else { return nil }
+        var text = "", counts = [Int: Int](), offset = 0
+        for c in raw {
+            if c == "ـ" {
+                counts[offset, default: 0] += 1
+            } else {
+                text.append(c)
+                offset += 1
+            }
+        }
+        spelling = text
+        runs = counts
+    }
+
+    func restore(_ spelling: String) -> String {
+        var text = ""
+        for (index, c) in spelling.enumerated() {
+            if let n = runs[index] { text.append(String(repeating: "ـ", count: n)) }
+            text.append(c)
+        }
+        return text
+    }
+}
+
 private struct ArabicSpan {
     let id: Int
     let word: String
     let prefix: String
     let clause: Int
+    let stretch: InterletterStretch?
+    var spelling: String { stretch?.spelling ?? word }
+
+    func normalizeChoice(_ proposed: String) -> String {
+        guard let stretch else { return proposed }
+        let result = proposed.filter { $0 != "ـ" }
+        // An invalid override must take the existing conflict path.
+        return stretch.restore(result).utf8.elementsEqual(proposed.utf8) ? result : ""
+    }
 
     /// Only a complete recognized grapheme can join an Arabic run.
     static func tokenize(_ text: String) -> (spans: [Self], trailing: String)? {
         var spans: [Self] = []
-        var offset = 0, clause = 0, start = 0
-        var word = "", prefix = ""
+        var offset = 0, clause = 0, start = 0, cancellationCheck = 0
+        var word = "", prefix = "", stretch = ""
         func flush() {
             if !word.isEmpty {
-                spans.append(Self(id: start, word: word, prefix: prefix, clause: clause))
+                spans.append(Self(id: start, word: word, prefix: prefix, clause: clause,
+                                  stretch: InterletterStretch(raw: word)))
                 word = ""
-                prefix = ""
+                prefix = stretch
+                stretch = ""
             }
         }
         for character in text {
-            if offset % 1024 == 0 && Task.isCancelled { return nil }
+            if offset >= cancellationCheck {
+                if Task.isCancelled { return nil }
+                cancellationCheck = offset + 1024
+            }
             let scalars = character.unicodeScalars
             if let base = scalars.first, EngineGlyph.bases.contains(base),
                scalars.dropFirst().allSatisfy(EngineGlyph.isMark) {
                 if word.isEmpty { start = offset }
+                if !stretch.isEmpty {
+                    word.append(stretch)
+                    stretch = ""
+                }
                 word.append(character)
+            } else if scalars.first == "ـ", !word.isEmpty, scalars.dropFirst().allSatisfy(EngineGlyph.isMark) {
+                stretch.append(character)
             } else {
                 flush()
                 prefix.append(character)
@@ -211,7 +343,8 @@ extension TashkeelEngine {
                  scorer: ArabicScorer? = nil, sentence: ArabicSentence? = nil,
                  selection: ArabicSelection? = nil, syntax: ArabicSyntax? = nil,
                  observe: ((ArabicSelection.Evidence) -> Void)? = nil) -> ArabicAnalysis? {
-        guard let (spans, trailing) = ArabicSpan.tokenize(text), !Task.isCancelled else { return nil }
+        guard !Task.isCancelled, ArabicAnalysis.acceptsLength(text),
+              let (spans, trailing) = ArabicSpan.tokenize(text), !Task.isCancelled else { return nil }
         let evidence = keyboard ? nil : ArabicWitness.shared.lookup(text)
         let references = evidence?.protectedWords ?? [:]
         var words: [ArabicAnalysis.Word] = []
@@ -240,10 +373,15 @@ extension TashkeelEngine {
                 let clipped = range.lowerBound > start || range.upperBound < end
                 let input = context.map { span -> String in
                     let override = references[span.id] ?? choices[span.id]
-                    guard let override else { return span.word }
-                    return ArabicMarks.merge(span.word, override, carrier: nil)?.full ?? span.word
+                    guard let override else { return span.spelling }
+                    return ArabicMarks.merge(span.spelling, span.normalizeChoice(override), carrier: nil)?.full
+                        ?? span.spelling
                 }
-                let bounded = input.map { $0.utf16.count <= 128 ? $0 : "" }
+                let bounded = zip(context, input).map { span, raw in
+                    guard span.word.utf16.count <= 128, raw.utf16.count <= 128,
+                          span.stretch == nil || !raw.unicodeScalars.contains("ـ") else { return "" }
+                    return raw
+                }
                 let joined = bounded.joined(separator: " ")
                 let baseline: [String]
                 if joined.utf16.count <= Self.maximumUTF16Length,
@@ -297,10 +435,10 @@ extension TashkeelEngine {
                 for index in cursor..<stop {
                     let i = index - range.lowerBound
                     let span = context[i]
-                    let original = span.word
+                    let original = span.spelling
                     var decision = decisions[i]
-                    let locked = references[span.id]
-                    let override = choices[span.id]
+                    let locked = references[span.id].map(span.normalizeChoice)
+                    let override = choices[span.id].map(span.normalizeChoice)
                     let selected: String
                     let changedAnalysis = parsed[i].reading != decision.reading || parsed[i].role != decision.role
                         || parsed[i].carrier != decision.carrier || parsed[i].sign != decision.sign
@@ -341,6 +479,12 @@ extension TashkeelEngine {
                                 proposed = selection.useSentence(comparison.features) ? proposal.full : selected
                             }
                         }
+                        if keyboard, let alternative = ArabicGrammar.pendingGenitive(
+                            original, local: selected, decision: decision, proposal: proposal
+                        ) {
+                            decision = alternative
+                            proposed = alternative.reading
+                        }
                         if proposed == nil {
                             let constrainedByContext = decision.governor.map { j -> Bool in
                                 guard bounded.indices.contains(j) else { return true }
@@ -370,9 +514,14 @@ extension TashkeelEngine {
                     let tooLong = bounded[i].isEmpty
                     partial = partial || tooLong || clipped
                     let result = tooLong ? literal : candidate ?? literal
-                    append(span.prefix, result)
+                    let displayed: VocalizedForms
+                    if let stretch = span.stretch {
+                        displayed = VocalizedForms(raw: span.word, full: stretch.restore(result.full),
+                            internalOnly: stretch.restore(result.internalOnly), endings: stretch.restore(result.endings))
+                    } else { displayed = result }
+                    append(span.prefix, displayed)
                     // In correction-only mode, retain every already marked grapheme as a unit.
-                    let filled = zip(original, result.full).map { before, after in
+                    let filled = zip(span.word, displayed.full).map { before, after in
                         before.unicodeScalars.count > 1 ? before : after
                     }
                     completion += span.prefix + String(filled)
@@ -395,7 +544,12 @@ extension TashkeelEngine {
                     let governor = decision.governor.flatMap { context.indices.contains($0) ? context[$0].id : nil }
                     let incompatible = ArabicMarks.merge(result.full, decision.reading, carrier: nil) == nil
                         || (chosen != decision.reading && result.full != decision.reading && decision.carrier != nil)
-                    words.append(.init(id: span.id, source: original, full: result.full, decision: decision,
+                    if let stretch = span.stretch {
+                        alternatives = alternatives.map(stretch.restore)
+                        decision.reading = stretch.restore(decision.reading)
+                        decision.alternatives = decision.alternatives.map(stretch.restore)
+                    }
+                    words.append(.init(id: span.id, source: span.word, full: displayed.full, decision: decision,
                                        governor: governor, alternatives: alternatives, protected: locked != nil,
                                        conflict: candidate == nil || incompatible, limitedContext: clipped || tooLong))
                 }
@@ -403,14 +557,19 @@ extension TashkeelEngine {
             }
             start = end
         }
+        guard !Task.isCancelled else { return nil }
         full += trailing
         inner += trailing
         endings += trailing
         let output = VocalizedForms(raw: text, full: full, internalOnly: inner, endings: endings,
                                     alternatives: words.last?.alternatives ?? [])
+        let match = references.isEmpty ? nil : evidence?.matches.first {
+            $0.confirmed && !$0.embedded && $0.inputLocus != nil &&
+                ($0.passage.isVerse || $0.passage.note?.fullyMarked == true)
+        }
         return ArabicAnalysis(forms: output, words: words, completion: completion + trailing, modelAvailable: scorer != nil && (keyboard || ReadingPolicy.bundled != nil),
                               referenceAvailable: evidence?.hasQuran == true && evidence?.hasNotes == true,
-                              partial: partial)
+                              partial: partial, matchedLocus: match)
     }
 }
 

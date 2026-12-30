@@ -41,6 +41,10 @@ final class ProsodyTests: XCTestCase {
             let matched = ArabicProsody.matches(trace)
             XCTAssertTrue(matched.contains { $0.ar == name }, name)
             XCTAssertFalse(matched.contains { $0.en.isEmpty || $0.feet.isEmpty })
+            for match in matched {
+                XCTAssertEqual(match.feet.map(\.rhythm).joined(), trace)
+                XCTAssertTrue(match.feet.allSatisfy { !$0.name.isEmpty && !$0.rhythm.isEmpty })
+            }
             XCTAssertFalse(ArabicProsody.matches("0" + trace).contains { $0.ar == name }, name)
         }
         let overlap = ArabicProsody.matches(String(repeating: "1010110", count: 3)).map(\.ar)

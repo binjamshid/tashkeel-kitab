@@ -7,10 +7,10 @@ import XCTest
 struct CheckLanguage {
     static func main() {
         let suites: [(XCTestCase.Type, Int)] = [
-            (ArabicGrammarTests.self, 21), (InflectionTests.self, 8), (SenseTests.self, 6),
-            (NumberGrammarTests.self, 7), (ConstructionTests.self, 13), (ProsodyTests.self, 5), (JudgmentTests.self, 18),
-            (SentenceTests.self, 7), (SyntaxTests.self, 10), (AnalysisTests.self, 13), (WitnessTests.self, 13),
-            (FontWorkshopTests.self, 4)
+            (ArabicGrammarTests.self, 25), (InflectionTests.self, 8), (SenseTests.self, 7),
+            (NumberGrammarTests.self, 7), (ConstructionTests.self, 17), (ProsodyTests.self, 5), (JudgmentTests.self, 18),
+            (SentenceTests.self, 7), (SyntaxTests.self, 10), (AnalysisTests.self, 22), (WitnessTests.self, 15),
+            (FontWorkshopTests.self, 4), (InputSessionTests.self, 66)
         ]
         let tests = XCTestSuite(name: "Arabic language checks")
         var expected = 0

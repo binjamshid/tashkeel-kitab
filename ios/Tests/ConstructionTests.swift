@@ -364,4 +364,124 @@ final class ConstructionTests: XCTestCase {
             XCTAssertNotEqual(a.words[1].decision.role, "فاعل لفعل محذوف", text)
         }
     }
+
+
+    func testLamCanSignalAffirmationWithoutAssigningGenitive() throws {
+        let stressed = try analysis("إن زيدا لقائم")
+        XCTAssertEqual(stressed.forms.full, "إِنَّ زَيْدًا لَقَائِمٌ")
+        XCTAssertEqual(stressed.words[1].decision.state,"منصوب")
+        XCTAssertEqual(stressed.words[2].decision.role,"خبر إن")
+        XCTAssertEqual(stressed.words[2].decision.state,"مرفوع")
+        XCTAssertEqual(stressed.words[2].parts,["لَ","قَائِمٌ"])
+        XCTAssertTrue(stressed.words[2].decision.reason.contains("المزحلقة"))
+        let light = try analysis("إن زيدٌ لقائم")
+        XCTAssertEqual(light.forms.full, "إِنْ زَيْدٌ لَقَائِمٌ")
+        XCTAssertEqual(light.words[0].decision.role, "إن المخففة")
+        XCTAssertEqual(light.words[1].decision.role,"مبتدأ")
+        XCTAssertEqual(light.words[2].governor, light.words[1].id)
+        XCTAssertTrue(light.words[2].decision.reason.contains("الفارقة"))
+        XCTAssertTrue(light.words[2].illustrations.map(\.id).contains("20:63"))
+        let ambiguous = try analysis("إن الطالب لمجتهد")
+        XCTAssertTrue(ambiguous.words[1].decision.uncertain)
+        XCTAssertTrue(ambiguous.words[1].alternatives.contains("الطَّالِبُ"))
+        let other = try analysis(ambiguous.forms.raw,choices:[ambiguous.words[1].id:"الطَّالِبُ"])
+        XCTAssertEqual(other.forms.full, "إِنِ الطَّالِبُ لَمُجْتَهِدٌ")
+        XCTAssertEqual(other.words[1].decision.role,"مبتدأ")
+        XCTAssertEqual(try analysis("إن الطالبان لمجتهدان").forms.full, "إِنِ الطَّالِبَانِ لَمُجْتَهِدَانِ")
+        XCTAssertEqual(try analysis("إن الطالبين لمجتهدان").forms.full, "إِنَّ الطَّالِبَيْنِ لَمُجْتَهِدَانِ")
+        for input in ["إن الكتاب للطالب","إن العامل لِصادقٍ","إن تكتب تنجح","إن الطالب، لمجتهد"] {
+            let d = try analysis(input)
+            XCTAssertFalse(d.words.last?.decision.reason.contains("الفارقة") == true)
+            XCTAssertFalse(d.words.last?.decision.reason.contains("المزحلقة") == true)
+        }
+    }
+
+    func testKafaDoesNotTurnItsSubjectIntoAnOrdinaryPrepositionalObject() throws {
+        for (text, full) in [("كفى بالعلم شرفا","كَفَى بِالْعِلْمِ شَرَفًا"),
+                             ("وكفى بالموت واعظا","وَكَفَى بِالْمَوْتِ وَاعِظًا"),
+                             ("كفى بزيد شاهدا","كَفَى بِزَيْدٍ شَاهِدًا")] {
+            let a = try analysis(text)
+            XCTAssertEqual(a.forms.full, full)
+            XCTAssertEqual(a.words[0].decision.pos,"فعل ماض")
+            XCTAssertEqual(a.words[1].decision.role,"فاعل")
+            XCTAssertEqual(a.words[1].decision.state,"مجرور لفظًا مرفوع محلًّا")
+            XCTAssertEqual(a.words[1].governor,0)
+            XCTAssertEqual(a.words[2].decision.state,"منصوب")
+            XCTAssertEqual(a.words[1].illustrations.map(\.id),["4:70"])
+            XCTAssertFalse(a.words.contains(where: \.conflict))
+        }
+        for input in ["مررت بزيد صباحا","كفى بالعلمُ شرفا","كفى زيد صاحبه","كفى بزيد شاهدٌ"] {
+            XCTAssertNotEqual(try analysis(input).words[1].decision.state,"مجرور لفظًا مرفوع محلًّا")
+        }
+    }
+
+
+    func testOathIsDistinctFromResumptionAndFromBoundPrepositions() throws {
+        for (source, initial, parts) in [
+            ("والله لقد نجح الطالب", "وَاللَّهِ", ["وَ", "اللَّهِ"]),
+            ("تالله لقد نجح الطالب", "تَاللَّهِ", ["تَ", "اللَّهِ"]),
+            ("وتالله لقد نجح الطالب", "وَتَاللَّهِ", ["وَ", "تَ", "اللَّهِ"]),
+            ("بالله لقد نجح الطالب", "بِاللَّهِ", ["بِ", "اللَّهِ"])
+        ] {
+            let reading = try analysis(source)
+            XCTAssertEqual(reading.words[0].full, initial, source)
+            XCTAssertEqual(reading.words[0].parts, parts, source)
+            XCTAssertEqual(reading.words[0].decision.state, "مجرور", source)
+            XCTAssertTrue(reading.words[0].decision.reason.contains("القسم"), source)
+            XCTAssertNil(reading.words[0].governor)
+            XCTAssertEqual(reading.words[1].parts, ["لَ", "قَدْ"], source)
+            XCTAssertTrue(reading.words[1].decision.role.contains("جواب القسم"), source)
+            XCTAssertEqual(reading.words[3].decision.role, "فاعل", source)
+            XCTAssertTrue(reading.words[3].full.hasSuffix("بُ"), source)
+        }
+        let resumed = try analysis("والله غفور")
+        XCTAssertEqual(resumed.words[0].decision.role, "مبتدأ")
+        XCTAssertEqual(resumed.words[0].full, "وَاللَّهُ")
+        XCTAssertFalse(resumed.words[0].decision.reason.contains("القسم"))
+        XCTAssertTrue(try analysis("واللهُ لقد نجح الطالب").words[0].full.hasSuffix("هُ"))
+        XCTAssertFalse(try analysis("أعوذ بالله").words[1].decision.reason.contains("القسم"))
+        XCTAssertFalse(try analysis("لقد نجح الطالب").words[0].decision.role.contains("جواب القسم"))
+        let suspended = try analysis("والله")
+        XCTAssertTrue(suspended.words[0].decision.uncertain)
+        XCTAssertTrue(suspended.words[0].alternatives.contains("وَاللَّهِ"))
+        let fronted = try analysis("لله الأمر")
+        XCTAssertEqual(fronted.words[1].decision.role, "مبتدأ مؤخر")
+        XCTAssertTrue(fronted.words[1].full.hasSuffix("رُ"))
+        XCTAssertEqual(try analysis("من الله").forms.full, "مِنَ اللَّهِ")
+    }
+
+    func testDefiniteDivineNameKeepsCaseWithoutInventedNunationOrMissingLetters() throws {
+        for (phrase, full, i, state) in [
+            ("قال الله","قَالَ اللَّهُ",1,"مرفوع"),
+            ("إن الله غفور","إِنَّ اللَّهَ غَفُورٌ",1,"منصوب"),
+            ("رسول الله","رَسُولُ اللَّهِ",1,"مجرور"),
+            ("رحمة الله","رَحْمَةُ اللَّهِ",1,"مجرور"),
+            ("بسم الله","بِسْمِ اللَّهِ",1,"مجرور"),
+            ("الحمد لله","الْحَمْدُ لِلَّهِ",1,"مجرور"),
+            ("سبحان الله","سُبْحَانَ اللَّهِ",1,"مجرور"),
+            ("أعوذ بالله","أَعُوذُ بِاللَّهِ",1,"مجرور"),
+            ("كفى بالله شهيدا","كَفَى بِاللَّهِ شَهِيدًا",1,"مجرور لفظًا مرفوع محلًّا")
+        ] {
+            let result = try analysis(phrase)
+            XCTAssertEqual(result.forms.full.replacingOccurrences(of:"ٰ",with:""), full, phrase)
+            XCTAssertEqual(result.words[i].decision.state, state, phrase)
+            XCTAssertFalse(result.words[i].conflict, phrase)
+            XCTAssertEqual(result.words[i].decision.carrier, result.words[i].source.count-1, phrase)
+            XCTAssertFalse(result.words[i].full.unicodeScalars.contains { "ًٌٍ".unicodeScalars.contains($0) })
+        }
+        let construct = try analysis("بسم الله")
+        XCTAssertEqual(construct.words[0].parts, ["بِ", "سْمِ"])
+        XCTAssertEqual(construct.words[1].decision.role,"مضاف إليه")
+        let praise = try analysis("الحمد لله")
+        XCTAssertTrue(praise.words[1].decision.reason.contains("خبر"))
+        XCTAssertEqual(praise.words[1].parts.first,"لِ")
+        let absolute = try analysis("سبحان الله")
+        XCTAssertEqual(absolute.words[0].decision.role,"مفعول مطلق")
+        XCTAssertNil(absolute.words[0].governor)
+        let marked = try analysis("قال اللَّهَ")
+        XCTAssertTrue(marked.words[1].full.hasSuffix("هَ"))
+        let ordinary = try analysis("قال الرسول")
+        XCTAssertEqual(ordinary.words[1].decision.role,"فاعل")
+        XCTAssertTrue(ordinary.words[1].full.hasSuffix("لُ"))
+    }
 }

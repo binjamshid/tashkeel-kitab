@@ -56,8 +56,15 @@
 "analysis.undo" = "التراجع عن آخر اختيار";
 "analysis.expanded" = "موسّع";
 "analysis.collapsed" = "مطويّ";
+"analysis.find" = "ابحث عن كلمة في النص";
+"analysis.clear" = "مسح البحث";
+"analysis.noWord" = "لا تطابق في الكلمات المعروضة. جرّب كلمة كاملة أو أظهر كل الكلمات.";
 "analysis.showAll" = "إظهار كل الكلمات";
 "analysis.emptyReview" = "لا توجد مواضع محددة للمراجعة. راجع النص كاملًا.";
+"analysis.alternateView" = "وجه آخر";
+"analysis.sourceCommentary" = "مصدر التوجيه";
+"analysis.noteLimit" = "شرح لغوي قيد المراجعة. تجد المرجع وموضعه في الشواهد.";
+"analysis.automatic" = "تحليل الكلمة آليًّا";
 "analysis.reference" = "مطابق لنص مرجعي";
 "analysis.review" = "مراجعة";
 "analysis.uncertain" = "وجه محتمل، راجع السياق.";

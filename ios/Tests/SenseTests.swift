@@ -43,6 +43,21 @@ final class SenseTests: XCTestCase {
             "\(sentence) → \(d.reading)", file: file, line: line)
     }
 
+    func testGlossReadsTheDisplayedStemIndependentlyOfPrefixAndEnding() throws {
+        let parsed = try XCTUnwrap(parse("نشر المعلم العلم").last)
+        XCTAssertEqual(parsed.cuts, [2])
+        for spelling in ["الْعِلْمَ", "اَلْعِلْمَ", "العِلْمُ", "الْعِلْمِ"] {
+            XCTAssertEqual(ArabicSenses.gloss(spelling, decision: parsed)?.ar, "المعرفة أو التخصص", spelling)
+        }
+        XCTAssertEqual(ArabicSenses.gloss("اَلْعَلَمَ", decision: parsed)?.ar, "الراية")
+        for incomplete in ["اَلْعلمَ", "العِلم", "اَلْعِلَمَ", "العِلْمَُ", "العِلماء"] {
+            XCTAssertNil(ArabicSenses.gloss(incomplete, decision: parsed), incomplete)
+        }
+        let bound = try XCTUnwrap(parse("في علمه").last)
+        XCTAssertEqual(ArabicSenses.gloss("عِلْمُهُ", decision: bound)?.en, "knowledge or a discipline")
+        XCTAssertEqual(ArabicSenses.gloss("عَلَمِهِ", decision: bound)?.en, "a flag")
+    }
+
     func testKnowledgeAndBannerWithDifferentArgumentsAndWordOrder() {
         check("رفع الطالب العلم", 2, "عَلَم")
         check("طلب الطالب العلم", 2, "عِلْم")

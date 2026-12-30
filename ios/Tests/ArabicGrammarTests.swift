@@ -2,6 +2,88 @@ import Foundation
 import XCTest
 
 final class ArabicGrammarTests: XCTestCase {
+    func testSolarAssimilationNeverCombinesSukunAndShaddaFromDifferentCandidates() throws {
+        for (raw, fallback, position) in [("الشفق", "الْشْفَقُ", 2),
+                                           ("بالشفق", "بِالْشْفَقِ", 3),
+                                           ("الضجيج", "الْضْجِيجُ", 2)] {
+            let d = try XCTUnwrap(parse(raw, baseline: [fallback]).first)
+            let units = try XCTUnwrap(ArabicMarks.units(d.reading))
+            XCTAssertTrue(units[position].contains("ّ"), raw)
+            XCTAssertFalse(units[position].contains("ْ"), raw)
+            XCTAssertNotNil(ArabicMarks.merge(raw, d.reading, carrier: d.carrier))
+            XCTAssertTrue(ArabicSelection.labels(d.reading).allSatisfy { (0..<15).contains($0) })
+        }
+        let locked = try XCTUnwrap(parse("الشْفق", baseline: ["الشَّفَقُ"]).first)
+        let units = try XCTUnwrap(ArabicMarks.units(locked.reading))
+        XCTAssertTrue(units[2].contains("ْ"))
+        XCTAssertFalse(units[2].contains("ّ"))
+        XCTAssertTrue(locked.uncertain)
+        let doubled = try XCTUnwrap(parse("الشّفق", baseline: ["الشْفَقُ"]).first)
+        let doubledUnits = try XCTUnwrap(ArabicMarks.units(doubled.reading))
+        XCTAssertTrue(doubledUnits[2].contains("ّ"))
+        XCTAssertFalse(doubledUnits[2].contains("ْ"))
+        XCTAssertEqual(doubledUnits[2].filter { $0 == "ّ" }.count, 1)
+    }
+
+    func testAttachedPrepositionDoesNotGiveDemonstrativesNunation() throws {
+        for (raw, expected, cuts) in [
+            ("بذلك", "بِذَلِكَ", [1]), ("لهذه", "لِهَذِهِ", [1]),
+            ("كذلك", "كَذَلِكَ", [1]), ("لهؤلاء", "لِهَؤُلَاءِ", [1]),
+            ("وبهذا", "وَبِهَذَا", [1, 2]), ("فبتلك", "فَبِتِلْكَ", [1, 2]),
+            ("بأولئك", "بِأُولَئِكَ", [1])
+        ] {
+            let d = try XCTUnwrap(parse(raw).first)
+            XCTAssertEqual(d.reading, expected, raw)
+            XCTAssertEqual(d.pos, "اسم إشارة")
+            XCTAssertEqual(d.state, "مبني في محل جر")
+            XCTAssertNil(d.carrier)
+            XCTAssertEqual(d.cuts, cuts)
+            XCTAssertTrue(d.linkedReading)
+        }
+        let phrase = parse("لهذا الطالب")
+        XCTAssertEqual(phrase[1].reading, "الطَّالِبِ")
+        XCTAssertEqual(phrase[1].governor, 0)
+        XCTAssertTrue(parse("بذلكِ")[0].reading.hasSuffix("كِ"))
+        XCTAssertNotEqual(parse("الكتاب")[0].pos,"اسم إشارة")
+    }
+
+    func testMasculineNamesWithFeminineFormAreDiptotes() {
+        for (raw, expected) in [("حمزة","حَمْزَةَ"),("طلحة","طَلْحَةَ"),("أسامة","أُسَامَةَ"),
+                                ("حذيفة","حُذَيْفَةَ"),("معاوية","مُعَاوِيَةَ"),("قتادة","قَتَادَةَ")] {
+            let d = parse("عن " + raw)[1]
+            XCTAssertEqual(d.state, "مجرور", raw)
+            XCTAssertEqual(d.reading, expected, raw)
+            XCTAssertTrue(d.sign.contains("الفتحة"), raw)
+            XCTAssertEqual(parse("ب" + raw)[0].reading, "بِ" + expected)
+        }
+        XCTAssertTrue(parse("في مدينة")[1].reading.hasSuffix("ةٍ"))
+        XCTAssertTrue(parse("عن حمزةٍ")[1].reading.hasSuffix("ةٍ"))
+    }
+
+    func testPendingGenitiveNeedsMorphologicalSupportForAnAlternateSign() throws {
+        func propose(_ raw: String, local: String, full: String, score: Float = 0.98) throws -> ArabicGrammar.Decision? {
+            let d = try XCTUnwrap(parse("في " + raw).last)
+            let reading = ArabicSentence.Reading(full: full, probabilities: Array(repeating:score, count:raw.count), next:nil)
+            return ArabicGrammar.pendingGenitive(raw, local:local, decision:d, proposal:reading)
+        }
+        let year = try XCTUnwrap(propose("عام", local:"عَامٍ", full:"عَامِ"))
+        XCTAssertEqual(year.state,"مجرور")
+        XCTAssertTrue(year.uncertain)
+        XCTAssertTrue(year.alternatives.contains("عَامٍ"))
+        XCTAssertNil(try propose("عام", local:"عَامٍ", full:"عَامِ", score:0.42))
+        XCTAssertNil(try propose("عامٍ", local:"عَامٍ", full:"عَامِ"))
+        XCTAssertNil(try propose("عام", local:"عَامٍ", full:"عَامُ"))
+        let active = try XCTUnwrap(propose("المشاركين", local:"الْمُشَارِكِينِ", full:"الْمُشَارِكِينَ"))
+        XCTAssertEqual(active.carrier, "المشاركين".count-2)
+        XCTAssertEqual(active.sign,"الياء")
+        let long = try XCTUnwrap(propose("الماضي", local:"الْمَاضِيِ", full:"الْمَاضِي"))
+        XCTAssertNil(long.carrier)
+        XCTAssertEqual(long.sign,"الكسرة المقدرة")
+        XCTAssertNil(try propose("العين", local:"الْعَيْنِ", full:"الْعَيْنَ"))
+        XCTAssertNil(try propose("اليقين", local:"الْيَقِينِ", full:"الْيَقِينَ"))
+        XCTAssertNil(try propose("كتابه", local:"كِتَابِهِ", full:"كِتَابُهُ"))
+    }
+
     private func parse(_ text: String, baseline: [String] = []) -> [ArabicGrammar.Decision] {
         let words = text.split(separator: " ").map(String.init)
         let result = ArabicGrammar.analyze(words, baseline: baseline)

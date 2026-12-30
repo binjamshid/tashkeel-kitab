@@ -974,6 +974,60 @@ final class InputSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testExplicitSelectionWithAnInternalStretchKeepsItsPosition() async throws {
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let host = InputFakeDocument(before: "«", after: "»", selectedText: "في كتـابه")
+        let session = makeSession(host) { engine.keyboardForms(for: $0) }
+        let proposal = session.activate()
+        let candidate = try XCTUnwrap(proposal.candidates.first { $0.mode == .full })
+        assertBytes(candidate.text, "فِي كِتَـابِهِ")
+        XCTAssertTrue(host.writes.isEmpty)
+        session.perform(.chooseCandidate(mode: .full, revision: proposal.revision))
+        assertBytes(host.before, "«فِي كِتَـابِهِ")
+        assertBytes(host.after, "»")
+        XCTAssertEqual(host.writes.count, 1)
+        for incomplete in ["ـكتاب", "كتابـ", "في ـكتاب", "كتـُابه", "كتـ،ابه", "ك\u{200d}تاب"] {
+            let partial = InputFakeDocument(before: "«", after: "»", selectedText: incomplete)
+            let limited = makeSession(partial) { _ in XCTFail("Requested a partial form"); return nil }
+            XCTAssertTrue(limited.activate().candidates.isEmpty, incomplete)
+            XCTAssertTrue(partial.writes.isEmpty)
+        }
+    }
+
+    @MainActor
+    func testBoundedVerseSelectionsDoNotSilentlyReplaceAnyText() async throws {
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let table = try XCTUnwrap(ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin")))
+        let prefix = ArabicProviders.keyboard()
+        XCTAssertEqual(prefix != nil, ArabicProviders.keyboardPin != nil)
+        var requests = 0
+        for id in ["1:5","35:28","36:39","84:1","112:3"] {
+            let selected = try XCTUnwrap(ArabicWitness.shared.illustration(id)).text
+            XCTAssertLessThanOrEqual(selected.utf16.count, KeyboardDocumentSnapshot.selectionLimit)
+            let host = InputFakeDocument(before: "«", after: "»", selectedText: selected)
+            let session = makeSession(host) { input in
+                requests += 1
+                self.assertBytes(input, selected)
+                return engine.keyboardForms(for: input, scorer: table, predictor: prefix)
+            }
+            let proposal = session.activate()
+            XCTAssertTrue(host.writes.isEmpty)
+            for suggestion in proposal.candidates {
+                XCTAssertTrue(KeyboardArabicEditing.validSelectionForm(suggestion.text, source: selected), id)
+            }
+            if !proposal.candidates.isEmpty {
+                XCTAssertTrue(proposal.candidates.contains { $0.mode == .literal && $0.text.utf8.elementsEqual(selected.utf8) })
+                session.perform(.chooseCandidate(mode: .literal, revision: proposal.revision))
+            }
+            XCTAssertTrue(host.writes.isEmpty, id)
+            assertBytes(host.selectedText, selected)
+            assertBytes(host.before, "«")
+            assertBytes(host.after, "»")
+        }
+        XCTAssertEqual(requests, 5)
+    }
+
+    @MainActor
     func testRealEnginePreviewOfSelectionLeavesItsDelimitersAlone() async throws {
         let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
         let host = InputFakeDocument()

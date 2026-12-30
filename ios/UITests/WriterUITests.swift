@@ -231,6 +231,9 @@ extension WriterUITests {
         let matches = app.staticTexts["prosody.matches"]
         XCTAssertTrue(matches.waitForExistence(timeout: 15))
         XCTAssertTrue(matches.label.contains(language == "ar" ? "المتقارب" : "Mutaqārib"), matches.label)
+        let foot = app.descendants(matching: .any).matching(identifier:"prosody.foot.Mutaqārib.0").firstMatch
+        XCTAssertTrue(foot.waitForExistence(timeout: 10))
+        XCTAssertTrue(foot.label.contains("11010"), foot.label)
         capture("Meter and scansion " + language)
         app.buttons[language == "ar" ? "تم" : "Done"].tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
@@ -240,4 +243,76 @@ extension WriterUITests {
 
     func testArabicMeter() { checkMeter("ar") }
     func testEnglishMeter() { checkMeter("en") }
+}
+
+extension WriterUITests {
+    private func checkRepeatedWord(_ language: String) {
+        let app = launch(language)
+        let editor = app.textViews["tashkeel.editor"]
+        let phrase = "جاء الطالب ثم رأيت الطالب"
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText(phrase)
+        app.buttons["tashkeel.dismiss"].tap()
+        func reach(_ element: XCUIElement) {
+            XCTAssertTrue(element.waitForExistence(timeout: 30))
+            for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+            XCTAssertTrue(element.isHittable)
+        }
+        let section = app.buttons["analysis.words"]
+        reach(section)
+        section.tap()
+        let find = app.textFields["analysis.find"]
+        reach(find)
+        find.tap()
+        find.typeText("الطالب\n")
+        let offsets = [NSString.CompareOptions(), .backwards].map {
+            (phrase as NSString).range(of:"الطالب", options:$0).location
+        }
+        let first = app.buttons["analysis.word.\(offsets[0])"]
+        let second = app.buttons["analysis.word.\(offsets[1])"]
+        reach(first)
+        XCTAssertTrue(first.label.contains("جاء الطالب"), first.label)
+        reach(second)
+        XCTAssertTrue(second.label.contains("رأيت الطالب"), second.label)
+        XCTAssertFalse(app.buttons["analysis.word.0"].exists)
+        capture("Repeated word " + language)
+        second.tap()
+        let clear = app.buttons["analysis.clear"]
+        XCTAssertEqual(clear.label, language == "ar" ? "مسح البحث" : "Clear search")
+        clear.tap()
+        XCTAssertTrue(app.buttons["analysis.word.0"].waitForExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, phrase)
+    }
+
+    func testArabicRepeatedWord() { checkRepeatedWord("ar") }
+    func testEnglishRepeatedWord() { checkRepeatedWord("en") }
+
+    private func checkSourceRule(_ language: String) {
+        let app = launch(language)
+        let editor = app.textViews["tashkeel.editor"]
+        let text = "إياك نعبد وإياك نستعين"
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText(text)
+        app.buttons["tashkeel.dismiss"].tap()
+        for id in ["analysis.words", "analysis.word.0"] {
+            let control = app.buttons[id]
+            XCTAssertTrue(control.waitForExistence(timeout: 35))
+            for _ in 0..<6 where !control.isHittable { app.swipeUp() }
+            XCTAssertTrue(control.isHittable, id)
+            control.tap()
+        }
+        let note = app.staticTexts["analysis.sourceRule.0"]
+        XCTAssertTrue(note.waitForExistence(timeout: 15))
+        XCTAssertEqual(note.label, language == "ar" ? "تقديم ضمير المفعول به" : "A fronted object pronoun")
+        for _ in 0..<3 where !note.isHittable { app.swipeUp() }
+        XCTAssertTrue(note.isHittable)
+        XCTAssertFalse(app.buttons["analysis.choice.0.0"].exists)
+        capture("Attributed word locus " + language)
+        XCTAssertEqual(editor.value as? String, text)
+    }
+
+    func testArabicSourceRule() { checkSourceRule("ar") }
+    func testEnglishSourceRule() { checkSourceRule("en") }
 }

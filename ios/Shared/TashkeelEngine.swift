@@ -71,10 +71,13 @@ struct TashkeelEngine: @unchecked Sendable {
     }
 
     private init?(fontURL: URL?, contextual: Bool) {
-        guard let fontURL, fontURL.isFileURL,
+        guard let fontURL, fontURL.isFileURL, (fontURL.host ?? "").isEmpty,
+              let info = try? fontURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey]),
+              info.isRegularFile == true, info.isSymbolicLink != true, let size = info.fileSize,
+              let digest = contextual ? Self.contextualPins[size]?.digest
+                                      : (size == 10_651_032 ? Self.fontSHA256 : nil),
               let data = try? Data(contentsOf: fontURL, options: .mappedIfSafe),
-              let digest = contextual ? Self.contextualPins[data.count]?.digest
-                                      : (data.count == 10_651_032 ? Self.fontSHA256 : nil),
+              data.count == size,
               SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest,
               let provider = CGDataProvider(data: data as CFData),
               let graphicsFont = CGFont(provider) else { return nil }

@@ -7,6 +7,248 @@ final class AnalysisTests: XCTestCase {
         try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
     }
 
+    func testTatweelPreservesOneWordAndItsGrammaticalCarrier() throws {
+        let engine = try engine()
+        let text = "ABC 👁️ جاء الطـالــب، رأيت الطـالــب. في كِتـابـه!"
+        let a = try XCTUnwrap(engine.analyze(text))
+        XCTAssertEqual(a.forms.raw, text)
+        XCTAssertEqual(a.words.map(\.source), ["جاء", "الطـالــب", "رأيت", "الطـالــب", "في", "كِتـابـه"])
+        XCTAssertEqual(a.forms.endings, "ABC 👁️ جاءَ الطـالــبُ، رأيتُ الطـالــبَ. في كِتـابِـه!")
+        let object = try XCTUnwrap(a.words.last)
+        XCTAssertEqual(object.carrierCluster, "بِ")
+        XCTAssertEqual(object.finalCluster, "هِ")
+        XCTAssertEqual(object.parts.joined(), object.full)
+        XCTAssertEqual(object.parts.last, "هِ")
+        let occurrences = a.words.filter { $0.source == "الطـالــب" }
+        XCTAssertEqual(occurrences.map(\.decision.role), ["فاعل","مفعول به"])
+        for word in a.words {
+            XCTAssertEqual((text as NSString).substring(with: word.range), word.source)
+        }
+        for mode in VowelMode.allCases {
+            XCTAssertTrue(a.forms.text(for: mode).unicodeScalars.filter { !EngineGlyph.isMark($0) }
+                .elementsEqual(text.unicodeScalars.filter { !EngineGlyph.isMark($0) }))
+        }
+        let keyboard = try XCTUnwrap(engine.keyboardForms(for: "في كتـابه"))
+        XCTAssertEqual(keyboard.full, "فِي كِتَـابِهِ")
+        XCTAssertEqual(keyboard.endings, "في كتـابِه")
+    }
+
+    func testTatweelCannotMigrateDuringReviewOrConfirmAQuote() throws {
+        let engine = try engine()
+        let text = "العـلم، العـلم"
+        let a = try XCTUnwrap(engine.analyze(text))
+        let w = try XCTUnwrap(a.words.last)
+        XCTAssertEqual(w.source, "العـلم")
+        let alternate = try XCTUnwrap(w.alternatives.first(where: { $0 != w.full }))
+        XCTAssertTrue(alternate.contains("ـ"))
+        let b = try XCTUnwrap(engine.analyze(text, choices: [w.id:alternate]))
+        XCTAssertEqual(b.words.first?.full, a.words.first?.full)
+        XCTAssertEqual(b.words.last?.full, alternate)
+        XCTAssertEqual(b.forms.raw, text)
+        let bad = try XCTUnwrap(engine.analyze(text, choices: [w.id:"الـعَلَمُ"]))
+        XCTAssertEqual(bad.words.last?.full, w.source)
+        XCTAssertTrue(bad.words.last?.conflict == true)
+        let damaged = try XCTUnwrap(engine.analyze("كتـُابه، طالب"))
+        XCTAssertEqual(damaged.words.first?.full, "كتـُابه")
+        XCTAssertTrue(damaged.partial)
+        let quote = "قل هــو الله أحد"
+        XCTAssertTrue(ArabicWitness.shared.lookup(quote).protectedWords.isEmpty)
+        XCTAssertFalse(try XCTUnwrap(engine.analyze(quote)).words.contains(where: \.protected))
+    }
+
+    func testReviewFindsEveryOccurrenceAndKeepsTheTwoSensesSeparate() throws {
+        let text = "رفع الحارس العلم، ثم طلب الطالب العلم، المعلم قال المدرسة."
+        let a = try XCTUnwrap(try engine().analyze(text))
+        for term in ["العِلْم", "  العـلم  ", "العَلَم"] {
+            let hits = a.reviewIndices(matching: term, all: true)
+            XCTAssertEqual(hits.count, 2)
+            XCTAssertTrue(a.context(at: try XCTUnwrap(hits.first)).contains("رفع الحارس العلم"))
+            XCTAssertTrue(a.context(at: try XCTUnwrap(hits.last)).contains("طلب الطالب العلم"))
+            XCTAssertNotEqual(hits.first, hits.last)
+        }
+        XCTAssertTrue(a.reviewIndices(matching:"علم", all:true).isEmpty)
+        XCTAssertTrue(a.reviewIndices(matching:"العلم xyz", all:true).isEmpty)
+        XCTAssertEqual(a.reviewIndices(matching:"المدرسه", all:true).count, 1)
+        XCTAssertEqual(a.reviewIndices(matching:"", all:true).count, a.words.count)
+        XCTAssertTrue(a.reviewIndices(matching:"", all:false).allSatisfy { i in
+            let w = a.words[i]
+            return w.conflict || w.limitedContext || w.decision.uncertain || !w.alternatives.isEmpty
+        })
+        XCTAssertEqual(ArabicMarks.describe("بِ", arabic:true), "كسرة")
+        XCTAssertEqual(ArabicMarks.describe("هُ", arabic:false), "Damma")
+        XCTAssertEqual(ArabicMarks.describe("تٍّ", arabic:true), "شدّة وكسرتان")
+        XCTAssertEqual(ArabicMarks.describe("ا", arabic:true), "بلا حركة مكتوبة")
+    }
+
+    func testSearchForWitnessTextUsesWordBoundariesAndKeepsAllMatches() {
+        let phrase = "وذكر إعراب الفتى في المدرسة"
+        XCTAssertTrue(ArabicWitness.matches("اعراب الفتي", in: phrase))
+        XCTAssertTrue(ArabicWitness.matches("الـمَدْرَسه", in: phrase))
+        XCTAssertFalse(ArabicWitness.matches("عرب", in: phrase))
+        XCTAssertFalse(ArabicWitness.matches("مدرس", in: phrase))
+        XCTAssertTrue(ArabicWitness.matches("FRAME", in:"Reference frame"))
+        XCTAssertTrue(ArabicWitness.matches("2:133", in:"2:133"))
+    }
+
+    func testReferenceCommentaryIsBoundToItsOwnUnambiguousLocus() throws {
+        let engine = try engine()
+        for id in ["1:5","3:7","35:28","36:39"] {
+            let source = try XCTUnwrap(ArabicWitness.shared.illustration(id))
+            let words = try XCTUnwrap(source.note).locus
+            let input = String(source.text.unicodeScalars.filter { !ArabicWitness.Word.isMark($0) })
+            let result = try XCTUnwrap(engine.analyze("«" + input + "»"))
+            let linked = result.words.filter { result.commentary(for: $0) != nil }
+            XCTAssertEqual(linked.count, words[1]-words[0], id)
+            for word in linked {
+                XCTAssertTrue(word.protected)
+                XCTAssertEqual(result.commentary(for: word)?.id, id)
+                XCTAssertTrue(word.illustrations.isEmpty)
+            }
+            if id == "3:7" {
+                XCTAssertNotNil(result.commentary(for: try XCTUnwrap(linked.first))?.note?.alternative)
+            }
+            let embedded = try XCTUnwrap(engine.analyze("مثال «" + input + "» آخر"))
+            XCTAssertTrue(embedded.words.allSatisfy { embedded.commentary(for: $0) == nil })
+        }
+        for text in ["إِيَّاكِ نعبد وإياك نستعين", "إياك نعبد", "إياك والأسد", "ما الطالب إلا مجتهد"] {
+            let report = try XCTUnwrap(engine.analyze(text))
+            XCTAssertTrue(report.words.allSatisfy { report.commentary(for: $0) == nil }, text)
+        }
+    }
+
+    func testSeededMixedPassagesKeepEveryScalarOccurrenceAndAcceptedReading() throws {
+        var seed: UInt64 = 20_261_230
+        func draw(_ count: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1
+            return Int(seed >> 32) % count
+        }
+        let base = try engine()
+        let selected = Bundle.main.url(forResource: "KitabBayan-Regular", withExtension: "ttf")
+        let editor = try selected.map { try XCTUnwrap(TashkeelEngine.contextual(url: $0)) } ?? base
+        let providers = try XCTUnwrap(ArabicProviders())
+        let scorer = try XCTUnwrap(ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin")))
+        let keyboard = ArabicProviders.keyboard()
+        XCTAssertEqual(keyboard != nil, ArabicProviders.keyboardPin != nil)
+        let vocabulary = ["ل", "على", "أحمد", "كِتابه", "الطــالب", "الْعِلْمَ", "الشْفق", "ضَمَّ",
+                          "ضَمَّ", "كلمةً", "أَكْرِمْ", "لَا", "لا", "لأ", "لآ", "بِاسْمِ", "للزائرين",
+                          "غدًا", "ء", "ﺍ", "گ", "ب\u{200C}", "د\u{200D}ر", "ا\u{0654}ن", "رَٰ", "القاضي",
+                          "كَتَبَ", "الطالب", "الدرس", "مدرسته", "سُئِلَ", "البيت", "تـُجربة", "علم", "قَُ"]
+        let gaps = [" ", "\t", "   ", "\u{a0}", "\u{202F}", "\n", "\r\n", "، ", "؟ ", "؛ ", " ﷺ ",
+                    " ۝ ", " ﷲ ", " «س» ", " \u{2066}ABC 19\u{2069} ", " 👩🏽‍💻 ", "\u{200F}",
+                    " ٤٢ / 17 ", " \u{2067}س\u{2069} ", "🙂", " \u{0651}", " … ", "ـ", "،", ""]
+        func aligned(_ raw: String, _ proposed: String, completion: Bool = false) throws {
+            XCTAssertEqual(raw.count, proposed.count)
+            for (a, b) in zip(raw, proposed) {
+                let original = Array(a.unicodeScalars)
+                let output = Array(b.unicodeScalars)
+                XCTAssertTrue(output.starts(with: original), "Source scalar lost or reordered")
+                let generated = output.dropFirst(original.count)
+                XCTAssertTrue(generated.allSatisfy(EngineGlyph.isMark))
+                if !EngineGlyph.bases.contains(original[0]) || (completion && original.count > 1) {
+                    XCTAssertTrue(generated.isEmpty)
+                }
+                if !generated.isEmpty {
+                    XCTAssertEqual(Set(output).count, output.count)
+                    XCTAssertLessThanOrEqual(output.filter(ArabicMarks.short).count, 1)
+                    XCTAssertFalse(output.contains("ّ") && output.contains("ْ"))
+                }
+            }
+        }
+        func analyze(_ text: String, _ choices: [Int:String] = [:]) throws -> ArabicAnalysis {
+            try XCTUnwrap(editor.analyze(text, choices: choices, scorer: scorer, sentence: providers.sentence,
+                                         selection: providers.selection, syntax: providers.syntax))
+        }
+        for sample in 0..<96 {
+            try autoreleasepool {
+                var text = ""
+                let count = sample == 0 ? 0 : sample == 1 ? 1 : 3+draw(10)
+                for i in 0..<count {
+                    if i != 0 { text += gaps[draw(gaps.count)] }
+                    text += sample == 1 ? "ب" : vocabulary[draw(vocabulary.count)]
+                }
+                let result = try analyze(text)
+                XCTAssertEqual(try analyze(text).forms, result.forms)
+                XCTAssertTrue(result.forms.raw.utf8.elementsEqual(text.utf8))
+                var priorEnd = 0, accepted = [Int:String]()
+                for word in result.words {
+                    XCTAssertGreaterThanOrEqual(word.id, priorEnd)
+                    let source = (text as NSString).substring(with: word.range)
+                    XCTAssertTrue(word.source.utf8.elementsEqual(source.utf8))
+                    priorEnd = NSMaxRange(word.range)
+                    accepted[word.id] = word.full
+                }
+                XCTAssertEqual(accepted.count, result.words.count)
+                XCTAssertTrue(try analyze(text, accepted).forms.full.utf8.elementsEqual(result.forms.full.utf8))
+                try aligned(text, result.completion, completion: true)
+                let keys = try XCTUnwrap(base.keyboardForms(for: text, scorer: scorer, predictor: keyboard))
+                for mode in VowelMode.allCases {
+                    try aligned(text, result.forms.text(for: mode))
+                    try aligned(text, keys.text(for: mode))
+                }
+            }
+        }
+    }
+
+    func testRotatingWindowSeamsRetainGovernorsAndRepeatedWords() throws {
+        let engine = try engine()
+        for split in [58, 60, 62, 63, 64, 65, 66, 70, 127, 128, 129, 193, 257] {
+            let text = String(repeating: "قلم ", count: split) + "في كتابه " + String(repeating: "قلم ", count: 75)
+            let a = try XCTUnwrap(engine.analyze(text))
+            XCTAssertEqual(a.words.count, split+77)
+            XCTAssertTrue(a.partial)
+            XCTAssertEqual(a.words[split].source, "في")
+            XCTAssertEqual(a.words[split+1].source, "كتابه")
+            XCTAssertEqual(a.words[split+1].governor, a.words[split].id)
+            XCTAssertEqual(a.words[split+1].carrierCluster, "بِ")
+            XCTAssertEqual(a.words[split+1].finalCluster, "هِ")
+            XCTAssertEqual(a.words.filter { $0.source == "قلم" }.count, split+75)
+            XCTAssertTrue(a.forms.full.unicodeScalars.filter { !EngineGlyph.isMark($0) }.elementsEqual(text.unicodeScalars))
+        }
+    }
+
+    func testPassageLimitUsesOriginalUTF16BeforeAnyMarkIsInserted() throws {
+        let engine = try engine()
+        let maximum = 262_144
+        let left = "كُتِبَ الدرس. 👨‍👧\u{2067}"
+        let right = "\u{2069} في كـتابه"
+        let room = maximum - left.utf16.count - right.utf16.count
+        let padding = String(repeating: "📖", count: room / 2) + String(repeating: " ", count: room % 2)
+        let source = left + padding + right
+        XCTAssertEqual(source.utf16.count, maximum)
+        let full = try XCTUnwrap(engine.analyze(source))
+        XCTAssertTrue(full.forms.raw.utf8.elementsEqual(source.utf8))
+        XCTAssertEqual(full.words.count, 4)
+        XCTAssertEqual(full.words.last?.id, maximum - "كـتابه".utf16.count)
+        XCTAssertEqual(full.words.last?.carrierCluster, "بِ")
+        XCTAssertFalse(ArabicWitness.shared.lookup(source).truncated)
+        for mode in VowelMode.allCases {
+            let result = full.forms.text(for: mode)
+            XCTAssertTrue(result.contains(padding))
+            XCTAssertTrue(result.hasPrefix("كُتِبَ"))
+        }
+        XCTAssertTrue(engine.analyze(source + " ") == nil)
+        XCTAssertTrue(engine.analyze(source + "📖") == nil)
+        XCTAssertTrue(ArabicWitness.shared.lookup(source + " ").truncated)
+        let oversizedWord = String(repeating: "س", count: maximum)
+        let literal = try XCTUnwrap(engine.analyze(oversizedWord))
+        XCTAssertTrue(literal.partial)
+        XCTAssertEqual(literal.words.count, 1)
+        XCTAssertTrue(literal.forms.full.utf8.elementsEqual(oversizedWord.utf8))
+        XCTAssertNil(engine.keyboardForms(for: source))
+    }
+
+    func testCancelledPassageDoesNotReturnPartialText() async throws {
+        let engine = try engine()
+        let text = String(repeating: "كتب الطالب الدرس، ", count: 512)
+        let job = Task.detached {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return engine.analyze(text)
+        }
+        let interrupted = await job.value
+        XCTAssertNil(interrupted)
+        XCTAssertEqual(engine.analyze("في كتابه")?.forms.full, "فِي كِتَابِهِ")
+    }
+
     func testComponentLocksAndCarrier() throws {
         let cases = try XCTUnwrap(ArabicMarks.merge("كتابه", "كِتَابَهُ", carrier: 3))
         XCTAssertEqual(cases.endings, "كتابَه")

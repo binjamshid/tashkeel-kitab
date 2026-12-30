@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ("EngineTests", "ArabicGrammarTests", "InflectionTests", "SenseTests", "NumberGrammarTests",
           "ConstructionTests", "ProsodyTests", "JudgmentTests", "SentenceTests", "SyntaxTests", "AnalysisTests", "WitnessTests",
-          "FontWorkshopTests")
+          "FontWorkshopTests", "InputSessionTests")
 
 
 def resources(ios, folder):
@@ -39,6 +39,7 @@ def verify(ios=ROOT / "ios"):
                         "-Xlinker", "-rpath", "-Xlinker", private_frameworks,
                         "-Xlinker", "-rpath", "-Xlinker", library,
                         *sorted(shared.glob("Arabic*.swift")), *sorted(shared.glob("FontWorkshop*.swift")),
+                        *sorted((ios / "Keyboard/Input").glob("*.swift")),
                         shared / "EngineGlyph.swift",
                         shared / "TashkeelEngine.swift", *(ios / f"Tests/{suite}.swift" for suite in SUITES),
                         ios / "Tools/check_language.swift", "-o", binary], cwd=ROOT, check=True)

@@ -45,6 +45,7 @@
       "source": {"ar":"صحيح البخاري · بدء الوحي · ١","en":"Ṣaḥīḥ al-Bukhārī · Revelation 1"},
       "edition": {"ar":"نص سنّة · أوّل المتن بعد إسناد عمر بن الخطاب","en":"Sunnah.com Arabic · opening of the report after the chain through ʿUmar"},
       "reference": "https://sunnah.com/bukhari:1",
+      "reportingFormula": "على المنبر قال سمعت رسول الله صلى الله عليه وسلم يقول",
       "text": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
       "rule": {"ar":"كفّ إنّ عن العمل","en":"When mā suspends the effect of inna"},
       "locus": [0,3],
@@ -57,6 +58,7 @@
       "source": {"ar":"صحيح البخاري · الإيمان · ٥٤","en":"Ṣaḥīḥ al-Bukhārī · Faith 54"},
       "edition": {"ar":"نص سنّة · أوّل المتن بعد إسناد عمر بن الخطاب","en":"Sunnah.com Arabic · opening of the report after the chain through ʿUmar"},
       "reference": "https://sunnah.com/bukhari:54",
+      "reportingFormula": "عن عمر أن رسول الله صلى الله عليه وسلم قال",
       "text": "الأَعْمَالُ بِالنِّيَّةِ، وَلِكُلِّ امْرِئٍ مَا نَوَى",
       "rule": {"ar":"تقديم الخبر شبه الجملة","en":"Prepositional predicate before subject"},
       "locus": [2,6],
@@ -69,6 +71,7 @@
       "source": {"ar":"صحيح مسلم · الشعر · ٢٢٥٦ أ","en":"Ṣaḥīḥ Muslim · Poetry 2256a"},
       "edition": {"ar":"نص سنّة · متن رواية أبي هريرة وفيه اقتباس من لبيد","en":"Sunnah.com Arabic · report through Abū Hurayra quoting Labīd"},
       "reference": "https://sunnah.com/muslim:2256a",
+      "reportingFormula": "عن النبي صلى الله عليه وسلم قال",
       "text": "أَشْعَرُ كَلِمَةٍ تَكَلَّمَتْ بِهَا الْعَرَبُ كَلِمَةُ لَبِيدٍ أَلاَ كُلُّ شَىْءٍ مَا خَلاَ اللَّهَ بَاطِلٌ",
       "rule": {"ar":"إضافة أفعل التفضيل","en":"Superlative in a possessive construction"},
       "locus": [0,2],
@@ -1427,6 +1430,340 @@
       "argument": {
         "ar": "«ما» اسم استفهام في محل نصب مفعول به مقدّم. «تعبدون» مضارع مرفوع بثبوت النون، والواو فاعله.",
         "en": "Interrogative mā is the fronted direct object. Retention of nūn marks the indicative on تعبدون and the plural wāw supplies the subject."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "2:177",
+      "source": {
+        "ar": "القرآن الكريم · البقرة ١٧٧",
+        "en": "Quran · al-Baqarah 2:177"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#2:177",
+      "analysisReference": "https://shamela.ws/book/86/135",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "القطع إلى النصب للمدح",
+        "en": "An accusative of praise"
+      },
+      "locus": [
+        39,
+        42
+      ],
+      "argument": {
+        "ar": "«الصابرين» في هذا الإعراب مفعول به لفعل محذوف تقديره أعني أو أمدح. وعلامة النصب الياء. فالعدول عن الرفع مقصود.",
+        "en": "This analysis supplies an implicit verb of specification or praise. الصابرين is its direct object, with accusative yāʾ. The change from the preceding nominative is deliberate."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "4:70",
+      "source": {
+        "ar": "القرآن الكريم · النساء ٧٠",
+        "en": "Quran · al-Nisāʾ 4:70"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#4:70",
+      "analysisReference": "https://shamela.ws/book/22916/1075",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "فاعل كفى بعد الباء الزائدة",
+        "en": "The subject of kafā after bāʾ"
+      },
+      "locus": [
+        4,
+        7
+      ],
+      "argument": {
+        "ar": "لفظ الجلالة فاعل «كفى»، مجرور لفظًا بالباء مرفوع محلًّا. و«عليمًا» تمييز منصوب في أحد الوجهين.",
+        "en": "The divine name is the subject of كفى. Bāʾ accounts for its surface genitive while it occupies a nominative position. One analysis takes عليمًا as an accusative specification."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "ذكر الصافي وجهًا آخر في «عليمًا»، وهو نصبها على الحال. ولا يتغيّر الضبط باختلاف التوجيه.",
+        "en": "Al-Ṣāfī also records an analysis as a circumstantial qualifier. The visible ending stays the same."
+      }
+    },
+    {
+      "id": "4:162",
+      "source": {
+        "ar": "القرآن الكريم · النساء ١٦٢",
+        "en": "Quran · al-Nisāʾ 4:162"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#4:162",
+      "analysisReference": "https://shamela.ws/book/2163/942",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "اجتماع النصب والجرّ في رسم واحد",
+        "en": "One spelling, two case analyses"
+      },
+      "locus": [
+        14,
+        16
+      ],
+      "argument": {
+        "ar": "من الأوجه المنقولة نصب «المقيمين» على المدح بفعل مقدّر. والياء علامة النصب في جمع المذكر السالم.",
+        "en": "One reported interpretation takes المقيمين as the object of an implied verb of praise. The sound masculine plural takes accusative yāʾ."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "نقل الدرويش أيضًا وجه الجرّ بالعطف على «ما» المجرورة بالباء في «بما أنزل». لا تكفي الياء وحدها للفصل بين الوجهين.",
+        "en": "Al-Darwīsh also reports genitive coordination with the relative governed by bāʾ in بما أنزل. Both analyses use yāʾ."
+      }
+    },
+    {
+      "id": "20:63",
+      "source": {
+        "ar": "القرآن الكريم · طه ٦٣",
+        "en": "Quran · Ṭā Hā 20:63"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#20:63",
+      "analysisReference": "https://shamela.ws/book/2163/3020",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "إن المخفّفة واللام الفارقة",
+        "en": "Lightened in and the distinguishing lām"
+      },
+      "locus": [
+        1,
+        4
+      ],
+      "argument": {
+        "ar": "على القراءة المعروضة خُفّفت «إن» وأُهملت. «هذان» مبتدأ و«ساحران» خبره، واللام فارقة. تبقى ألف المثنى في النص.",
+        "en": "On the displayed reading إن is lightened and non-governing. هذان is the topic and ساحران its predicate. The distinguishing lām signals affirmation. Preserve the written alif."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "hisham.proximity",
+      "source": {
+        "ar": "ابن هشام · شرح شذور الذهب",
+        "en": "Ibn Hishām · Sharḥ Shudhūr al-dhahab"
+      },
+      "edition": {
+        "ar": "الشاملة · ص ٤٢٨ · نقل إملائي",
+        "en": "Shamela · p. 428 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/6969/402",
+      "text": "هذا جحر ضب خرب",
+      "rule": {
+        "ar": "الجرّ بالمجاورة في النعت",
+        "en": "Attraction to a neighboring genitive"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "وصف «خرب» للجحر، فالأكثر رفعه على النعت. معنى الصفة يتعلّق بالجحر في هذا التوجيه.",
+        "en": "The adjective خرب describes the burrow. Agreement with the nominative جحر is the more usual reading."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "رُوي جرّ «خرب» لمجاورته «ضبّ» المجرور. هذا وجه مسموع في المثال لا قاعدة لمطابقة أقرب اسم.",
+        "en": "A genitive reading is also attested through proximity to ضبّ. This example does not license automatic agreement with the nearest noun."
+      }
+    },
+    {
+      "id": "jinni.name",
+      "source": {
+        "ar": "ابن جني · اللمع في العربية",
+        "en": "Ibn Jinnī · al-Lumaʿ fī al-ʿArabiyyah"
+      },
+      "edition": {
+        "ar": "الشاملة · ص ١٥٢ · نقل إملائي",
+        "en": "Shamela · p. 152 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/6987/146",
+      "text": "ومررت بحمزة وحمزةٍ آخر",
+      "rule": {
+        "ar": "تنكير العلم المؤنث لفظًا",
+        "en": "A name used indefinitely"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "يُجرّ «حمزة» الأول بالفتحة للعلميّة والتأنيث اللفظيّ. أُريد بالثاني واحد آخر ممّن اسمه حمزة، فنُكِّر وصُرف.",
+        "en": "The first حمزة is a proper name with a feminine ending and takes genitive fatḥa. The second refers to another bearer of that name. This indefinite use allows ordinary inflection."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "aqil.light",
+      "source": {
+        "ar": "ابن عقيل · شرح الألفية",
+        "en": "Ibn ʿAqīl · Sharḥ al-Alfiyyah"
+      },
+      "edition": {
+        "ar": "الشاملة · ج ١ · ص ٣٧٨ · نقل إملائي",
+        "en": "Shamela · vol. 1, p. 378 · editorial spelling"
+      },
+      "reference": "https://shamela.ws/book/9904/377",
+      "text": "إن زيد لقائم",
+      "rule": {
+        "ar": "إهمال إن المخففة",
+        "en": "Lightened in without government"
+      },
+      "locus": [
+        0,
+        3
+      ],
+      "argument": {
+        "ar": "مثال إهمال «إن» المخففة. رُفع «زيد» على الابتداء ودخلت اللام على الخبر تفريقًا بين الإثبات والنفي.",
+        "en": "Here lightened إن has no governing effect. زيد is a nominative topic and the lām on the predicate distinguishes affirmation from negation."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "1:1",
+      "source": {
+        "ar": "القرآن الكريم · الفاتحة ١",
+        "en": "Quran · al-Fātiḥa 1:1"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#1:1",
+      "analysisReference": "https://shamela.ws/book/22916/12",
+      "analysisSource": {
+        "ar": "الجدول في إعراب القرآن",
+        "en": "Al-Jadwal fī iʿrāb al-Qurʾān"
+      },
+      "rule": {
+        "ar": "الإضافة وتبعية النعت",
+        "en": "Construct and adjective agreement"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "جُرّ «اسم» بالباء، ولفظ الجلالة بالإضافة. وتبعه النعتان في الجرّ. وعلى الوجه المذكور في المصدر يتعلّق الجار والمجرور بخبر محذوف، والمبتدأ مقدّر.",
+        "en": "The preposition governs the first noun and the construct governs the divine name. Both adjectives follow it in the genitive. This account attaches the phrase to an implicit predicate with an understood subject."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "1:2",
+      "source": {
+        "ar": "القرآن الكريم · الفاتحة ٢",
+        "en": "Quran · al-Fātiḥa 1:2"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#1:2",
+      "analysisReference": "https://shamela.ws/book/2163/11",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "خبر المبتدأ ووجها التابع",
+        "en": "An implied predicate and two readings of the dependent noun"
+      },
+      "locus": [
+        0,
+        4
+      ],
+      "argument": {
+        "ar": "«الحمد» مبتدأ، والجار والمجرور متعلّقان بخبر محذوف. و«ربّ» نعت مجرور، و«العالمين» مضاف إليه جُرّ بالياء لأنه ملحق بجمع المذكر السالم.",
+        "en": "The opening noun is the topic. The prepositional phrase attaches to its implicit predicate. On one analysis rabb is a genitive adjective. The next noun is a construct complement with yāʾ as its case sign."
+      },
+      "scope": "disputed",
+      "alternative": {
+        "ar": "ويجوز إعراب «ربّ» بدلًا من لفظ الجلالة. يختلف وجه التبعية وتبقى الكسرة.",
+        "en": "Rabb can also be a substitute for the divine name. The relation changes while the kasra remains."
+      }
+    },
+    {
+      "id": "30:17",
+      "source": {
+        "ar": "القرآن الكريم · الروم ١٧",
+        "en": "Quran · al-Rūm 30:17"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#30:17",
+      "analysisReference": "https://shamela.ws/book/86/1766",
+      "analysisSource": {
+        "ar": "إعراب القرآن الكريم",
+        "en": "Iʿrāb al-Qurʾān al-karīm"
+      },
+      "rule": {
+        "ar": "مصدر ناب عن فعله",
+        "en": "A verbal noun standing in for its verb"
+      },
+      "locus": [
+        0,
+        2
+      ],
+      "argument": {
+        "ar": "الفاء استئنافية، و«سبحان» مفعول مطلق منصوب بفعل محذوف، ولفظ الجلالة مضاف إليه مجرور. لا يعود النصب إلى فعل ظاهر في الجملة.",
+        "en": "Fāʾ begins a new statement. The verbal noun is a cognate accusative governed by an omitted verb. The divine name is its genitive construct complement. No visible verb in the sentence governs the accusative."
+      },
+      "scope": "regular"
+    },
+    {
+      "id": "12:91",
+      "source": {
+        "ar": "القرآن الكريم · يوسف ٩١",
+        "en": "Quran · Yūsuf 12:91"
+      },
+      "edition": {
+        "ar": "تنزيل · الرسم الإملائي البسيط ١٫١",
+        "en": "Tanzil Simple Plain 1.1"
+      },
+      "reference": "https://tanzil.net/#12:91",
+      "analysisReference": "https://shamela.ws/book/2163/2226",
+      "analysisSource": {
+        "ar": "إعراب القرآن وبيانه",
+        "en": "Iʿrāb al-Qurʾān wa-bayānuh"
+      },
+      "rule": {
+        "ar": "المُقسَم به وجواب القَسَم",
+        "en": "An oath and its response"
+      },
+      "locus": [
+        1,
+        5
+      ],
+      "argument": {
+        "ar": "جرّت تاء القسم لفظ الجلالة أوّلًا، وتعلّق الجار والمجرور بفعل قسم مقدّر. واللام في الجواب و«قد» للتحقيق. ولفظ الجلالة الثاني فاعل مرفوع، والكاف مفعول به.",
+        "en": "The oath particle tāʾ governs the first occurrence in the genitive. Its verb is implicit. Lām introduces the response and qad reinforces it. The same name then occurs as the nominative subject, with a suffix as the direct object."
       },
       "scope": "regular"
     }

@@ -19,6 +19,9 @@ enum ArabicWitness {
         let analysisReference: String?
         let analysisSource: Label?
         let text: String?
+        /// Adjacent reporting language only. It is not part of the matn,
+        /// is never a search anchor and cannot be copied as a reading.
+        let reportingFormula: String?
         let locus: [Int]  // zero-based half-open word interval in the source
         let fullyMarked: Bool?
     }
@@ -46,6 +49,7 @@ enum ArabicWitness {
         let inputLocus: NSRange?
         let complete, embedded, folded, punctuated, competing: Bool
         let conflicts: [Disagreement]
+        var reportingRange: NSRange?
 
         var confirmed: Bool {
             complete && !folded && !punctuated && !competing && conflicts.isEmpty
@@ -112,6 +116,24 @@ enum ArabicWitness {
               let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               size > 0, size <= limit else { return nil }
         return try? Data(contentsOf: url, options: .mappedIfSafe)
+    }
+
+    /// Broader orthographic matching belongs in search, never in the
+    /// decision to supply the exact reading of a source.
+    static func matches(_ query: String, in text: String) -> Bool {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return true }
+        let wanted = Word.scan(term).map(\.key)
+        if wanted.isEmpty || term.unicodeScalars.contains(where: {
+            CharacterSet.alphanumerics.contains($0) && !(0x621...0x65f).contains($0.value) && $0.value != 0x671
+        }) {
+            return text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+        let haystack = Word.scan(text).map(\.key)
+        guard wanted.count <= haystack.count else { return false }
+        return (0...(haystack.count-wanted.count)).contains {
+            haystack[$0..<($0+wanted.count)].elementsEqual(wanted)
+        }
     }
 
     struct Word: Sendable {
@@ -211,7 +233,7 @@ enum ArabicWitness {
             let passage, word: Int
         }
 
-        private static let packSHA = "3e47e243056e79a10a06b27056a4918506f415004c077b5ab8a4db5280ba9e83"
+        private static let packSHA = "995f236bd392f089f0a3b87dd080a46af8be1253927767f1644183b831104d03"
         private static let verseSHA = "1879cf5a4271e0d0c6da082b071ef81eb5b51ce7f6f31e21ff3e6ff5da7bed6d"
         private let passages: [Passage]
         private let versePositions: [String: Int]
@@ -310,6 +332,21 @@ enum ArabicWitness {
             let passage: Int
         }
 
+        private static func reportingRange(before index: Int, formula: String,
+                                           words: [Word], text: NSString) -> NSRange? {
+            let expected = Word.scan(formula)
+            guard !expected.isEmpty, index >= expected.count, words.indices.contains(index) else { return nil }
+            let start = index - expected.count
+            for i in start..<index {
+                guard words[i].bare.utf8.elementsEqual(expected[i-start].bare.utf8) else { return nil }
+                let lower = NSMaxRange(words[i].range)
+                let gap = text.substring(with: NSRange(location: lower, length: words[i+1].range.location - lower))
+                let permitted = i == index-1 ? " \t\u{a0}،,:«“\"" : " \t\u{a0}،,"
+                guard !gap.isEmpty, gap.allSatisfy({ permitted.contains($0) }) else { return nil }
+            }
+            return Word.range(words, start..<index)
+        }
+
         func lookup(_ text: String) -> Report {
             var verbatimVerse = false
             func report(_ matches: [Match] = [], _ readings: [Int: String] = [:], truncated: Bool = false) -> Report {
@@ -319,7 +356,7 @@ enum ArabicWitness {
             }
             // Match before sentence windowing so a citation cannot disappear at
             // an editor seam. Bound individual tokens and total matching work.
-            guard text.utf16.prefix(262_145).count <= 262_144 else { return report(truncated: true) }
+            guard ArabicAnalysis.acceptsLength(text) else { return report(truncated: true) }
             let words = Word.scan(text)
             guard !words.contains(where: { $0.range.length > 4_096 }) else { return report(truncated: true) }
             guard !words.isEmpty else { return report() }
@@ -423,9 +460,14 @@ enum ArabicWitness {
                     let shift = input.lowerBound - span.lowerBound
                     locus = Word.range(words, (pair[0] + shift)..<(pair[1] + shift))
                 }
-                let match = Match(passage: source, inputRange: inputRange, sourceRange: sourceRange,
+                var match = Match(passage: source, inputRange: inputRange, sourceRange: sourceRange,
                                   inputLocus: locus, complete: complete, embedded: embedded, folded: folded,
                                   punctuated: punctuated, competing: competing, conflicts: conflicts)
+                if !truncated, complete, !folded, !punctuated, !competing, conflicts.isEmpty,
+                   let formula = source.note?.reportingFormula {
+                    match.reportingRange = Self.reportingRange(before: input.lowerBound, formula: formula,
+                                                               words: words, text: original)
+                }
                 matches.append(match)
                 // Only a unique, isolated whole passage with a pinned reading can
                 // influence output. Editorial examples and incomplete lines never do.

@@ -23,6 +23,17 @@ struct ArabicSentence: Sendable {
                units[carrier].contains(where: { $0 == "ِ" || $0 == "ٍ" }) {
                 return local
             }
+            // An accepted word may fix the case of the pending word while
+            // leaving the internal vowels of that word open to interpretation.
+            if pending, fixedContext, !decision.linkedReading, decision.pos != "حرف",
+               !decision.pos.hasPrefix("فعل"), let i = decision.carrier, i == probabilities.count-1 {
+                let current = ArabicSelection.labels(local), candidate = ArabicSelection.labels(full)
+                if current.count == probabilities.count, candidate.count == current.count,
+                   current.indices.contains(i), current[i] == candidate[i],
+                   current.indices.allSatisfy({ current[$0] == candidate[$0] || probabilities[$0] >= 0.80 }) {
+                    return full
+                }
+            }
             if pending, !fixedContext, !decision.linkedReading {
                 let best = ArabicSelection.labels(full)
                 let current = ArabicSelection.labels(local)

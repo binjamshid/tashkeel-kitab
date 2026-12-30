@@ -3,6 +3,28 @@ import SwiftUI
 /// An optional reading aid for the current full preview. A proposed alternative
 /// goes back through the ordinary per-occurrence review and undo path.
 struct ProsodyPanel: View {
+    @ScaledMetric(relativeTo: .body) private var footWidth: CGFloat = 78
+
+    private func feet(_ match: ArabicProsody.Match) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: footWidth), spacing: 6)], spacing: 10) {
+            ForEach(match.feet.indices, id: \.self) { index in
+                let foot = match.feet[index]
+                VStack(spacing: 6) {
+                    Text(verbatim: foot.name)
+                    Text(verbatim: "\u{2066}" + foot.rhythm + "\u{2069}")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("prosody.foot.\(match.en).\(index)")
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+    }
     let analysis: ArabicAnalysis
     let choices: [Int: String]
     let choose: (Int, String?) -> Void
@@ -71,15 +93,16 @@ struct ProsodyPanel: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text(verbatim: line.text)
                                     .font(.title3).environment(\.layoutDirection, .rightToLeft)
-                                Text(verbatim: "\u{2066}" + line.rhythm + "\u{2069}")
-                                    .font(.body.monospacedDigit()).environment(\.layoutDirection, .leftToRight)
-                                    .foregroundStyle(.secondary)
                                 ForEach(line.matches, id: \.ar) { fit in
                                     Text(verbatim: name(fit)).font(.subheadline.bold())
-                                    Text(verbatim: fit.feet.joined(separator: "  |  "))
-                                        .environment(\.layoutDirection, .rightToLeft)
+                                    feet(fit)
                                 }
-                                if line.matches.isEmpty { Text("prosody.noLineFit").font(.subheadline) }
+                                if line.matches.isEmpty {
+                                    Text(verbatim: "\u{2066}" + line.rhythm + "\u{2069}")
+                                        .font(.body.monospacedDigit()).environment(\.layoutDirection, .leftToRight)
+                                        .foregroundStyle(.secondary)
+                                    Text("prosody.noLineFit").font(.subheadline)
+                                }
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 5)

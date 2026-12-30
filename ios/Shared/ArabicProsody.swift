@@ -5,7 +5,7 @@ import Foundation
 enum ArabicProsody {
     struct Match: Sendable {
         let ar, en: String
-        let feet: [String]
+        let feet: [Foot]
         fileprivate let changes: Int
     }
 
@@ -29,7 +29,7 @@ enum ArabicProsody {
 
     // A moving consonant is 1 and an unvowelled position is 0. Keep the
     // actual feet, including the common licensed changes, for inspection.
-    private struct Foot {
+    struct Foot: Sendable {
         let name, rhythm: String
         init(_ name: String, _ rhythm: String) { self.name = name; self.rhythm = rhythm }
     }
@@ -41,13 +41,13 @@ enum ArabicProsody {
         mutating func register(_ ar: String, _ en: String, _ body: [[Foot]], _ first: [Foot],
                                _ second: [Foot]? = nil) {
             func add(_ feet: [[Foot]], _ table: inout [String: [Match]], _ i: Int = 0,
-                     _ code: String = "", _ path: [String] = [], _ changes: Int = 0) {
+                     _ code: String = "", _ path: [Foot] = [], _ changes: Int = 0) {
                 if i == feet.count {
                     table[code, default: []].append(Match(ar: ar, en: en, feet: path, changes: changes))
                     return
                 }
                 for (variant, foot) in feet[i].enumerated() {
-                    add(feet, &table, i+1, code + foot.rhythm, path + [foot.name], changes + (variant == 0 ? 0 : 1))
+                    add(feet, &table, i+1, code + foot.rhythm, path + [foot], changes + (variant == 0 ? 0 : 1))
                 }
             }
             add(body + [first], &self.first)
