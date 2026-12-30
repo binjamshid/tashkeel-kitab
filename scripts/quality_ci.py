@@ -28,6 +28,8 @@ def enhanced():
                         *sorted((ROOT / "ios/Shared").glob("Arabic*.swift")),
                         ROOT / "ios/Shared/EngineGlyph.swift", ROOT / "ios/Shared/TashkeelEngine.swift",
                         ROOT / "ios/Tools/measure_analysis.swift", "-o", binary], check=True)
+        policy = ROOT / "ios/Resources/ArabicScorer-policy.json"
+        (binary.parent / policy.name).write_bytes(policy.read_bytes())
         for mode in ("rules", "hybrid", "keyboard", "typing"):
             outputs = Path(scratch) / f"{mode}.json"
             with outputs.open("wb") as out:
@@ -53,6 +55,8 @@ def main():
         controls(QA, "test_endings.py", 8)
         controls(ROOT / "scripts", "test_sequence.py", 7)
         controls(ROOT / "scripts", "test_quality_*.py", 27)
+        controls(ROOT / "scripts", "test_calibrate_editor.py", 3)
+        controls(ROOT / "scripts", "test_prior.py", 1)
         controls(ROOT / "scripts", "test_context_endings.py", 7)
         controls(ROOT / "scripts", "test_scorer.py", 8)
         controls(ROOT / "scripts", "test_neural_compare.py", 10)

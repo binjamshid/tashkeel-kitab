@@ -15,7 +15,7 @@ uv run --offline --no-project --python 3.12 --no-build \
 uv run --offline --no-project --python 3.12 python -B scripts/quality_ci.py --swift
 ```
 
-The Python lane requires all 81 controls, including diagnostics, ingestion, grammar, quality, scorer, neural, desktop conversion and package tests. The macOS lane replays 28 targeted decisions for rules, hybrid, selected text and incremental typing. The large synthetic control uses generated strings and checks the join and arithmetic only. Both jobs require the immutable report checksum, original font digest, exact Full output for 21 inputs and the same failed targets. The 15 known failures remain visible. The existing strict diagnostic, real font port checks, 49,217-case comparison, XCTest and simulator work remain separate. Review test-count or baseline changes explicitly.
+The Python lane requires all 85 controls, including diagnostics, ingestion, grammar, quality, scorer, neural, desktop conversion and package tests. The macOS lane replays 28 targeted decisions for rules, hybrid, selected text and incremental typing. The large synthetic control uses generated strings and checks the join and arithmetic only. Both jobs require the immutable report checksum, original font digest, exact Full output for 21 inputs and the same failed targets. The 15 known failures remain visible. The existing strict diagnostic, real font port checks, 49,217-case comparison, XCTest and simulator work remain separate. Review test-count or baseline changes explicitly.
 
 ## Local evaluation
 
