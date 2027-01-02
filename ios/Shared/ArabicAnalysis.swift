@@ -126,6 +126,7 @@ struct ArabicAnalysis: Sendable {
     let modelAvailable: Bool
     let referenceAvailable: Bool
     let partial: Bool
+    var hasLinkingVowels: Bool = false
     var matchedLocus: ArabicWitness.Match? = nil
     /// Only established by the independent exact-source matcher. No reference
     /// label participates in scoring, selecting or mutating a reading.
@@ -345,6 +346,7 @@ extension TashkeelEngine {
     func analyze(_ text: String, choices: [Int: String] = [:], keyboard: Bool = false,
                  scorer: ArabicScorer? = nil, sentence: ArabicSentence? = nil,
                  selection: ArabicSelection? = nil, syntax: ArabicSyntax? = nil,
+                 underlyingSukun: Bool = false,
                  observe: ((ArabicSelection.Evidence) -> Void)? = nil) -> ArabicAnalysis? {
         guard !Task.isCancelled, ArabicAnalysis.acceptsLength(text),
               let (spans, trailing) = ArabicSpan.tokenize(text), !Task.isCancelled else { return nil }
@@ -353,6 +355,7 @@ extension TashkeelEngine {
         var words: [ArabicAnalysis.Word] = []
         var full = "", inner = "", endings = ""
         var partial = evidence?.truncated == true
+        var hasLinkingVowels = false
         var completion = ""
         func append(_ prefix: String, _ result: VocalizedForms) {
             full += prefix + result.full
@@ -519,12 +522,23 @@ extension TashkeelEngine {
                         && decision.reading.hasSuffix("مِنَ") && inferred.hasSuffix("مِنْ")
                         && decision.reading.dropLast() == inferred.dropLast()
                     let automatic = linkMin ? decision.reading : inferred
-                    let chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : automatic)
+                    var chosen = locked ?? override ?? (evidence?.verbatimVerse == true ? original : automatic)
                     if let hints, allowSentence, locked == nil, override == nil,
                        !allLabeled || bounded.count > 6 ||
                         ArabicSyntax.genitiveEvidence(decision, reading: chosen, index: i, words: bounded, hints: hints) {
                         decision = ArabicSyntax.refine(decision, reading: chosen, index: i, words: bounded,
                                                        hints: hints, preceding: words)
+                    }
+                    if !keyboard, locked == nil, override == nil, evidence?.verbatimVerse != true,
+                       !clipped, i + 1 < bounded.count, references[context[i+1].id] == nil,
+                       let (underlying, vowel) = ArabicGrammar.unlinked(
+                           chosen, decision: decision, source: original, following: bounded[i+1]) {
+                        hasLinkingVowels = true
+                        decision.linkingVowel = vowel
+                        if underlyingSukun {
+                            chosen = underlying
+                            decision.reading = underlying
+                        }
                     }
                     let candidate = ArabicMarks.merge(original, chosen, carrier: decision.displayEnding(in: original))
                     let literal = VocalizedForms(raw: original, full: original, internalOnly: original)
@@ -590,7 +604,8 @@ extension TashkeelEngine {
         }
         return ArabicAnalysis(forms: output, words: words, completion: completion + trailing, modelAvailable: scorer != nil && (keyboard || ReadingPolicy.bundled != nil),
                               referenceAvailable: evidence?.hasQuran == true && evidence?.hasNotes == true,
-                              partial: partial, matchedLocus: match, protectedVerse: protectedVerse)
+                              partial: partial, hasLinkingVowels: hasLinkingVowels,
+                              matchedLocus: match, protectedVerse: protectedVerse)
     }
 }
 

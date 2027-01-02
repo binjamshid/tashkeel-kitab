@@ -638,3 +638,125 @@ extension WriterUITests {
     func testArabicWriterLifecycle() { lifecycle("ar") }
     func testEnglishWriterLifecycle() { lifecycle("en") }
 }
+
+extension WriterUITests {
+    /// A change in one case ending can reverse the two participants. Check
+    /// the explanation that is actually presented, not just the preview.
+    private func checkArguments(_ language: String) {
+        let app = launch(language)
+        let ar = language == "ar"
+        let editor = app.textViews["tashkeel.editor"]
+        let original = "أكرم الضيف الرجل إكراما"
+        let guest = (original as NSString).range(of: "الضيف").location
+        let man = (original as NSString).range(of: "الرجل").location
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText(original)
+        app.buttons["tashkeel.dismiss"].tap()
+
+        func reveal(_ item: XCUIElement, above: Bool = false) {
+            XCTAssertTrue(item.waitForExistence(timeout: 30), item.identifier)
+            for _ in 0..<8 {
+                if item.isHittable { return }
+                if above { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertTrue(item.isHittable, item.identifier)
+        }
+        func expectPreview(_ text: String) {
+            let preview = app.staticTexts["tashkeel.preview"]
+            let exact = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: preview)
+            XCTAssertEqual(XCTWaiter.wait(for: [exact], timeout: 45), .completed)
+            XCTAssertEqual(editor.value as? String, original)
+        }
+        func detail(_ name: String, at position: Int) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: "analysis." + name + ".\(position)").firstMatch
+        }
+        func inspect(_ position: Int, subject: Bool) {
+            let role = detail("role", at: position)
+            if !role.exists {
+                let row = app.buttons["analysis.word.\(position)"]
+                if !row.exists {
+                    let section = app.buttons["analysis.words"]
+                    reveal(section)
+                    section.tap()
+                }
+                reveal(row)
+                row.tap()
+            }
+            let values = [
+                ("role", subject ? (ar ? "فاعل" : "Subject") : (ar ? "مفعول به" : "Direct object")),
+                ("state", subject ? (ar ? "مرفوع" : "Nominative") : (ar ? "منصوب" : "Accusative")),
+                ("sign", subject ? (ar ? "الضمة" : "ḍamma") : (ar ? "الفتحة" : "fatḥa")),
+                ("governor", "أَكْرَمَ")
+            ]
+            for (id, expected) in values {
+                let field = detail(id, at: position)
+                reveal(field)
+                XCTAssertTrue((field.label + " " + (field.value as? String ?? "")).contains(expected), id + " " + field.label)
+            }
+        }
+        let first = "أَكْرَمَ الضَّيْفُ الرَّجُلَ إِكْرَامًا"
+        expectPreview(first)
+        inspect(guest, subject: true)
+        let other = app.buttons["analysis.choice.\(guest).0"]
+        reveal(other)
+        XCTAssertTrue(other.label.contains("الضَّيْفَ"))
+        other.tap()
+        expectPreview("أَكْرَمَ الضَّيْفَ الرَّجُلُ إِكْرَامًا")
+        inspect(guest, subject: false)
+        capture("Changed subject and object " + language)
+        inspect(man, subject: true)
+        let undo = app.buttons["analysis.undo"]
+        reveal(undo, above: true)
+        undo.tap()
+        expectPreview(first)
+    }
+
+    func testArabicGovernorsAndArguments() { checkArguments("ar") }
+    func testEnglishGovernorsAndArguments() { checkArguments("en") }
+}
+
+extension WriterUITests {
+    private func checkOriginalSukun(_ language: String) {
+        let arabic = language == "ar"
+        let app = launch(language)
+        let text = "لم يكتب الطالب، مِنَ البيتِ"
+        let editor = app.textViews["tashkeel.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        editor.tap()
+        editor.typeText(text)
+        app.buttons["tashkeel.dismiss"].tap()
+        let preview = app.staticTexts["tashkeel.preview"]
+        let item = app.switches["tashkeel.sukun"].firstMatch
+        func toggle(_ value: String) {
+            XCTAssertTrue(item.waitForExistence(timeout: 35))
+            for _ in 0..<5 where !item.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertEqual(item.value as? String, value)
+            let control = item.descendants(matching: .switch).firstMatch
+            if control.exists {
+                control.tap()
+            } else if item.frame.width > 2 * item.frame.height {
+                let edge = min(0.2, 34 / item.frame.width)
+                item.coordinate(withNormalizedOffset: CGVector(dx: arabic ? edge : 1-edge, dy: 0.5)).tap()
+            } else { item.tap() }
+        }
+        XCTAssertTrue(item.waitForExistence(timeout: 35))
+        let connected = preview.label
+        XCTAssertTrue(connected.contains("يَكْتُبِ"), connected)
+        XCTAssertTrue(connected.contains("مِنَ"), connected)
+        toggle("0")
+        let underlying = connected.replacingOccurrences(of: "يَكْتُبِ", with: "يَكْتُبْ")
+        let switched = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", underlying), object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [switched], timeout: 25), .completed)
+        XCTAssertEqual(editor.value as? String, text)
+        XCTAssertTrue(app.buttons["tashkeel.copy"].isEnabled)
+        capture("Underlying sukun with typed marks " + language)
+        toggle("1")
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", connected), object: preview)
+        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 25), .completed)
+        XCTAssertEqual(editor.value as? String, text)
+    }
+
+    func testArabicOriginalSukun() { checkOriginalSukun("ar") }
+    func testEnglishOriginalSukun() { checkOriginalSukun("en") }
+}

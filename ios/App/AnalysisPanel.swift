@@ -277,13 +277,21 @@ struct AnalysisPanel: View {
                 fact("analysis.root", d.root)
                 fact("analysis.pattern", d.pattern)
                 fact("analysis.role", arabic ? d.role : d.roleEN)
+                    .accessibilityIdentifier("analysis.role.\(word.id)")
                 fact("analysis.state", arabic ? d.state : d.stateEN)
+                    .accessibilityIdentifier("analysis.state.\(word.id)")
                 fact("analysis.sign", arabic ? d.sign : d.signEN)
+                    .accessibilityIdentifier("analysis.sign.\(word.id)")
                 if let id = word.governor, let head = analysis.words.first(where: { $0.id == id }) {
                     fact("analysis.governor", head.full)
+                        .accessibilityIdentifier("analysis.governor.\(word.id)")
                 }
                 fact("analysis.why", arabic ? d.reason : d.reasonEN)
-                if !word.protected, let note = ArabicPause.guidance(word.full, decision: d),
+                if let vowel = d.linkingVowel {
+                    let link: LocalizedStringKey = vowel == "َ" ? "analysis.linkingFatha" : "analysis.linkingKasra"
+                    Label(link, systemImage: "waveform")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if !word.protected, let note = ArabicPause.guidance(word.full, decision: d),
                    !d.uncertain || (note == .connected && d.linkedReading) {
                     fact("analysis.pause", arabic ? note.ar : note.en)
                 }

@@ -177,3 +177,8 @@
 "fixture.writer.switch" = "Switch language and text size";
 "fixture.writer.short" = "Replace with a short example";
 "fixture.writer.paste" = "Paste the copied result";
+
+"writing.sukun" = "Show underlying sukūn";
+"writing.sukunHint" = "Show sukūn in place of identified linking vowels. Typed marks and protected quotations stay unchanged.";
+"analysis.linkingFatha" = "The nūn of مِنْ takes fatha here in connected speech. Its underlying vowel mark is sukūn.";
+"analysis.linkingKasra" = "The linking kasra separates two vowelless consonants. Showing the underlying sukūn leaves the analysis unchanged.";

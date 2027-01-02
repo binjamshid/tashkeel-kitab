@@ -21,6 +21,7 @@ struct WritingView: View {
     @State private var choiceRevision = 0
     @State private var choiceSource: UInt64?
     @State private var completionOnly = false
+    @State private var underlyingSukun = false
     @State private var showWitnesses = false
     @State private var showWorkshop = false
     @State private var mode: VowelMode = .full
@@ -220,6 +221,22 @@ struct WritingView: View {
                 }))
                 .accessibilityIdentifier("tashkeel.fill")
             }
+            if mode != .literal, case let .forms(analysis) = review?.result,
+               review?.sourceRevision == source.snapshot.revision, analysis.hasLinkingVowels {
+                Toggle(isOn: Binding(get: { underlyingSukun }, set: { value in
+                    guard underlyingSukun != value else { return }
+                    underlyingSukun = value
+                    invalidateChoices()
+                })) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("writing.sukun")
+                        Text("writing.sukunHint").font(.footnote).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("tashkeel.sukun")
+            }
             previewContent(preview)
                 .frame(maxWidth: .infinity, minHeight: 58, alignment: .topLeading)
                 .padding(12)
@@ -372,7 +389,7 @@ struct WritingView: View {
         }
         guard !Task.isCancelled, source.snapshot.revision == job.sourceRevision,
               choiceRevision == job.choiceRevision, stopped != job else { return }
-        let result = await vocalizer.review(snapshot.text, choices: choices)
+        let result = await vocalizer.review(snapshot.text, choices: choices, underlyingSukun: underlyingSukun)
         guard let result, !Task.isCancelled, source.snapshot.revision == job.sourceRevision,
               choiceRevision == job.choiceRevision, stopped != job else { return }
         review = PassageReview(sourceRevision: job.sourceRevision, choiceRevision: job.choiceRevision, result: result)

@@ -36,11 +36,12 @@ struct ArabicWriter {
         }
     }
 
-    func review(_ text: String, choices: [Int: String]) -> PassageReview.Result? {
+    func review(_ text: String, choices: [Int: String], underlyingSukun: Bool = false) -> PassageReview.Result? {
         guard !Task.isCancelled else { return nil }
         guard let engine else { return .fontUnavailable }
         let analysis = engine.analyze(text, choices: choices, scorer: scorer, sentence: providers?.sentence,
-                                      selection: providers?.selection, syntax: providers?.syntax)
+                                      selection: providers?.selection, syntax: providers?.syntax,
+                                      underlyingSukun: underlyingSukun)
         guard !Task.isCancelled else { return nil }
         guard let analysis, analysis.forms.raw.utf8.elementsEqual(text.utf8) else { return .invalidPrediction }
         return .forms(analysis)
@@ -52,10 +53,10 @@ struct ArabicWriter {
 actor PassageVocalizer {
     private var reader: ArabicWriter?
 
-    func review(_ text: String, choices: [Int: String]) -> PassageReview.Result? {
+    func review(_ text: String, choices: [Int: String], underlyingSukun: Bool = false) -> PassageReview.Result? {
         guard !Task.isCancelled else { return nil }
         if reader == nil { reader = ArabicWriter() }
-        return reader?.review(text, choices: choices)
+        return reader?.review(text, choices: choices, underlyingSukun: underlyingSukun)
     }
 
     func releaseFont() { reader = nil }

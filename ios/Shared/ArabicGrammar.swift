@@ -29,6 +29,9 @@ struct ArabicGrammar {
         var linkedReading = false
         /// Its arguments share the analysis of an imperfect with a prefixed particle.
         var boundImperfect = false
+        /// A pronunciation option at this exact boundary. The underlying
+        /// inflection and its carrier stay the same in both displays.
+        var linkingVowel: Unicode.Scalar?
         /// Construction-specific links illustrate a rule even when another
         /// interpretation has the same visible role and spelling.
         var illustrationIDs: [String] = []
@@ -3063,5 +3066,30 @@ extension ArabicGrammar {
         d.linkedReading = true
         d.cuts = (prefixed ? [1] : []) + (t.suffix.isEmpty ? [] : [t.end + 1])
         return d
+    }
+}
+
+extension ArabicGrammar {
+    /// Project the original sukūn of a positively identified linking vowel.
+    /// Do not infer sukūn from a kasra alone. In particular the kasra of a
+    /// pronoun and the vowel left by deletion of a weak letter stay intact.
+    static func unlinked(_ reading: String, decision d: Decision,
+                         source: String, following: String) -> (String, Unicode.Scalar)? {
+        guard d.hasResolvedRole, d.reading == reading, let final = reading.last?.unicodeScalars,
+              let vowel = final.first(where: ArabicMarks.short), vowel == kasra || vowel == fatha,
+              final.count == 2, let last = final.first, let typed = source.last?.unicodeScalars,
+              typed.count == 1, typed.first == last, let next = following.unicodeScalars.first,
+              next == "ا", Token(following, baseline: following).beginsWithWasl else { return nil }
+        let preposition = d.role == "حرف جر" && reading.hasSuffix("مِنَ")
+        let interrogative = d.role == questionRole.ar && reading.hasSuffix("مَنِ")
+        let verb = vowel == kasra && d.carrier == source.count-1 && d.sign.contains("السكون")
+            && (d.state == "مجزوم" || d.pos == "فعل أمر")
+        let feminine = vowel == kasra && last == "ت" && d.pos.hasPrefix("فعل ماض")
+            && d.sign.contains("الفتح") && reading.dropLast().last?.unicodeScalars.contains(fatha) == true
+        guard preposition || interrogative || verb || feminine else { return nil }
+        var result = String(reading.dropLast())
+        result.unicodeScalars.append(last)
+        result.unicodeScalars.append(sukun)
+        return (result, vowel)
     }
 }

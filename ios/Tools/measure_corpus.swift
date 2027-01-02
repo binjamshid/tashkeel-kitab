@@ -20,6 +20,8 @@ struct CorpusProbe {
         let trace = CommandLine.arguments.last == "--selection-data"
         var args = CommandLine.arguments
         if morphology || trace { args.removeLast() }
+        let underlying = args.last == "--underlying-sukun"
+        if underlying { args.removeLast() }
         var syntax: ArabicSyntax?
         if args.count >= 6, args[args.count-3] == "--syntax" {
             syntax = ArabicSyntax(url: URL(fileURLWithPath: args[args.count-2]), expectedDigest: args.last!)
@@ -48,7 +50,7 @@ struct CorpusProbe {
                 var evidence = [ArabicSelection.Evidence]()
                 let inspect: ((ArabicSelection.Evidence) -> Void)? = trace ? { evidence.append($0) } : nil
                 guard let result = engine.analyze(line, scorer: model, sentence: sentence, selection: selection, syntax: syntax,
-                                                  observe: inspect),
+                                                  underlyingSukun: underlying, observe: inspect),
                       result.forms.raw.utf8.elementsEqual(line.utf8) else { throw Failure.invalidOutput }
                 if trace {
                     print(String(decoding: try encoder.encode(evidence), as: UTF8.self))

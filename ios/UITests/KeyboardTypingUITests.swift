@@ -341,3 +341,92 @@ final class KeyboardTypingUITests: XCTestCase {
         XCTAssertNotEqual(preview.label, "كَتَبَ")
     }
 }
+
+extension KeyboardTypingUITests {
+    /// Switching input methods is an OS operation. Use the installed English
+    /// keyboard for the iPad pinch and return to Tashkeel in the given frame.
+    /// Pinching the extension's own view need not resize the system window.
+    func testSystemKeyboardTransitionPreservesTextAndRestoresLayout() {
+        let letter = key("key.text.643")
+        let dismiss = key("key.dismiss")
+        let english = app.keyboards.firstMatch
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let fullWidth = letter.frame.width
+        XCTAssertTrue(fullWidth > 0 && letter.isHittable)
+        if pad { XCTAssertTrue(dismiss.exists) }
+        typeLetters("كتب")
+        expect("كتب", in: paragraph)
+
+        func chooseEnglish() -> Bool {
+            let own = key("key.globe")
+            let globe = own.exists && own.isHittable ? own : app.buttons["Next keyboard"].firstMatch
+            guard globe.waitForExistence(timeout: 6), globe.isHittable else { return false }
+            globe.press(forDuration: 0.8)
+            let row = app.cells.matching(NSPredicate(format: "label CONTAINS[c] %@", "English")).firstMatch
+            guard row.waitForExistence(timeout: 5), row.isHittable else {
+                paragraph.tap()
+                return false
+            }
+            row.tap()
+            return english.waitForExistence(timeout: 6) && letter.waitForNonExistence(timeout: 6)
+        }
+
+        func fullTablet() -> Bool {
+            guard english.waitForExistence(timeout: 6) else { return false }
+            if english.frame.width > 550 { return true }
+            let more = app.buttons["More"].firstMatch
+            if more.waitForExistence(timeout: 2) && more.isHittable {
+                more.tap()
+                let full = app.buttons["Full"].firstMatch
+                if full.waitForExistence(timeout: 4) && full.isHittable { full.tap() }
+            } else {
+                english.pinch(withScale: 3, velocity: 2)
+            }
+            let expanded = XCTNSPredicateExpectation(predicate: NSPredicate { _,_ in
+                english.exists && english.frame.width > 550
+            }, object: english)
+            return XCTWaiter.wait(for: [expanded], timeout: 8) == .completed
+        }
+
+        func restore() {
+            if letter.exists && (!pad || dismiss.exists && letter.frame.width >= fullWidth * 0.85) { return }
+            if letter.exists && !chooseEnglish() { return XCTFail("Cannot reach the system keyboard") }
+            if pad { XCTAssertTrue(fullTablet(), "The system keyboard did not return to full width") }
+            chooseKeyboardIfNeeded(in: paragraph)
+        }
+
+        // Keep restoration enabled even if the OS rejects a gesture.
+        continueAfterFailure = true
+        defer {
+            restore()
+            XCTAssertTrue(letter.waitForExistence(timeout: 7))
+            if pad { XCTAssertTrue(dismiss.waitForExistence(timeout: 6)) }
+            XCTAssertGreaterThan(letter.frame.width, fullWidth * 0.85)
+        }
+        guard chooseEnglish() else { return XCTFail("Enable the English system keyboard for transition tests") }
+        if pad {
+            guard english.frame.width > 550 else { return XCTFail("The system keyboard was already compact") }
+            english.pinch(withScale: 0.24, velocity: -1.7)
+            let shrunk = XCTNSPredicateExpectation(predicate: NSPredicate { _,_ in
+                english.exists && english.frame.width < 550
+            }, object: english)
+            guard XCTWaiter.wait(for: [shrunk], timeout: 8) == .completed else {
+                return XCTFail("The system keyboard did not float")
+            }
+        }
+        chooseKeyboardIfNeeded(in: paragraph)
+        tap("mode.literal")
+        if pad {
+            XCTAssertLessThan(letter.frame.width, fullWidth * 0.8)
+            XCTAssertFalse(dismiss.exists)
+        }
+        typeLetters("ت")
+        expect("كتبت", in: paragraph)
+        capture(pad ? "Typed in floating keyboard" : "Typed after keyboard switch")
+        restore()
+        tap("mode.literal")
+        typeLetters("ه")
+        expect("كتبته", in: paragraph)
+        capture("Restored keyboard with retained text")
+    }
+}

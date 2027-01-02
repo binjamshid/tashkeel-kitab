@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the underlying sukūn of an identified linking vowel, such as the fatha of مِنَ, without changing the analysis. Typed marks and protected quotations stay as written. The explanation names the linking vowel.
+
 - Accept a larger keyboard model in its own pinned format. A keyboard file cannot be opened as the editor model, or the reverse.
 
 - Report an interrupted desktop font job separately from an unreadable font. Preserve a completed worker response even when the process has already exited.

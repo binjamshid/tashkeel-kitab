@@ -529,4 +529,56 @@ final class AnalysisTests: XCTestCase {
         }
     }
 
+    func testOriginalSukunIsAnOptionalRealizationNotAChangeOfCase() async throws {
+        let reader = PassageVocalizer()
+        for (text, offset, connected, underlying) in [
+            ("عاد المسافر من الرحلة", 2, "مِنَ", "مِنْ"),
+            ("من المدرسةِ", 0, "مِنَ", "مِنْ"),
+            ("مَن الطالبُ؟", 0, "مَنِ", "مَنْ"),
+            ("لم يكتب الطالب", 1, "يَكْتُبِ", "يَكْتُبْ"),
+            ("فليكتب الطالب الدرس", 0, "فَلْيَكْتُبِ", "فَلْيَكْتُبْ"),
+            ("اقرأ الكتاب فتفهم", 0, "اِقْرَأِ", "اِقْرَأْ"),
+            ("جاءت الطالبة", 0, "جَاءَتِ", "جَاءَتْ"),
+            ("اجتهدت الطالبة اجتهادا", 0, "اِجْتَهَدَتِ", "اِجْتَهَدَتْ")
+        ] {
+            guard case let .forms(a) = await reader.review(text, choices: [:]),
+                  case let .forms(b) = await reader.review(text, choices: [:], underlyingSukun: true)
+            else { XCTFail(text); return }
+            XCTAssertEqual(a.words[offset].full, connected, text)
+            XCTAssertEqual(b.words[offset].full, underlying, text)
+            XCTAssertTrue(a.hasLinkingVowels && b.hasLinkingVowels, text)
+            XCTAssertEqual(a.words.map(\.governor), b.words.map(\.governor), text)
+            XCTAssertEqual(a.words.map(\.decision.role), b.words.map(\.decision.role), text)
+            XCTAssertEqual(a.words.map(\.decision.sign), b.words.map(\.decision.sign), text)
+            XCTAssertEqual(a.words.map(\.decision.state), b.words.map(\.decision.state), text)
+            XCTAssertEqual(a.words.map(\.id), b.words.map(\.id), text)
+            for i in a.words.indices where i != offset {
+                XCTAssertEqual(a.words[i].full, b.words[i].full, text)
+            }
+            XCTAssertTrue(b.forms.raw.utf8.elementsEqual(text.utf8), text)
+            XCTAssertFalse(b.words[offset].conflict, text)
+        }
+    }
+
+    func testRenderingUnderlyingSukunCannotRewriteAWeakStemAnAcceptedFormOrAQuotation() async throws {
+        let reader = PassageVocalizer()
+        let source = try XCTUnwrap(ArabicWitness.shared.verse(chapter: 2, number: 25))
+        for text in ["مِنَ المدرسة", "منْ البيت", "قَرَأْتِ الدرس", "جَاءَتِ الطالبة", "اتق الله تفلح",
+                     "لم يرم الكرة", "من. الدار", "قرأت كتاب الطالب", "في البيت", source.text] {
+            guard case let .forms(a) = await reader.review(text, choices: [:]),
+                  case let .forms(b) = await reader.review(text, choices: [:], underlyingSukun: true)
+            else { XCTFail("Missing pair"); return }
+            XCTAssertFalse(a.hasLinkingVowels, text)
+            XCTAssertTrue(b.forms.full.utf8.elementsEqual(a.forms.full.utf8), text)
+            XCTAssertTrue(b.forms.raw.utf8.elementsEqual(text.utf8), text)
+            if text == source.text { XCTAssertTrue(b.forms.full.utf8.elementsEqual(source.text.utf8)) }
+        }
+        let input = "من المدرسةِ"
+        guard case let .forms(chosen) = await reader.review(input, choices: [0: "مِنَ"], underlyingSukun: true) else {
+            return XCTFail("No review")
+        }
+        XCTAssertEqual(chosen.words[0].full, "مِنَ")
+        XCTAssertFalse(chosen.hasLinkingVowels)
+    }
+
 }
