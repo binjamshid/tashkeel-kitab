@@ -56,6 +56,28 @@ class PairTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     list(probe_output(["probe"], ["قال"], mode))
 
+    def test_sukun_comparison_has_identical_inputs_models_and_unmodified_readings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "two-inputs"
+            source.write_text("مِنْ\nعَنْ\n", encoding="utf-8")
+            args = ["paired_readings", str(source), "--mode", "editor", "--font", str(source),
+                    "--probe", str(source), "--sentence", str(source), "--syntax", str(source), "--compare-sukun"]
+            with patch.object(sys, "argv", args), \
+                    patch("paired_readings.probe_output", side_effect=[["مِنَ","عَنْ"],["مِنْ","عَنْ"]]) as run, \
+                    patch("builtins.print") as report:
+                main()
+            original, alternative = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(alternative, [*original, "--underlying-sukun"])
+            self.assertEqual(run.call_args_list[0].args[1], run.call_args_list[1].args[1])
+            result = json.loads(report.call_args.args[0])
+            self.assertEqual(result["conventions"], {"baseline":"connected", "candidate":"underlying_sukun"})
+            self.assertEqual(result["baseline"]["numerator"]["last"], 1)
+            self.assertEqual(result["candidate"]["numerator"]["last"], 2)
+            self.assertEqual(result["sha256"]["reference"], result["sha256"]["font"])
+            with patch.object(sys, "argv", args + ["--prior-sentence", str(source)]):
+                with self.assertRaisesRegex(ValueError, "single editor"):
+                    main()
+
     def test_comparing_editor_fits_requires_two_distinct_models_and_the_same_context(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)

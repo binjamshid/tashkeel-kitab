@@ -19,9 +19,12 @@ BYTE_COUNT = 4567526
 
 
 def decode(raw):
-    layouts = {b"TKBIDI01": (BYTE_COUNT, 192), b"TKKEYS01": (621542, 64),
-               b"TKKEYS02": (1671206, 112), b"TKSYNT01": (2455228, 128)}
-    size, h = layouts.get(bytes(raw[:8]), (0, 0))
+    # Inferring the surface from width would give a TKKEYS03 reader
+    # access to a whole sentence during the comparison.
+    layouts = {b"TKBIDI01": (BYTE_COUNT, 192, "editor"), b"TKKEYS01": (621542, 64, "keys"),
+               b"TKKEYS02": (1671206, 112, "keys"), b"TKKEYS03": (BYTE_COUNT, 192, "keys"),
+               b"TKSYNT01": (2455228, 128, "syntax")}
+    size, h, mode = layouts.get(bytes(raw[:8]), (0, 0, None))
     if not size or len(raw) != size:
         raise ValueError("Invalid sentence artifact")
     values = np.frombuffer(raw, dtype="<f2", offset=8).astype(np.float32)
@@ -34,7 +37,7 @@ def decode(raw):
         array = values[cursor:cursor+n].reshape(shape)
         cursor += n
         return array
-    syntax = h == 128
+    syntax = mode == "syntax"
     embeddings = ([take(37, 8), take(16384, 32)] if syntax else
                   [take(145, 80), take(17, 16), take(17, 16), take(15, 16)])
     units = 160 if syntax else 128
@@ -44,16 +47,16 @@ def decode(raw):
     output = take(labels, 2*h), take(labels)
     if cursor != len(values) or any(np.any(x[0]) for x in embeddings):
         raise ValueError("Invalid padding or size")
-    return embeddings, recurrent, output
+    return embeddings, recurrent, output, mode
 
 
 def forward(model, text):
-    embeddings, layers, (head, bias) = model
+    embeddings, layers, (head, bias), mode = model
     words = [parse(word) for word in text.split()]
     if not words or any(word is None for word in words):
         raise ValueError("Bad comparison input")
     hidden = layers[0][1].shape[1]
-    if hidden == 128:
+    if mode == "syntax":
         n, width = len(words), 32
         X = np.zeros((width, 160), dtype=np.float32)
         for i, (bare, _, _) in enumerate(words):
@@ -61,7 +64,7 @@ def forward(model, text):
             X[i, :128] = embeddings[0][codes[:16]].reshape(-1)
             X[i, 128:] = embeddings[1][codes[-1]]
     else:
-        if hidden in (64, 112):
+        if mode == "keys":
             words = words[-3:]
         features = np.array(encode([(word, code) for word, code, _ in words]), dtype=np.int32)
         n = len(features)
@@ -82,7 +85,7 @@ def forward(model, text):
                 out[t, direction*hidden:(direction+1)*hidden] = h
         X = out
     logits = X[:n] @ head.T + bias
-    if hidden == 128:
+    if mode == "syntax":
         result = []
         for i, scores in enumerate(logits):
             pos, relation, tag, dist = (int(field.argmax()) for field in np.split(scores, [14, 26, 33]))
@@ -94,14 +97,14 @@ def forward(model, text):
         compatible = [c for c in range(15) if (not (hint & 8) or c & 8)
                       and (not (hint & 7) or (hint & 7) == (c & 7))]
         result.append(max(compatible, key=scores.__getitem__))
-    return bytes(result[-len(words[-1][0]):] if hidden in (64, 112) else result)
+    return bytes(result[-len(words[-1][0]):] if mode == "keys" else result)
 
 
 def compare(file, program, cases=CASES):
     raw = file.read_bytes()
     model = decode(raw)
     digest = sha256(raw).hexdigest()
-    mode = {b"TKBIDI01": "editor", b"TKKEYS01": "keys", b"TKKEYS02": "keys", b"TKSYNT01": "syntax"}[raw[:8]]
+    mode = model[3]
     p = subprocess.run([program, file, digest, mode], input="\n".join(cases)+"\n", capture_output=True,
                        text=True, check=True)
     letters = 0

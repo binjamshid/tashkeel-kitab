@@ -25,27 +25,34 @@ MAGIC = b"TKBIDI01"
 
 
 class SentenceModel(nn.Module):
-    def __init__(self, *, keyboard=False, wide=False):
+    def __init__(self, *, keyboard=False, wide=False, large_prefix=False):
         super().__init__()
         self.symbol = nn.Embedding(145, 80, padding_idx=0)
         self.start = nn.Embedding(17, 16, padding_idx=0)
         self.end = nn.Embedding(17, 16, padding_idx=0)
         self.hint = nn.Embedding(15, 16, padding_idx=0)
         self.keyboard = keyboard
-        if wide and not keyboard:
-            raise ValueError("Wider prefix mode only applies to the keyboard")
-        self.magic = (b"TKKEYS02" if wide else b"TKKEYS01") if keyboard else MAGIC
-        hidden = (112 if wide else 64) if keyboard else HIDDEN
+        if (wide and large_prefix) or ((wide or large_prefix) and not keyboard):
+            raise ValueError("Choose a single keyboard layout")
+        if large_prefix:
+            self.magic, hidden = b"TKKEYS03", HIDDEN
+        elif keyboard:
+            self.magic, hidden = (b"TKKEYS02", 112) if wide else (b"TKKEYS01", 64)
+        else:
+            self.magic, hidden = MAGIC, HIDDEN
         self.encoder = nn.LSTM(128, hidden, LAYERS, batch_first=True, bidirectional=True,
-                               dropout=.18 if wide else .24)
-        self.dropout = nn.Dropout(.12 if wide else .18)
+                               dropout=.18 if wide or large_prefix else .24)
+        self.dropout = nn.Dropout(.12 if wide or large_prefix else .18)
         self.output = nn.Linear(hidden * 2, 15)
 
-    def forward(self, features, hints):
+    def hidden_states(self, features, hints):
         inputs = torch.cat((self.symbol(features[..., 0]), self.start(features[..., 1]),
                             self.end(features[..., 2]), self.hint(hints)), dim=-1)
         context, _ = self.encoder(self.dropout(inputs))
-        return self.output(self.dropout(context))
+        return self.dropout(context)
+
+    def forward(self, features, hints):
+        return self.output(self.hidden_states(features, hints))
 
 
 def weights(model):
@@ -74,7 +81,8 @@ def encode(model):
 
 def restore(model, raw, digest):
     """Load an authenticated predictor as an initialization without pickle."""
-    expected = {MAGIC: 4_567_526, b"TKKEYS01": 621_542, b"TKKEYS02": 1_671_206}
+    expected = {MAGIC: 4_567_526, b"TKKEYS01": 621_542, b"TKKEYS02": 1_671_206,
+                b"TKKEYS03": 4_567_526}
     if (model.keyboard != (model.magic != MAGIC) or sha256(raw).hexdigest() != digest or raw[:8] != model.magic
             or len(raw) != expected.get(model.magic)):
         raise ValueError("Invalid predictor initialization")

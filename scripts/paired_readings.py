@@ -126,6 +126,8 @@ def main():
     cli.add_argument("--font", type=Path)
     cli.add_argument("--keys", type=Path)
     cli.add_argument("--prior-sentence", type=Path, help="Compare two editor fits with identical fonts and syntax")
+    cli.add_argument("--compare-sukun", action="store_true",
+                     help="Compare underlying sukūn against connected reading with the same editor and resources")
     model_arguments(cli)
     args = cli.parse_args()
     keyboard = args.mode in {"direct", "committed"}
@@ -134,8 +136,10 @@ def main():
     require(args.mode == "editor" or not (args.sentence or args.selection or args.syntax), "editor resources in another mode")
     require(not args.prior_sentence or args.mode == "editor" and args.sentence and not args.selection,
             "two editor weights without a separate selection policy are required")
+    require(not args.compare_sukun or (args.mode == "editor" and not args.prior_sentence),
+            "sukūn comparison requires a single editor configuration")
     paths = {k: v for k, v in vars(args).items() if isinstance(v, Path)}
-    paths["reference"] = args.font if args.prior_sentence else PINNED
+    paths["reference"] = args.font if args.prior_sentence or args.compare_sukun else PINNED
     if args.probe:
         paths["scorer"] = TABLES
     def identities():
@@ -157,6 +161,9 @@ def main():
         else:
             providers, _ = probe_arguments(args.sentence, args.selection, args.syntax)
             args_new = [args.probe, args.font, TABLES, *providers]
+            if args.compare_sukun:
+                args_old = args_new
+                args_new = [*args_old, "--underlying-sukun"]
             if args.prior_sentence:
                 require(before["prior_sentence"] != before["sentence"], "identical editor fits")
                 previous, _ = probe_arguments(args.prior_sentence, None, args.syntax)
@@ -165,6 +172,8 @@ def main():
     report = evaluate(rows, baseline, candidate, ignore_dagger=not args.news)
     require(before == identities(), "input changed during measurement")
     report.update(mode=args.mode, sha256=before, coverage=coverage, ignore_dagger=not args.news)
+    if args.compare_sukun:
+        report["conventions"] = dict(baseline="connected", candidate="underlying_sukun")
     print(json.dumps(report, indent=2, allow_nan=False))
 
 

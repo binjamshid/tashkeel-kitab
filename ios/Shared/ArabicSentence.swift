@@ -153,8 +153,8 @@ struct ArabicSentence: Sendable {
 
     init?(url: URL?, expectedDigest: String, keyboard: Bool = false) {
         keyboardOnly = keyboard
-        // Only admit the two known prefix layouts. Each requires its own
-        // complete size, signature and bundle digest, checked before decoding.
+        // The largest prefix and editor have the same tensor dimensions.
+        // The requested surface, full size, header and digest must all match.
         let layout: (width: Int, bytes: Int, magic: String)
         if keyboard {
             guard let url, url.isFileURL, (url.host ?? "").isEmpty,
@@ -162,6 +162,7 @@ struct ArabicSentence: Sendable {
             switch size {
             case Self.keyboardBytes: layout = (64, Self.keyboardBytes, "TKKEYS01")
             case Self.wideKeyboardBytes: layout = (112, Self.wideKeyboardBytes, "TKKEYS02")
+            case Self.byteCount: layout = (192, Self.byteCount, "TKKEYS03")
             default: return nil
             }
         } else { layout = (192, Self.byteCount, "TKBIDI01") }

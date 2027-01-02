@@ -111,6 +111,20 @@ class SentenceInputs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "truncated"):
             keyboard_windows(x, ids[3:4], 6)
 
+    def test_large_keyboard_keeps_only_the_pending_word_regardless_of_width(self):
+        from check_sentence import BYTE_COUNT, decode, forward
+        raw = bytearray(BYTE_COUNT)
+        raw[:8] = b"TKKEYS03"
+        raw[-21] = 0x40
+        keys = decode(raw)
+        for phrase in ("رأى من قبل عِلْم", "في عِلْم", "عِلْم"):
+            self.assertEqual(forward(keys, phrase), bytes([6, 7, 4]))
+        raw[:8] = b"TKBIDI01"
+        self.assertEqual(len(forward(decode(raw), "في عِلْم")), 5)
+        raw[:8] = b"TKKEYS02"
+        with self.assertRaisesRegex(ValueError, "artifact"):
+            decode(raw)
+
     def test_second_keyboard_format_never_becomes_an_editor(self):
         from check_sentence import decode, forward
         raw = bytearray(1_671_206)

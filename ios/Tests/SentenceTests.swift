@@ -148,4 +148,35 @@ final class SentenceTests: XCTestCase {
         XCTAssertEqual(feminine.select(local: "قَرَأْتُ", decision: speaker, words: 1, allLabeled: true, pending: true),
                        "قَرَأْتُ")
     }
+
+    func testEqualSizeEditorAndKeyboardReadersRequireDistinctHeadersAndPins() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var raw = Data("TKKEYS03".utf8) + Data(count: ArabicSentence.byteCount - 8)
+        raw[raw.count - 21] = 0x40
+        func digest(_ data: Data) -> String {
+            SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        }
+        let keyboardPin = digest(raw)
+        try raw.write(to: file)
+        let model = try XCTUnwrap(ArabicSentence(url: file, expectedDigest: keyboardPin, keyboard: true))
+        XCTAssertTrue(model.keyboardOnly)
+        XCTAssertNil(ArabicSentence(url: file, expectedDigest: keyboardPin))
+        let left = ["قَرَأَ", "من", "قبل", "عِلْم"]
+        let result = try XCTUnwrap(model.predict(left))
+        XCTAssertEqual(result.count, left.count)
+        XCTAssertTrue(result.dropLast().allSatisfy { $0 == nil })
+        XCTAssertEqual(result.last??.full, "عِلْمَ")
+        let other = try XCTUnwrap(model.predict(["كَلِمَة", "من", "قبل", "عِلْم"]))
+        XCTAssertEqual(result.last??.full, other.last??.full)
+        let editor = Data("TKBIDI01".utf8) + raw.dropFirst(8)
+        try editor.write(to: file)
+        XCTAssertNotNil(ArabicSentence(url: file, expectedDigest: digest(editor)))
+        XCTAssertNil(ArabicSentence(url: file, expectedDigest: keyboardPin, keyboard: true))
+        XCTAssertNil(ArabicSentence(url: file, expectedDigest: digest(editor), keyboard: true))
+        raw[9] = 0x7c
+        try raw.write(to: file)
+        XCTAssertNil(ArabicSentence(url: file, expectedDigest: digest(raw), keyboard: true))
+    }
+
 }

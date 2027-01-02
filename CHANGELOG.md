@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Accept a larger keyboard model in its own pinned format. A keyboard file cannot be opened as the editor model, or the reverse.
+
 - Report an interrupted desktop font job separately from an unreadable font. Preserve a completed worker response even when the process has already exited.
 
 - Propose a genitive analysis for a bare short noun phrase when the printed ending, case and an earlier nominal head agree. Keep the original nominative available and flag the suggestion for review.
