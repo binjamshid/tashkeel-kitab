@@ -167,6 +167,69 @@ final class LayoutActionTests: XCTestCase {
         XCTAssertEqual(idle.filter(\.isSelected).map(\.command), [.action(.selectMode(.literal))])
     }
 
+    @MainActor
+    func testBilingualReadingReviewSupportsVoiceOverAndAppliesOnlyTheDisplayedChoice() throws {
+        let plugins = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let keyboard = plugins.appendingPathComponent("TashkeelKeyboard.appex")
+        for (language, endings, next, apply) in [
+            ("ar", "الأواخر", "الصيغة أو القراءة التالية", "تطبيق على النص المحدّد"),
+            ("en", "Endings", "Next form or reading", "Apply to the selection")
+        ] {
+            let localized = try XCTUnwrap(Bundle(url: keyboard.appendingPathComponent(language + ".lproj")))
+            let view = KeyboardSurfaceView(strings: .init(bundle: localized))
+            view.frame.size = CGSize(width: 320, height: 247)
+            view.semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            try host(view)
+            defer { view.removeFromSuperview() }
+            var emitted: [KeyboardSurfaceAction] = []
+            view.onAction = { emitted.append($0) }
+            view.update(snapshot: .init(), traits: .init())
+            view.layoutIfNeeded()
+            let mode = try button("keyboard.mode.endings", in: view)
+            XCTAssertEqual(mode.accessibilityLabel, endings)
+            XCTAssertFalse(try XCTUnwrap(mode.accessibilityHint).contains("hint."))
+            XCTAssertTrue(mode.accessibilityActivate())
+            XCTAssertEqual(emitted, [.selectMode(.endings)])
+            emitted.removeAll()
+
+            var snapshot = KeyboardSurfaceSnapshot(mode: .endings, revision: 8, candidates: [
+                .init(mode: .endings, text: "علمٌ"),
+                .init(mode: .full, text: "عِلْمٌ"),
+                .init(mode: .literal, text: "علم"),
+                .init(mode: .full, text: "عَلَمٌ", variant: .reading(0)),
+                .init(mode: .full, text: "عَلِمَ", variant: .reading(1))
+            ])
+            view.update(snapshot: snapshot, traits: .init())
+            view.layoutIfNeeded()
+            let original = try button("keyboard.candidate.literal", in: view)
+            let reading = try button("keyboard.candidate.alternative.0", in: view)
+            let more = try button("keyboard.candidate.more", in: view)
+            XCTAssertEqual(reading.center.x < original.center.x, language == "en")
+            XCTAssertGreaterThanOrEqual(more.frame.width, 44)
+            XCTAssertTrue(more.accessibilityActivate())
+            let body = try XCTUnwrap(try visibleSubview("keyboard.candidate.preview", in: view) as? UITextView)
+            let advance = try button("keyboard.candidate.next", in: view)
+            let confirm = try button("keyboard.candidate.apply", in: view)
+            XCTAssertEqual(advance.accessibilityLabel, next)
+            XCTAssertEqual(confirm.accessibilityLabel, apply)
+            XCTAssertEqual(body.text, "عَلِمَ")
+            advance.sendActions(for: .touchUpInside)
+            XCTAssertEqual(body.text, "علمٌ")
+            for _ in 1...4 { advance.sendActions(for: .touchUpInside) }
+            XCTAssertEqual(body.text, "عَلِمَ")
+            XCTAssertTrue(emitted.isEmpty)
+            confirm.sendActions(for: .touchUpInside)
+            XCTAssertEqual(emitted, [.acceptCandidate(mode: .full, revision: 8, variant: .reading(1))])
+            view.layoutIfNeeded()
+            XCTAssertTrue(more.accessibilityActivate())
+            snapshot.revision += 1
+            view.update(snapshot: snapshot, traits: .init())
+            confirm.sendActions(for: .touchUpInside)
+            XCTAssertEqual(emitted.count, 1)
+            XCTAssertTrue(body.accessibilityValue?.isEmpty ?? true)
+        }
+    }
+
     func testOutOfOrderReleaseAndCancellationKeepTouchDownOrder() {
         var order = KeyboardTouchOrder<KeyboardSurfaceAction>()
         let first = order.begin()
@@ -711,7 +774,7 @@ final class LayoutActionTests: XCTestCase {
             traits.cursorDirection = rtl ? .rightToLeft : .leftToRight
             view.update(snapshot: .init(
                 mode: state.mode, revision: state.revision, hasPendingWord: state.hasPendingWord,
-                candidates: state.candidates.map { .init(mode: $0.mode, text: $0.text) }
+                candidates: state.candidates
             ), traits: traits)
             view.layoutIfNeeded()
         }

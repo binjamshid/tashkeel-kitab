@@ -7,6 +7,7 @@ enum VowelMode: String, CaseIterable, Sendable {
     case full
     case internalOnly
     case literal
+    case endings
 }
 
 struct VocalizedForms: Equatable, Sendable {
@@ -14,11 +15,23 @@ struct VocalizedForms: Equatable, Sendable {
     let full: String
     let internalOnly: String
 
+    let endings: String
+    let alternatives: [String]
+
+    init(raw: String, full: String, internalOnly: String, endings: String? = nil, alternatives: [String] = []) {
+        self.raw = raw
+        self.full = full
+        self.internalOnly = internalOnly
+        self.endings = endings ?? raw
+        self.alternatives = alternatives
+    }
+
     func text(for mode: VowelMode) -> String {
         switch mode {
         case .full: return full
         case .internalOnly: return internalOnly
         case .literal: return raw
+        case .endings: return endings
         }
     }
 
@@ -26,32 +39,57 @@ struct VocalizedForms: Equatable, Sendable {
         lhs.raw.utf8.elementsEqual(rhs.raw.utf8)
             && lhs.full.utf8.elementsEqual(rhs.full.utf8)
             && lhs.internalOnly.utf8.elementsEqual(rhs.internalOnly.utf8)
+            && lhs.endings.utf8.elementsEqual(rhs.endings.utf8)
+            && lhs.alternatives.elementsEqual(rhs.alternatives, by: { $0.utf8.elementsEqual($1.utf8) })
     }
 }
 
 // CTFont is immutable. Each call creates its own line, runs, and buffers.
 struct TashkeelEngine: @unchecked Sendable {
     static let maximumUTF16Length = 4_096
+    // Both pinned layouts keep the original Kitab glyph order. The
+    // appended substitution helpers must never escape as rendered text.
+    static let nativeGlyphCount = 1_448
 
     private static let fontSHA256 = "2968c37f4a56bc026bb657ad56750a98936c0f1ba5459d771e76f4742aaf9a37"
+    private static let contextualPins: [Int: (digest: String, glyphs: Int)] = [
+        16_601_512: ("211a3f00cb462ce6c5b3bf86a46a7fabee40c71f0932c23b6c4270f43504ccd7", 16_515),
+        16_772_212: ("e94262151e81440e2c5de27ec734e0e9db5db61fcc244d575608e622f705ebcb", 16_515),
+        16_818_644: ("24d6b4b162947860f49449f5a8cf556e1f32ab3c371c0d8b1782565c12558df0", 16_515),
+        16_845_448: ("65b037dd6ac8e97c9f38322dd334868a49d4b05cdf1c849e3dd55c905c4b2239", 16_796),
+    ]
     private let font: CTFont
     private let graphicsFont: CGFont
     private let glyphs: [EngineGlyph?]
 
     init?(fontURL: URL?) {
-        guard let fontURL, fontURL.isFileURL,
+        self.init(fontURL: fontURL, contextual: false)
+    }
+
+    static func contextual(url: URL?) -> Self? {
+        Self(fontURL: url, contextual: true)
+    }
+
+    private init?(fontURL: URL?, contextual: Bool) {
+        guard let fontURL, fontURL.isFileURL, (fontURL.host ?? "").isEmpty,
+              let info = try? fontURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey]),
+              info.isRegularFile == true, info.isSymbolicLink != true, let size = info.fileSize,
+              let digest = contextual ? Self.contextualPins[size]?.digest
+                                      : (size == 10_651_032 ? Self.fontSHA256 : nil),
               let data = try? Data(contentsOf: fontURL, options: .mappedIfSafe),
-              data.count == 10_651_032,
-              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == Self.fontSHA256,
+              data.count == size,
+              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest,
               let provider = CGDataProvider(data: data as CFData),
               let graphicsFont = CGFont(provider) else { return nil }
 
         let font = CTFontCreateWithGraphicsFont(graphicsFont, 24, nil, nil)
         let glyphCount = CTFontGetGlyphCount(font)
-        guard CTFontCopyPostScriptName(font) as String == "TashkeelKitab-Regular",
-              glyphCount == 2_210 else { return nil }
+        guard CTFontCopyPostScriptName(font) as String == (contextual ? "KitabBayan-Regular" : "TashkeelKitab-Regular"),
+              glyphCount == (contextual ? Self.contextualPins[data.count]?.glyphs : 2_210) else { return nil }
 
-        let glyphs: [EngineGlyph?] = (0..<glyphCount).map { index in
+        // Looking up a glyph name walks the font's post table. Skip the
+        // thousands of helpers. The bounds check in shape rejects escaped IDs.
+        let glyphs: [EngineGlyph?] = (0..<Self.nativeGlyphCount).map { index in
             guard index != 0,
                   let name = CTFontCopyNameForGlyph(font, CGGlyph(index)) as String? else { return nil }
             return EngineGlyph(name: name)

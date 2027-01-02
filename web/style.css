@@ -191,6 +191,8 @@ kbd {
   place-items: center;
   padding-top: 4px;
   font-family: "Tashkeel Kitab", serif;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   font-size: 20px;
   font-weight: 400;
   line-height: 1;
@@ -357,6 +359,8 @@ textarea#hero-proof {
   background: var(--surface);
   color: var(--ink);
   font-family: "Tashkeel Kitab", serif;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   font-size: 30px;
   line-height: 2.15;
   font-palette: --aid-blue;
@@ -524,6 +528,8 @@ h2 {
   border-radius: var(--r-md);
   padding: 16px 20px;
   font-family: "Tashkeel Kitab", serif;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   font-size: 38px;
   line-height: 2.05;
   font-palette: --aid-blue;
@@ -636,6 +642,8 @@ input[type="range"] {
 
 .tk-font {
   font-family: "Tashkeel Kitab", serif;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   font-palette: --aid-blue;
   font-feature-settings: "ss01" 0, "ss02" 0;
 }
@@ -834,6 +842,13 @@ textarea.pg-textarea:focus {
   text-align: start;
 }
 
+/* Shape continuous phrases across ordinary spaces. Preserve intentional runs
+   of white space in the source even on engines that shape those per word. */
+textarea#hero-proof:not(.plain):not(.keep-spacing),
+#playground .tk-font:not(.keep-spacing) {
+  white-space: pre-line;
+}
+
 .samples-row {
   display: flex;
   flex-wrap: wrap;
@@ -903,6 +918,8 @@ textarea.pg-textarea:focus {
 }
 .cp-source {
   font-family: "Tashkeel Kitab", serif;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   font-size: 32px;
   line-height: 2.1;
   font-palette: --aid-blue;

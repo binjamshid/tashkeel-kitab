@@ -44,7 +44,7 @@ def main():
         comparison = Path(folder) / "compare"
         source = ROOT / "ios"
         subprocess.run(
-            ["xcrun", "swiftc", "-O", "-swift-version", "5",
+            ["xcrun", "swiftc", "-O", "-swift-version", "5", "-Xcc", "-DACCELERATE_NEW_LAPACK",
              *sorted((source / "Shared").glob("*.swift")),
              source / "Tools" / "ComparePredictions.swift", "-o", comparison],
             check=True,

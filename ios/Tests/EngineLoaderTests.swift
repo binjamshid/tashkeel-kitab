@@ -38,9 +38,12 @@ final class EngineLoaderTests: XCTestCase {
         XCTAssertEqual(attempts, 2)
         XCTAssertEqual(maxConcurrent, 1)
         XCTAssertNotNil(loader.engine)
+        XCTAssertTrue(loader.hasReducedSuggestions)
         loader.prepare()
         XCTAssertEqual(attempts, 2)
         loader.discard()
         XCTAssertNil(loader.engine)
+        XCTAssertFalse(loader.hasReducedSuggestions)
+        XCTAssertNil(loader.predictor)
     }
 }

@@ -1,0 +1,18 @@
+ورشة خطوط تشكيل كتاب
+
+بعد فك الضغط، افتح ملف الخط بصيغة TTF أو OTF في مدير الخطوط واختر التثبيت إن كان مسموحًا.
+إذا كان الاسم مستخدمًا فألغِ التثبيت وصدّر نسخة باسم جديد. لا تستبدل الخط الأصلي.
+أعد فتح المحرر واختر العائلة الجديدة وجرّب نصًا عربيًا. يختلف دعم التشكيل بحسب البرنامج.
+صيغة WOFF2 مخصّصة لصفحات الويب. لا تضمّن الخط ولا توزّعه ما لم يسمح ترخيصه بذلك.
+الحركات التلقائية للعرض فقط. للحصول على حركات قابلة للنسخ استخدم تبويب نص يونيكود وراجع النتيجة.
+يحتوي ملف JSON على بصمات الملفات وإعدادات النسخة ونتائج التحقق. احتفظ بترخيص الخط الأصلي وإشعاراته.
+
+Tashkeel Kitab font workshop
+
+Extract the archive. Open the TTF or OTF in your font manager and install it if permitted.
+If that family already exists, cancel and export with a different name. Keep the original installed.
+Reopen your editor, choose the new family and try Arabic text. Shaping support varies by app.
+WOFF2 is for websites. Embed or distribute a face only within the rights granted by its licence.
+Automatic marks are visual. For copyable vowels, review suggestions in the Unicode text tab.
+The JSON report records file hashes, static coordinates and verification results. Keep the original
+font's licence and notices. Tashkeel-LICENSE.txt covers the bundled project, not your source font.

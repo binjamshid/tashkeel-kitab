@@ -1,19 +1,30 @@
 "mode.full" = "Full";
 "mode.internalOnly" = "Internal";
+"mode.endings" = "Endings";
 "mode.literal" = "Direct";
 "mode.menuValue" = "Vowel mode, %@";
 "hint.mode.full" = "Compose words with all predicted vowel marks.";
 "hint.mode.internalOnly" = "Compose words without inferred final short vowels, tanwin, or sukun.";
+"hint.mode.endings" = "Suggest word endings and keep your own marks.";
 "hint.mode.literal" = "Type directly. Enters any pending word as typed.";
-"hint.modeMenu" = "Choose Full, Internal, or Direct.";
+"hint.modeMenu" = "Choose Full, Internal, Endings, or Direct.";
 
+"candidate.alternative" = "Alternative reading";
+"candidate.original" = "Original";
+"candidate.complete" = "Complete missing marks";
 "candidate.pending" = "Pending word, %@";
-"candidate.form" = "%1$@ form, %2$@";
+"candidate.form" = "%1$@, %2$@";
 "candidate.rawFallback" = "No suggestions";
 "candidate.rawFallback.accessibility" = "Vowel suggestions unavailable. The pending word will be entered as typed.";
 "hint.candidatePending" = "Enter this form without adding a space. Hold to preview.";
 "hint.candidateSelection" = "Apply this form to the selected text. Hold to preview.";
+"hint.keepOriginal" = "Keep the selection unchanged. Hold to preview.";
 "review.open" = "Preview form";
+"review.more" = "Review all forms and readings";
+"review.next" = "Next form or reading";
+"review.apply" = "Apply to the selection";
+"review.keep" = "Keep the original selection";
+"review.insert" = "Enter this form without a space";
 "review.close" = "Close preview";
 "review.scrollForward" = "Scroll down";
 "review.scrollBack" = "Scroll up";
@@ -63,6 +74,7 @@
 "return.emergencyCall" = "Emergency Call";
 "return.continue" = "Continue";
 
+"feedback.reducedSuggestions" = "Using basic vowel suggestions";
 "feedback.engineUnavailable" = "Vowel suggestions unavailable";
 "feedback.invalidPrediction" = "Couldn’t suggest a form";
 "feedback.inputTooLong" = "Word too long for suggestions";

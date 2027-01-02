@@ -388,11 +388,11 @@ final class InputSessionTests: XCTestCase {
     }
 
     @MainActor
-    func testContextUsesAtMostTwoCompleteWordsAndStripsOnlyTemporaryMarks() async {
+    func testContextUsesAtMostTwoCompleteWordsWithExactManualMarks() async {
         let contexts = [
             ("قبل  السلام عليكم  ", "السلام عليكم ل"),
-            ("قبل  السَّلَامُ عَلَيْكُمْ  ", "السلام عليكم ل"),
-            (String(repeating: "س", count: 120) + " السَّلَامُ ", "السلام ل"),
+            ("قبل  السَّلَامُ عَلَيْكُمْ  ", "السَّلَامُ عَلَيْكُمْ ل"),
+            (String(repeating: "س", count: 120) + " السَّلَامُ ", "السَّلَامُ ل"),
             ("السَّلَامُ، ", "ل"),
             ("السَّلَامُ\n ", "ل"),
             ("السَّلَامُ\u{200c} ", "ل")
@@ -406,11 +406,136 @@ final class InputSessionTests: XCTestCase {
             }
             session.perform(.selectMode(.full))
             session.perform(.text("ل"))
-            XCTAssertEqual(requests, [request])
+            XCTAssertEqual(requests.count, 1)
+            assertBytes(requests.first, request)
             XCTAssertEqual(session.state.pendingText, "لَ")
             session.perform(.space)
             XCTAssertEqual(host.writes, [.insertion("لَ ")])
             assertBytes(host.before, before + "لَ ")
+        }
+    }
+
+    @MainActor
+    func testMarkedPassiveInformsEndingsWithoutChangingAcceptedWord() async throws {
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let host = InputFakeDocument(before: "كُتِبَ ")
+        let session = makeSession(host, predict: { engine.keyboardForms(for: $0) })
+        session.perform(.selectMode(.endings))
+        for letter in "الدرس" { session.perform(.text(String(letter))) }
+        let preview = session.state
+        assertBytes(preview.pendingText, "الدرسُ")
+        XCTAssertTrue(host.writes.isEmpty)
+        let full = try XCTUnwrap(preview.candidates.first { $0.mode == .full })
+        XCTAssertEqual(full.text, "الدَّرْسُ")
+        session.perform(.returnKey)
+        XCTAssertEqual(host.writes, [.insertion("الدرسُ")])
+        assertBytes(host.before, "كُتِبَ الدرسُ")
+    }
+
+    @MainActor
+    func testAlternativeHasItsOwnIdentityAndCannotCrossAnEditOrRefresh() async throws {
+        let host = InputFakeDocument()
+        let session = makeSession(host) { raw in
+            guard raw == "علم" else { return syntheticPrediction(raw) }
+            return VocalizedForms(raw: raw, full: "عِلْمٌ", internalOnly: "عِلْم", endings: "علمٌ",
+                                  alternatives: ["عِلْمٌ", "علم", "عَلَمٌ", "عَلَمٌ", "كتب", "عَلِمَ"])
+        }
+        session.perform(.selectMode(.endings))
+        for letter in "علم" { session.perform(.text(String(letter))) }
+        let old = session.state
+        assertBytes(old.pendingText, "علمٌ")
+        XCTAssertEqual(old.candidates.filter(\.isReading).map(\.text), ["عَلَمٌ", "عَلِمَ"])
+        let second = try XCTUnwrap(old.candidates.last?.variant)
+        session.refreshPrediction()
+        session.perform(.chooseCandidate(mode: .full, revision: old.revision, variant: second))
+        let stale = session.state.revision
+        session.perform(.backspace)
+        session.perform(.text("م"))
+        session.perform(.chooseCandidate(mode: .full, revision: stale, variant: second))
+        XCTAssertTrue(host.writes.isEmpty)
+        let choose = KeyboardInputAction.chooseCandidate(mode: .full, revision: session.state.revision, variant: second)
+        session.perform(choose)
+        session.perform(choose)
+        XCTAssertEqual(host.writes, [.insertion("عَلِمَ")])
+        XCTAssertEqual(session.state.mode, .endings)
+    }
+
+    @MainActor
+    func testManualAndEmptyLocksApplyAcrossModesAndAlternatives() async throws {
+        let host = InputFakeDocument()
+        let session = makeSession(host) { raw in
+            guard raw == "علِم" else { return syntheticPrediction(raw) }
+            return VocalizedForms(raw: raw, full: "عَلِمَ", internalOnly: "عَلِم", endings: "علِمَ",
+                                  alternatives: ["عُلِمَ", "عَلَمٌ", "عُلِمُ", "عُلِمُ ب"])
+        }
+        session.perform(.selectMode(.full))
+        session.perform(.text("ع"))
+        session.perform(.mark("َ"))
+        session.perform(.mark("َ"))
+        session.perform(.text("ل"))
+        session.perform(.mark("ِ"))
+        session.perform(.text("م"))
+        for mode in [VowelMode.full, .internalOnly, .endings] {
+            session.perform(.selectMode(mode))
+            let state = session.refreshPrediction()
+            assertBytes(state.pendingRawText, "علِم")
+            XCTAssertEqual(state.candidates.filter(\.isReading).map(\.text), ["علِمُ"])
+            XCTAssertTrue(state.candidates.allSatisfy { $0.text.utf8.starts(with: "علِم".utf8) })
+        }
+        let index = try XCTUnwrap(session.state.candidates.last?.variant)
+        session.perform(.chooseCandidate(mode: .full, revision: session.state.revision, variant: index))
+        XCTAssertEqual(host.writes, [.insertion("علِمُ")])
+    }
+
+    @MainActor
+    func testPartialSelectionCompletesOnlyMissingMarksAndOffersFinalOccurrence() async throws {
+        let host = InputFakeDocument(before: "كَتَبَ ", after: " هنا", selectedText: "دّ  علم،")
+        let session = makeSession(host) { raw in
+            XCTAssertTrue(raw.utf8.elementsEqual("كَتَبَ دّ  علم،".utf8))
+            return VocalizedForms(raw: raw, full: "كَتَبَ دَّ  عِلْمٌ،", internalOnly: "كَتَبَ دّ  عِلْم،",
+                                  endings: "كَتَبَ دَّ  علمٌ،", alternatives: ["عَلَمٌ", "حَلَمٌ", "علم ب"])
+        }
+        let state = session.refresh()
+        assertBytes(state.candidates.first?.text, "دَّ  عِلْمٌ،")
+        let completion = try XCTUnwrap(state.candidates.first { $0.variant == .completion })
+        assertBytes(completion.text, "دّ  عِلْمٌ،")
+        let alternatives = state.candidates.filter(\.isReading)
+        XCTAssertEqual(alternatives.count, 1)
+        let choice = try XCTUnwrap(alternatives.first)
+        assertBytes(choice.text, "دَّ  عَلَمٌ،")
+        XCTAssertTrue(host.writes.isEmpty)
+        session.perform(.chooseCandidate(mode: choice.mode, revision: state.revision, variant: choice.variant))
+        XCTAssertEqual(host.writes, [.insertion("دَّ  عَلَمٌ،")])
+        assertBytes(host.before, "كَتَبَ دَّ  عَلَمٌ،")
+        assertBytes(host.after, " هنا")
+    }
+
+    @MainActor
+    func testFillOnlyIsExplicitAndKeepsAnAlreadyMarkedLetterByteExact() async {
+        let host = InputFakeDocument(before: "· ", after: " ·", selectedText: "دّرس")
+        let session = makeSession(host) { raw in
+            VocalizedForms(raw: raw, full: "دَّرْسُ", internalOnly: "دَّرْس", endings: "دّرسُ")
+        }
+        let state = session.refresh()
+        XCTAssertTrue(host.writes.isEmpty)
+        session.perform(.chooseCandidate(mode: .full, revision: state.revision, variant: .completion))
+        XCTAssertEqual(host.writes, [.insertion("دّرْسُ")])
+        assertBytes(host.before, "· دّرْسُ")
+        assertBytes(host.after, " ·")
+    }
+
+    @MainActor
+    func testMalformedEndingsOrChangedPrecedingMarksCannotAuthorizeReplacement() async {
+        for bad in ["كَتَبَ الدرسُ", "كُتِبَ الدرسُُ", "كُتِبَ الدرسُ ", "كُتِبَ درسُ"] {
+            let host = InputFakeDocument(before: "كُتِبَ ", selectedText: "الدرس")
+            let session = makeSession(host) { raw in
+                VocalizedForms(raw: raw, full: raw + "ُ", internalOnly: raw, endings: bad)
+            }
+            let state = session.refresh()
+            XCTAssertEqual(state.feedback, .invalidPrediction)
+            XCTAssertTrue(state.candidates.isEmpty)
+            session.perform(.chooseCandidate(mode: .endings, revision: state.revision))
+            XCTAssertTrue(host.writes.isEmpty)
         }
     }
 
@@ -435,7 +560,7 @@ final class InputSessionTests: XCTestCase {
         session.perform(.space, token: token)
 
         XCTAssertTrue(requests.contains("لله"))
-        XCTAssertTrue(requests.contains("لله للهِ"))
+        XCTAssertTrue(requests.contains("لَلَهَ للهِ"))
         XCTAssertEqual(host.writes, [.insertion("لَلَهَ "), .insertion("لَلَهِ ")])
     }
 
@@ -455,6 +580,65 @@ final class InputSessionTests: XCTestCase {
         assertBytes(host.before, "ب كَ تَ")
         assertBytes(host.after, "،ت")
         XCTAssertFalse(session.state.hasSelection)
+    }
+
+    @MainActor
+    func testRefreshReplacesTheEndingsPreviewAndNeverAcceptsAnOldReading() async throws {
+        let host = InputFakeDocument(before: "على ")
+        var ready = false
+        let session = KeyboardInputSession(proxy: host, predictionAvailable: { ready }) { raw in
+            VocalizedForms(raw: raw, full: "عَلَى الطَّالِبِ", internalOnly: "عَلَى الطَّالِب",
+                           endings: "على الطالبِ", alternatives: ["الطَّالِبُ"])
+        }
+        session.perform(.selectMode(.endings))
+        for letter in "الطالب" { session.perform(.text(String(letter))) }
+        assertBytes(session.state.pendingText, "الطالب")
+        ready = true
+        let suggested = session.refreshPrediction()
+        assertBytes(suggested.pendingText, "الطالبِ")
+        let alternative = try XCTUnwrap(suggested.candidates.last?.variant)
+        ready = false
+        XCTAssertEqual(session.refreshPrediction().feedback, .predictionUnavailable)
+        session.perform(.chooseCandidate(mode: .full, revision: suggested.revision, variant: alternative))
+        XCTAssertTrue(host.writes.isEmpty)
+        ready = true
+        session.refreshPrediction()
+        session.perform(.space, token: session.beginInput())
+        XCTAssertEqual(host.writes, [.insertion("الطالبِ ")])
+        assertBytes(host.before, "على الطالبِ ")
+    }
+
+    @MainActor
+    func testSelectionKeepOriginalDoesNotWriteAndQueuedReturnCannotSubmitAChoice() async {
+        for mode in [VowelMode.full, .literal] {
+            let host = InputFakeDocument(selectedText: "كتب")
+            let session = makeSession(host)
+            let state = session.refresh()
+            let held = session.beginInput()
+            session.perform(.chooseCandidate(mode: mode, revision: state.revision))
+            session.perform(.returnKey, token: held)
+            XCTAssertEqual(host.writes, mode == .literal ? [] : [.insertion("كَتَبَ")])
+            XCTAssertTrue(session.state.candidates.isEmpty)
+        }
+    }
+
+    @MainActor
+    func testCompatibleCompletionHonorsAnExplicitRemovalAndUndo() async {
+        let host = InputFakeDocument()
+        let session = makeSession(host) { raw in
+            let predicted = raw.utf8.elementsEqual("دّ".utf8) ? "دَّ" : raw
+            return VocalizedForms(raw: raw, full: predicted, internalOnly: raw, endings: predicted)
+        }
+        session.perform(.selectMode(.full))
+        session.perform(.text("د"))
+        session.perform(.mark("ّ"))
+        assertBytes(session.state.pendingText, "دَّ")
+        session.perform(.mark("َ"))
+        session.perform(.mark("َ"))
+        assertBytes(session.refreshPrediction().pendingText, "دّ")
+        assertBytes(session.perform(.selectMode(.endings)).pendingText, "دّ")
+        assertBytes(session.perform(.backspace).pendingText, "دَّ")
+        XCTAssertTrue(host.writes.isEmpty)
     }
 
     @MainActor
@@ -787,6 +971,60 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(host.writes, [.insertion("كَتَبَ "), .insertion(preview)])
         assertBytes(host.before, "كَتَبَ " + preview)
         XCTAssertFalse(session.state.hasPendingWord)
+    }
+
+    @MainActor
+    func testExplicitSelectionWithAnInternalStretchKeepsItsPosition() async throws {
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let host = InputFakeDocument(before: "«", after: "»", selectedText: "في كتـابه")
+        let session = makeSession(host) { engine.keyboardForms(for: $0) }
+        let proposal = session.activate()
+        let candidate = try XCTUnwrap(proposal.candidates.first { $0.mode == .full })
+        assertBytes(candidate.text, "فِي كِتَـابِهِ")
+        XCTAssertTrue(host.writes.isEmpty)
+        session.perform(.chooseCandidate(mode: .full, revision: proposal.revision))
+        assertBytes(host.before, "«فِي كِتَـابِهِ")
+        assertBytes(host.after, "»")
+        XCTAssertEqual(host.writes.count, 1)
+        for incomplete in ["ـكتاب", "كتابـ", "في ـكتاب", "كتـُابه", "كتـ،ابه", "ك\u{200d}تاب"] {
+            let partial = InputFakeDocument(before: "«", after: "»", selectedText: incomplete)
+            let limited = makeSession(partial) { _ in XCTFail("Requested a partial form"); return nil }
+            XCTAssertTrue(limited.activate().candidates.isEmpty, incomplete)
+            XCTAssertTrue(partial.writes.isEmpty)
+        }
+    }
+
+    @MainActor
+    func testBoundedVerseSelectionsDoNotSilentlyReplaceAnyText() async throws {
+        let engine = try XCTUnwrap(TashkeelEngine(fontURL: EngineTests.fontURL))
+        let table = try XCTUnwrap(ArabicScorer(url: Bundle.main.url(forResource: "ArabicScorer", withExtension: "bin")))
+        let prefix = ArabicProviders.keyboard()
+        XCTAssertEqual(prefix != nil, ArabicProviders.keyboardPin != nil)
+        var requests = 0
+        for id in ["1:5","35:28","36:39","84:1","112:3"] {
+            let selected = try XCTUnwrap(ArabicWitness.shared.illustration(id)).text
+            XCTAssertLessThanOrEqual(selected.utf16.count, KeyboardDocumentSnapshot.selectionLimit)
+            let host = InputFakeDocument(before: "«", after: "»", selectedText: selected)
+            let session = makeSession(host) { input in
+                requests += 1
+                self.assertBytes(input, selected)
+                return engine.keyboardForms(for: input, scorer: table, predictor: prefix)
+            }
+            let proposal = session.activate()
+            XCTAssertTrue(host.writes.isEmpty)
+            for suggestion in proposal.candidates {
+                XCTAssertTrue(KeyboardArabicEditing.validSelectionForm(suggestion.text, source: selected), id)
+            }
+            if !proposal.candidates.isEmpty {
+                XCTAssertTrue(proposal.candidates.contains { $0.mode == .literal && $0.text.utf8.elementsEqual(selected.utf8) })
+                session.perform(.chooseCandidate(mode: .literal, revision: proposal.revision))
+            }
+            XCTAssertTrue(host.writes.isEmpty, id)
+            assertBytes(host.selectedText, selected)
+            assertBytes(host.before, "«")
+            assertBytes(host.after, "»")
+        }
+        XCTAssertEqual(requests, 5)
     }
 
     @MainActor

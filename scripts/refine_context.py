@@ -9,6 +9,7 @@ import argparse
 import json
 from array import array
 from collections import Counter, defaultdict
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,9 +17,10 @@ import numpy as np
 from build_font import DIAC_CLASSES
 from case_grammar import classify, context_tag, lexicon
 from fontTools.ttLib import TTFont
-from port_font import load_case_model
+from port_font import KITAB_SHA, ROOT, SOURCE_SHA, load_case_model
 from sequence_grammar import SEQUENCE_SHA, index_sequence, lexical_readings, vocabulary
 from sklearn.cluster import KMeans
+from threadpoolctl import threadpool_limits
 from train_context import KEEP, examples, protect_verses, verse_rows
 
 # Some large corpora normalize these tokens to a single reading regardless
@@ -107,13 +109,17 @@ def contexts(data, words, endings, governors):
     frequent[0] = False
     if frequent.sum() < 80:
         raise ValueError("Need at least 80 spellings with 12 or more training examples")
-    fine = KMeans(n_clusters=80, random_state=123, n_init=3, max_iter=60)
-    fine.fit(features[frequent], sample_weight=counts[frequent] ** 0.48)
-    labels = np.zeros(n, dtype=np.int32)
-    labels[frequent] = fine.predict(features[frequent]) + 1
-    weights = np.bincount(labels[frequent], weights=counts[frequent], minlength=81)[1:]
-    broader = KMeans(n_clusters=32, random_state=123, n_init=4, max_iter=60)
-    broader.fit(fine.cluster_centers_, sample_weight=weights**0.5)
+    # A fixed seed does not fix the reduction order used for parallel
+    # centroids. Even one class change can alter every downstream lookup.
+    # Limit numerical reductions here, leaving corpus shaping parallel.
+    with threadpool_limits(limits=1):
+        fine = KMeans(n_clusters=80, random_state=123, n_init=3, max_iter=60)
+        fine.fit(features[frequent], sample_weight=counts[frequent] ** 0.48)
+        labels = np.zeros(n, dtype=np.int32)
+        labels[frequent] = fine.predict(features[frequent]) + 1
+        weights = np.bincount(labels[frequent], weights=counts[frequent], minlength=81)[1:]
+        broader = KMeans(n_clusters=32, random_state=123, n_init=4, max_iter=60)
+        broader.fit(fine.cluster_centers_, sample_weight=weights**0.5)
     coarse = [0, *(int(k) + 1 for k in broader.labels_)]
     for i, word in enumerate(words):
         if len(word) < 2:
@@ -324,11 +330,44 @@ def learn(rows, model):
     }
 
 
+def supported_roles(roles):
+    # A single preceding class does not establish whether a noun is bound
+    # in a construct. Require both history slots before introducing tanwin
+    # from a class-only estimate. Lexical and explicit evidence remain intact.
+    return [rule for rule in roles if len(rule[0]) >= 2 or not set(rule[-1]).intersection("ًٌٍ")]
+
+
 def refine(model, sequence, verses):
+    sequence = {**sequence, "roles": supported_roles(sequence["roles"])}
     words = vocabulary(model["governors"])
     changes = list(model["changes"]) + list(sequence.get("phrases", ())) + list(lexical_readings())
     guards = protect_verses(verses, words, changes, sequence=index_sequence(sequence))
     return {**model, "guards": guards, "sequence": sequence}
+
+
+def verify_prior(path, prior):
+    """Support legacy names and verified numeric ports without trusting family names."""
+    with TTFont(path) as ref:
+        order = ref.getGlyphOrder()
+        if "tashkeel.port.case.space" in order and not any(
+                glyph.startswith("tashkeel.port.case.seq.") for glyph in order):
+            return
+        manifest = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        source = (ROOT / "base/Kitab-Regular.woff2").read_bytes()
+        with TTFont(ROOT / "base/Kitab-Regular.woff2") as base:
+            native = base.getGlyphOrder()
+            same_mapping = ref.getBestCmap() == base.getBestCmap() and order[:len(native)] == native
+        extra = order[len(native):]
+        checks = manifest.get("checks", {}).get(path.name, {})
+        if not (manifest.get("schema") == 1 and manifest.get("outcome") == "verified"
+                and manifest.get("source_sha256") == KITAB_SHA == sha256(source).hexdigest()
+                and manifest.get("case_sha256") == sha256(prior.read_bytes()).hexdigest()
+                and manifest.get("prediction_sha256") == SOURCE_SHA
+                and manifest.get("outputs", {}).get(path.name) == sha256(path.read_bytes()).hexdigest()
+                and checks.get("predictions", 0) > 0 and checks.get("native", 0) > 0
+                and same_mapping and extra
+                and all(glyph == f"tashkeel.port.{i}" for i, glyph in enumerate(extra))):
+            raise ValueError("Unverified contextual Kitab prior or mismatched artifact manifest")
 
 
 def main():
@@ -347,11 +386,10 @@ def main():
     model = load_case_model(args.prior)
     if "sequence" in model:
         parser.error("Use the initial context model as the prior")
-    with TTFont(args.reference_font) as ref:
-        if "tashkeel.port.case.space" not in ref.getGlyphOrder() or any(
-            glyph.startswith("tashkeel.port.case.seq.") for glyph in ref.getGlyphOrder()
-        ):
-            parser.error("Build the prior with base/Kitab-Regular.woff2 for decodable mark names")
+    try:
+        verify_prior(args.reference_font, args.prior)
+    except (OSError, ValueError, KeyError) as exc:
+        parser.error(f"Build the matching prior with base/Kitab-Regular.woff2: {exc}")
     verses = verse_rows(args.verses)
     sequence = learn(examples(args.train, args.jobs, reference_font=args.reference_font), model)
     result = refine(model, sequence, verses)

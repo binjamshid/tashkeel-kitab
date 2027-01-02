@@ -9,7 +9,7 @@ enum KeyboardInputAction {
     case move(Int)
     case scrub(offset: Int, finishingPendingRevision: UInt64?)
     case selectMode(VowelMode)
-    case chooseCandidate(mode: VowelMode, revision: UInt64)
+    case chooseCandidate(mode: VowelMode, revision: UInt64, variant: KeyboardCandidateVariant? = nil)
     case finishComposition
     case cancel
 
@@ -54,9 +54,20 @@ fileprivate struct KeyboardPendingPreview {
     let text: String
 }
 
+enum KeyboardCandidateVariant: Equatable {
+    case completion
+    case reading(Int)
+}
+
 struct KeyboardInputCandidate {
     let mode: VowelMode
     let text: String
+    var variant: KeyboardCandidateVariant? = nil
+
+    var isReading: Bool {
+        if case .some(.reading(_)) = variant { return true }
+        return false
+    }
 }
 
 struct KeyboardInputState {
@@ -277,12 +288,17 @@ final class KeyboardInputSession {
             }
         case let .selectMode(newMode):
             selectMode(newMode)
-        case let .chooseCandidate(candidateMode, candidateRevision):
+        case let .chooseCandidate(candidateMode, candidateRevision, variant):
             guard candidateRevision == revision,
-                  let choice = candidates.first(where: { $0.mode == candidateMode }) else {
-                break
+                  let choice = candidates.first(where: { $0.mode == candidateMode && $0.variant == variant })
+            else { break }
+            if observed.selection.exists { returnGeneration &+= 1 }
+            if case let .text(original) = observed.selection, keyboardTextEquals(choice.text, original) {
+                // Keeping the original selection must not trigger host replacement or formatting loss.
+                clearPresentation()
+            } else {
+                write(.insert(choice.text))
             }
-            write(.insert(choice.text))
         case .finishComposition:
             if let pending { write(.insert(pending.raw)) }
         case .cancel:
@@ -516,7 +532,7 @@ final class KeyboardInputSession {
         let candidateRevision = revision
         if let pending {
             let raw = pending.raw
-            let forms = predictWord(pending, in: observed)
+            let forms = predictForms(raw, pending: pending, in: observed)
             guard generation == candidateGeneration, revision == candidateRevision else { return }
             if let forms {
                 setCandidates(forms, preferred: mode)
@@ -539,10 +555,11 @@ final class KeyboardInputSession {
                 feedback = .contextUnavailable
                 return
             }
-            let forms = predictSelection(raw)
+            let forms = predictForms(raw, pending: nil, in: observed)
             guard generation == candidateGeneration, revision == candidateRevision else { return }
-            if let forms, !keyboardTextEquals(raw, forms.full) || !keyboardTextEquals(raw, forms.internalOnly) {
+            if let forms {
                 setCandidates(forms, preferred: mode == .literal ? .full : mode)
+                if candidates.allSatisfy({ keyboardTextEquals($0.text, raw) }) { candidates.removeAll() }
             }
         }
     }
@@ -550,50 +567,67 @@ final class KeyboardInputSession {
     private func setCandidates(_ forms: VocalizedForms, preferred: VowelMode) {
         for option in [preferred] + VowelMode.allCases.filter({ $0 != preferred }) {
             let text = forms.text(for: option)
-            if option != preferred, option != .literal, keyboardTextEquals(text, forms.raw) {
+            if option != .literal, keyboardTextEquals(text, forms.raw),
+               pending == nil || option != preferred {
+                // Only a pending word needs a preferred preview identical to the
+                // original. A selection with no change always means "keep original".
                 continue
             }
             if !candidates.contains(where: { keyboardTextEquals($0.text, text) }) {
                 candidates.append(KeyboardInputCandidate(mode: option, text: text))
             }
         }
+        if pending == nil {
+            // Match the editor's fill-only action by leaving marked letters intact.
+            let completion = String(zip(forms.raw, forms.full).map { original, predicted in
+                original.unicodeScalars.count > 1 ? original : predicted
+            })
+            if !candidates.contains(where: { keyboardTextEquals($0.text, completion) }) {
+                candidates.append(KeyboardInputCandidate(mode: .full, text: completion, variant: .completion))
+            }
+        }
+        for (index, text) in forms.alternatives.enumerated() {
+            guard !keyboardTextEquals(text, forms.raw),
+                  !candidates.contains(where: { keyboardTextEquals($0.text, text) }) else { continue }
+            candidates.append(KeyboardInputCandidate(mode: .full, text: text, variant: .reading(index)))
+        }
     }
 
-    private func predictWord(_ word: KeyboardPendingWord, in snapshot: KeyboardDocumentSnapshot) -> VocalizedForms? {
-        let precedingWords = KeyboardArabicEditing.precedingWords(in: snapshot)
-        let raw = word.raw
-        let request = (precedingWords + [raw]).joined(separator: " ")
+    private func predictForms(
+        _ raw: String, pending: KeyboardPendingWord?, in snapshot: KeyboardDocumentSnapshot
+    ) -> VocalizedForms? {
+        let context = KeyboardArabicEditing.precedingWords(in: snapshot).map { $0 + " " }.joined()
+        let request = context + raw
         guard let forms = checkedPrediction(request) else { return nil }
 
+        func applyLocks(_ text: String) -> String? {
+            guard let pending else { return text }
+            guard let letters = KeyboardArabicEditing.letters(in: text) else { return nil }
+            return pending.overlay(on: letters)
+        }
+
         func activeForm(_ form: String) -> String? {
-            let words = form.split(separator: " ", omittingEmptySubsequences: false)
-            guard words.count == precedingWords.count + 1, let active = words.last else { return nil }
-            for (original, predicted) in zip(precedingWords, words) {
-                guard let units = KeyboardArabicEditing.letters(in: String(predicted)),
-                      units.map(\.base).elementsEqual(original.unicodeScalars),
-                      units.allSatisfy({ KeyboardArabicEditing.validInferredMarks($0.marks) }) else {
-                    return nil
-                }
-            }
-            guard let letters = KeyboardArabicEditing.letters(in: String(active)) else { return nil }
-            return word.overlay(on: letters)
+            // Validation guarantees one grapheme per original grapheme, including
+            // separators. Discard every contextual prediction before presenting it.
+            guard KeyboardArabicEditing.validSelectionForm(form, source: request) else { return nil }
+            return applyLocks(String(form.dropFirst(context.count)))
         }
 
-        guard let full = activeForm(forms.full), let internalOnly = activeForm(forms.internalOnly) else {
+        guard let full = activeForm(forms.full), let internalOnly = activeForm(forms.internalOnly),
+              let endings = activeForm(forms.endings) else {
             feedback = .invalidPrediction
             return nil
         }
-        return VocalizedForms(raw: raw, full: full, internalOnly: internalOnly)
-    }
 
-    private func predictSelection(_ raw: String) -> VocalizedForms? {
-        guard let forms = checkedPrediction(raw) else { return nil }
-        guard KeyboardArabicEditing.validSelectionForm(forms.full, source: raw),
-              KeyboardArabicEditing.validSelectionForm(forms.internalOnly, source: raw) else {
-            feedback = .invalidPrediction
-            return nil
+        // Bound work and memory even if a provider offers an excessive number of readings.
+        let alternatives = forms.alternatives.prefix(8).compactMap { alternative -> String? in
+            guard let candidate = KeyboardArabicEditing.replacingLastWord(
+                in: full, source: raw, with: alternative
+            ) else { return nil }
+            return applyLocks(candidate)
         }
-        return forms
+        return VocalizedForms(raw: raw, full: full, internalOnly: internalOnly,
+                              endings: endings, alternatives: alternatives)
     }
 
     private func checkedPrediction(_ raw: String) -> VocalizedForms? {
@@ -609,10 +643,7 @@ final class KeyboardInputSession {
             return nil
         }
         guard isActive, generation == predictionGeneration else { return nil }
-        let limit = raw.utf16.count * 4
-        guard keyboardTextEquals(forms.raw, raw),
-              keyboardTextFits(forms.full, utf16Limit: limit),
-              keyboardTextFits(forms.internalOnly, utf16Limit: limit) else {
+        guard keyboardTextEquals(forms.raw, raw) else {
             feedback = .invalidPrediction
             return nil
         }

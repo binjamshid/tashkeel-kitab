@@ -180,13 +180,13 @@ class CaseCompiler:
         self.lookup(wrap_extension_lookup(tables, IGNORE_MARKS), active=True)
         self.lookup(make_single_lookup(self.tags[neutral]), active=True)
 
-    def tag_neighbours(self, *, previous):
+    def tag_neighbours(self, *, previous, category=context_tag):
         # Save the neighbouring classes on the space so that word-specific
         # corrections can use them after the ordinary letter glyphs return.
         kinds = {}
         classes = {}
         for glyph, (word, _) in self.tokens.items():
-            kind = context_tag(word.kind)
+            kind = category(word.kind)
             if kind:
                 classes[glyph] = kinds.setdefault(kind, len(kinds) + 1)
         old = self.joins.copy()
@@ -258,8 +258,14 @@ class CaseCompiler:
                             rules[kinds[current]].append(
                                 (prior, [], after, [(0, actions[rule.state, rule.vowel])])
                             )
-        table = make_chain_fmt2_subtable(self.gmap, classes, classes, classes, rules, list(self.tokens))
-        self.lookup(wrap_extension_lookup([table], TOKEN_FLAGS), active=True)
+        # Extension lookups still use 16-bit offsets *inside* each class
+        # subtable. Keep the ordered alternatives in one forward lookup,
+        # limiting its input coverage to unresolved terminals.
+        inputs = {g: classes[g] for g in self.tokens}
+        tables = build_chunked_chain_subtables(
+            self.gmap, inputs, classes, classes, rules, max_bytes_est=32000
+        )
+        self.lookup(wrap_extension_lookup(tables, TOKEN_FLAGS), active=True)
         self.lookup(make_mult_lookup(self.restore), active=True)
 
     def apply_words(self, entries, *, categories=False, tagged_ends=None, indices=False):
@@ -328,10 +334,61 @@ class CaseCompiler:
         )
         self.lookup(wrap_extension_lookup(tables, IGNORE_MARKS), active=True)
 
+    def index_characters(self, lookup, backtrack):
+        """Route a single-letter pass by its nearest mandatory neighbour.
+
+        Each outer match consumes exactly one glyph. Only one bucket can
+        match, so a miss in its nested lookup cannot mask another rule.
+        Keep full contexts and original order, including across subtable
+        boundaries. Sixteen buckets bound the extra lookup headers.
+        """
+        if lookup.LookupType != 7 or lookup.LookupFlag != IGNORE_MARKS:
+            raise ValueError("Unexpected character lookup")
+        groups = defaultdict(lambda: defaultdict(list))
+        maps = None
+        for part in lookup.SubTable:
+            sub = part.ExtSubTable
+            if part.ExtensionLookupType != 6 or sub.Format != 2:
+                raise ValueError("Unexpected character subtable")
+            classes = (sub.InputClassDef.classDefs, sub.BacktrackClassDef.classDefs,
+                       sub.LookAheadClassDef.classDefs)
+            if maps is not None and maps != classes:
+                raise ValueError("Inconsistent character classes")
+            maps = classes
+            covered = set()
+            for first, rules in enumerate(sub.ChainSubClassSet):
+                if not rules:
+                    continue
+                covered.add(first)
+                for rule in rules.ChainSubClassRule:
+                    context = rule.Backtrack if backtrack else rule.LookAhead
+                    actions = [(r.SequenceIndex, r.LookupListIndex) for r in rule.SubstLookupRecord]
+                    if (rule.Input or not context or not context[0] or len(actions) != 1
+                            or actions[0][0] != 0 or actions[0][1] >= self.offset):
+                        raise ValueError("Unexpected character rule")
+                    groups[1 + context[0] % 16][first].append(
+                        (rule.Backtrack, [], rule.LookAhead, actions))
+            if set(sub.Coverage.glyphs) != {g for g, c in classes[0].items() if c in covered}:
+                raise ValueError("Partial character class coverage")
+        if not groups:
+            raise ValueError("Empty character lookup")
+
+        dispatch = defaultdict(list)
+        for key, rules in sorted(groups.items()):
+            inner = build_chunked_chain_subtables(self.gmap, *maps, rules)
+            index = self.lookup(wrap_extension_lookup(inner, IGNORE_MARKS))
+            for first in rules:
+                dispatch[first].append(([key] if backtrack else [], [],
+                                        [] if backtrack else [key], [(0, index)]))
+        neighbour = {g: 1 + c % 16 for g, c in maps[1 if backtrack else 2].items() if c}
+        tables = build_chunked_chain_subtables(self.gmap, maps[0], neighbour if backtrack else {},
+                                               {} if backtrack else neighbour, dispatch)
+        return wrap_extension_lookup(tables, IGNORE_MARKS)
+
     def insert(self, lookups, predictions, model):
         sequence = model.get("sequence")
         if sequence:
-            from sequence_grammar import agreement_rules, lexical_readings, vocabulary
+            from sequence_grammar import agreement_rules, lexical_context, lexical_readings, vocabulary
             from sequence_lookups import (
                 apply_sequence,
                 preserve_typed_vowels,
@@ -340,7 +397,14 @@ class CaseCompiler:
             )
 
             extra_readings = list(lexical_readings())
+            # Pinned v2 passes 5C, 4R, 4L, 3C, 3R, 3L. Only 3R has
+            # no backtrack. Leave the small bigram tables unmodified.
+            for index in range(45, 51):
+                lookups[index] = self.index_characters(lookups[index], backtrack=index != 49)
 
+        if sequence and model.get("sense_version") == 1:
+            from sequence_lookups import preserve_sense_vowels
+            preserve_sense_vowels(self)
         self.apply_words(model["guards"])
         if sequence and sequence.get("pronouns"):
             protected = preserve_typed_vowels(self)
@@ -353,8 +417,9 @@ class CaseCompiler:
         self.classify((vocabulary if sequence else lexicon)(model["governors"]))
         if sequence:
             tag_conditionals(self)
-        self.tag_neighbours(previous=True)
-        self.tag_neighbours(previous=False)
+        category = lexical_context if sequence else context_tag
+        self.tag_neighbours(previous=True, category=category)
+        self.tag_neighbours(previous=False, category=category)
         self.resolve(agreement_rules() if sequence else RULES)
         if sequence:
             self.apply_words([row for row in extra_readings if row[1].startswith(":")], categories=True)

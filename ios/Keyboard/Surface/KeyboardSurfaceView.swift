@@ -80,6 +80,10 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     private let reviewPanel = UIView()
     private let reviewText = UITextView()
     private let reviewClose = UIButton(type: .system)
+    private let reviewTitle = UILabel()
+    private let reviewNext = UIButton(type: .system)
+    private let reviewApply = UIButton(type: .system)
+    private var reviewedChoice: KeyboardSurfaceCandidate?
     private let pressPreview = UILabel()
     private let feedbackLabel = UILabel()
     private let rawFallbackLabel = UILabel()
@@ -170,7 +174,24 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         reviewClose.tintColor = .secondaryLabel
         reviewClose.addTarget(self, action: #selector(closeReview), for: .touchUpInside)
         reviewPanel.addSubview(reviewClose)
-        reviewOverlay.accessibilityElements = [reviewText, reviewClose]
+        reviewTitle.textAlignment = .center
+        reviewTitle.adjustsFontSizeToFitWidth = true
+        reviewTitle.minimumScaleFactor = 0.65
+        reviewTitle.isAccessibilityElement = true
+        reviewTitle.accessibilityTraits = .header
+        reviewTitle.accessibilityIdentifier = "keyboard.candidate.title"
+        reviewPanel.addSubview(reviewTitle)
+        reviewNext.accessibilityIdentifier = "keyboard.candidate.next"
+        reviewNext.accessibilityLabel = strings["review.next"]
+        reviewNext.setImage(UIImage(systemName: "chevron.forward"), for: .normal)
+        reviewNext.addTarget(self, action: #selector(nextReading), for: .touchUpInside)
+        reviewPanel.addSubview(reviewNext)
+        reviewApply.accessibilityIdentifier = "keyboard.candidate.apply"
+        reviewApply.setImage(UIImage(systemName: "checkmark.circle.fill"), for: .normal)
+        reviewApply.addTarget(self, action: #selector(applyReading), for: .touchUpInside)
+        reviewPanel.addSubview(reviewApply)
+        for button in [reviewApply, reviewNext, reviewClose] { button.isExclusiveTouch = true }
+        reviewOverlay.accessibilityElements = [reviewTitle, reviewText, reviewNext, reviewApply, reviewClose]
 
         pressPreview.isHidden = true
         pressPreview.isUserInteractionEnabled = false
@@ -839,6 +860,8 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
         case .layer(let layer):
             UIDevice.current.playInputClick()
             selectLayer(layer)
+        case let .reviewCandidates(revision, firstHiddenID):
+            _ = showReview(anchorID: "candidate.more", choiceID: firstHiddenID, revision: revision)
         case .showModes:
             cancelTrackedTouches()
             popup = Popup(anchorID: anchorID ?? "mode.menu", owner: nil, options: modeOptions(), selected: nil)
@@ -908,7 +931,7 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     // MARK: Popups
 
     private func modeOptions() -> [KeyboardControlSpec] {
-        [VowelMode.full, .internalOnly, .literal].map { mode in
+        KeyboardSurfaceKeys.modes.map { mode in
             var key = keys.modeKey(mode, current: snapshot.mode)
             key.id = "mode.popup." + mode.rawValue
             return key
@@ -987,25 +1010,53 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     // MARK: Candidate review
 
     private func showReview(for key: KeyboardControlSpec) -> Bool {
-        guard !isReviewing, popup == nil, !globe.isTracking, let layout, layout.slot(id: key.id) != nil,
-              let text = key.reviewText, case .action(.acceptCandidate(_, let revision)) = key.command,
-              revision == snapshot.revision else { return false }
+        guard case .action(.acceptCandidate(_, let revision, _)) = key.command else { return false }
+        return showReview(anchorID: key.id, choiceID: key.id, revision: revision)
+    }
+
+    private func showReview(anchorID: String, choiceID: String, revision: UInt64) -> Bool {
+        guard !isReviewing, popup == nil, !globe.isTracking, layout?.slot(id: anchorID) != nil,
+              revision == snapshot.revision,
+              let choice = snapshot.reviewChoices.first(where: { $0.id == choiceID }) else { return false }
         // A review consumes even completed taps still waiting behind an earlier contact.
-        reviewAnchorID = key.id
+        reviewAnchorID = anchorID
         cancelTrackedTouches()
         updateGlobeInteraction()
-
         reviewText.isScrollEnabled = true
-        reviewText.text = text
-        reviewText.accessibilityValue = text
         reviewClose.isEnabled = true
+        reviewApply.isEnabled = true
+        reviewNext.isHidden = snapshot.reviewChoices.count < 2
         reviewOverlay.isHidden = false
-        layoutReview()
-        reviewText.setContentOffset(.zero, animated: false)
         updateHighlights()
         accessibilityElements = [reviewOverlay]
-        UIAccessibility.post(notification: .layoutChanged, argument: reviewText)
+        displayReading(choice)
         return true
+    }
+
+    private func displayReading(_ choice: KeyboardSurfaceCandidate) {
+        reviewedChoice = choice
+        reviewTitle.text = choice.title(in: strings)
+        reviewText.text = choice.text
+        reviewText.accessibilityValue = choice.text
+        let apply = snapshot.hasPendingWord ? "review.insert" : "review.apply"
+        let keepOriginal = !snapshot.hasPendingWord && choice.mode == .literal
+        reviewApply.accessibilityLabel = strings[keepOriginal ? "review.keep" : apply]
+        layoutReview()
+        reviewText.setContentOffset(.zero, animated: false)
+        UIAccessibility.post(notification: .layoutChanged, argument: reviewTitle)
+    }
+
+    @objc private func nextReading() {
+        let choices = snapshot.reviewChoices
+        guard isReviewing, let current = choices.firstIndex(where: { $0.id == reviewedChoice?.id }) else { return }
+        displayReading(choices[(current + 1) % choices.count])
+    }
+
+    @objc private func applyReading() {
+        guard isReviewing, let reviewedChoice else { return }
+        let action = reviewedChoice.action(revision: snapshot.revision)
+        dismissReview()
+        perform(.action(action))
     }
 
     private func layoutReview() {
@@ -1021,13 +1072,21 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
             compatibleWith: traitCollection
         )
         if reviewText.font != font { reviewText.font = font }
-        let closeWidth = min(44, area.width)
-        let closeHeight = min(44, area.height)
-        let closeX = effectiveUserInterfaceLayoutDirection == .rightToLeft ? 0 : area.width - closeWidth
-        reviewClose.frame = CGRect(x: closeX, y: 0, width: closeWidth, height: closeHeight)
-        reviewText.frame = CGRect(
-            x: 0, y: closeHeight, width: area.width, height: max(0, area.height - closeHeight)
-        )
+        let width = min(44, area.width / 3)
+        let height = min(44, area.height)
+        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        func controlFrame(_ x: CGFloat) -> CGRect {
+            CGRect(x: rtl ? area.width - x - width : x, y: 0, width: width, height: height)
+        }
+        reviewClose.frame = controlFrame(0)
+        reviewApply.frame = controlFrame(area.width - width)
+        reviewNext.frame = controlFrame(area.width - 2 * width)
+        let nextWidth = reviewNext.isHidden ? 0 : width
+        reviewTitle.font = UIFontMetrics(forTextStyle: .headline).scaledFont(
+            for: .systemFont(ofSize: 17, weight: .semibold), maximumPointSize: 24, compatibleWith: traitCollection)
+        reviewTitle.frame = CGRect(x: rtl ? width + nextWidth : width, y: 0,
+                                   width: max(0, area.width - 2 * width - nextWidth), height: height)
+        reviewText.frame = CGRect(x: 0, y: height, width: area.width, height: max(0, area.height - height))
         reviewText.layoutIfNeeded()
         reviewText.accessibilityCustomActions = reviewText.contentSize.height > reviewText.bounds.height
             ? [reviewScrollAction(forward: true), reviewScrollAction(forward: false)] : nil
@@ -1063,7 +1122,10 @@ final class KeyboardSurfaceView: UIInputView, UIInputViewAudioFeedback {
     private func dismissReview() {
         guard isReviewing else { return }
         reviewClose.isEnabled = false
-        reviewClose.cancelTracking(with: nil)
+        reviewApply.isEnabled = false
+        for button in [reviewClose, reviewNext, reviewApply] { button.cancelTracking(with: nil) }
+        reviewedChoice = nil
+        reviewTitle.text = nil
         reviewText.isScrollEnabled = false
         reviewText.text = nil
         reviewText.accessibilityValue = nil

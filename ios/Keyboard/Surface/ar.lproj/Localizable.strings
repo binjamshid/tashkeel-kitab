@@ -1,19 +1,30 @@
 "mode.full" = "كامل";
 "mode.internalOnly" = "داخلي";
+"mode.endings" = "الأواخر";
 "mode.literal" = "مباشر";
 "mode.menuValue" = "وضع التشكيل، %@";
 "hint.mode.full" = "اكتب كلمات بكل الحركات المقترحة.";
 "hint.mode.internalOnly" = "اكتب كلمات دون حركات الإعراب أو التنوين أو السكون المقترح في آخرها.";
+"hint.mode.endings" = "اقترح حركات أواخر الكلمات مع إبقاء الحركات التي أدخلتها.";
 "hint.mode.literal" = "اكتب مباشرة. تُدرَج الكلمة المعلّقة كما كُتبت.";
-"hint.modeMenu" = "اختر التشكيل الكامل أو الداخلي أو الكتابة المباشرة.";
+"hint.modeMenu" = "اختر التشكيل الكامل أو الداخلي أو تشكيل الأواخر أو الكتابة المباشرة.";
 
+"candidate.alternative" = "قراءة بديلة";
+"candidate.original" = "الأصل";
+"candidate.complete" = "إكمال الحركات الناقصة";
 "candidate.pending" = "الكلمة المعلّقة، %@";
-"candidate.form" = "الصيغة %1$@، %2$@";
+"candidate.form" = "%1$@، %2$@";
 "candidate.rawFallback" = "لا اقتراحات";
 "candidate.rawFallback.accessibility" = "اقتراحات التشكيل غير متاحة. ستُدرَج الكلمة المعلّقة كما كُتبت.";
 "hint.candidatePending" = "أدرج هذه الصيغة دون إضافة مسافة. اضغط مطوّلًا للمعاينة.";
 "hint.candidateSelection" = "طبّق هذه الصيغة على النص المحدّد. اضغط مطوّلًا للمعاينة.";
+"hint.keepOriginal" = "أبقِ النص المحدّد كما هو. اضغط مطوّلًا للمعاينة.";
 "review.open" = "معاينة الصيغة";
+"review.more" = "مراجعة كل الصيغ والقراءات";
+"review.next" = "الصيغة أو القراءة التالية";
+"review.apply" = "تطبيق على النص المحدّد";
+"review.keep" = "إبقاء النص المحدّد كما هو";
+"review.insert" = "إدراج هذه الصيغة دون مسافة";
 "review.close" = "إغلاق المعاينة";
 "review.scrollForward" = "تمرير لأسفل";
 "review.scrollBack" = "تمرير لأعلى";
@@ -63,6 +74,7 @@
 "return.emergencyCall" = "طوارئ";
 "return.continue" = "متابعة";
 
+"feedback.reducedSuggestions" = "تُستخدم اقتراحات التشكيل الأساسية";
 "feedback.engineUnavailable" = "اقتراحات التشكيل غير متاحة";
 "feedback.invalidPrediction" = "تعذّر اقتراح تشكيل";
 "feedback.inputTooLong" = "الكلمة أطول من حدّ الاقتراحات";

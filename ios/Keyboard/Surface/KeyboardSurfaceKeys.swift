@@ -8,15 +8,33 @@ enum KeyboardSurfaceAction: Equatable {
     case returnKey
     case confirmPending(revision: UInt64)
     case selectMode(VowelMode)
-    case acceptCandidate(mode: VowelMode, revision: UInt64)
+    case acceptCandidate(mode: VowelMode, revision: UInt64, variant: KeyboardCandidateVariant? = nil)
     case moveCursor(offset: Int, finishingPendingRevision: UInt64?)
     case cancel
     case dismissKeyboard
 }
 
-struct KeyboardSurfaceCandidate {
-    let mode: VowelMode
-    let text: String
+typealias KeyboardSurfaceCandidate = KeyboardInputCandidate
+
+extension KeyboardInputCandidate {
+    var id: String {
+        switch variant {
+        case .completion?: return "candidate.completion"
+        case let .reading(index)?: return "candidate.alternative.\(index)"
+        case nil: return "candidate.\(mode.rawValue)"
+        }
+    }
+
+    func action(revision: UInt64) -> KeyboardSurfaceAction {
+        .acceptCandidate(mode: mode, revision: revision, variant: variant)
+    }
+
+    func title(in strings: KeyboardSurfaceStrings) -> String {
+        if isReading { return strings["candidate.alternative"] }
+        if variant == .completion { return strings["candidate.complete"] }
+        if mode == .literal { return strings["candidate.original"] }
+        return strings["mode.\(mode.rawValue)"]
+    }
 }
 
 struct KeyboardSurfaceSnapshot {
@@ -24,6 +42,19 @@ struct KeyboardSurfaceSnapshot {
     var revision: UInt64 = 0
     var hasPendingWord = false
     var candidates: [KeyboardSurfaceCandidate] = []
+
+    var reviewChoices: [KeyboardSurfaceCandidate] {
+        var ordered = candidates
+        if mode != .literal, let preferred = ordered.firstIndex(where: { $0.mode == mode && $0.variant == nil }) {
+            let choice = ordered.remove(at: preferred)
+            ordered.insert(choice, at: 0)
+        }
+        var seen = Set<[UInt8]>()
+        var ids = Set<String>()
+        return ordered.filter {
+            !$0.text.isEmpty && seen.insert(Array($0.text.utf8)).inserted && ids.insert($0.id).inserted
+        }
+    }
 
     var isUsingRawFallback: Bool {
         // A successful composition includes the preferred mode, even if its text equals the raw input.
@@ -42,6 +73,7 @@ struct KeyboardSurfaceTraits {
 
 enum KeyboardSurfaceFeedback: String {
     case engineUnavailable
+    case reducedSuggestions
     case invalidPrediction
     case inputTooLong
     case contextUnavailable
@@ -71,6 +103,7 @@ enum KeyboardControlCommand: Equatable {
     case action(KeyboardSurfaceAction)
     case layer(KeyboardSurfaceLayer)
     case showModes
+    case reviewCandidates(revision: UInt64, firstHiddenID: String)
     case globe
 }
 
@@ -112,11 +145,11 @@ struct KeyboardSurfaceStrings {
         bundle.localizedString(forKey: key, value: nil, table: nil)
     }
 
-    func candidateLabel(_ text: String, isPending: Bool, mode: VowelMode) -> String {
+    func candidateLabel(_ text: String, isPending: Bool, title: String) -> String {
         if isPending {
             return String(format: self["candidate.pending"], text)
         }
-        return String(format: self["candidate.form"], self["mode.\(mode.rawValue)"], text)
+        return String(format: self["candidate.form"], title, text)
     }
 
     func returnLabel(_ type: UIReturnKeyType) -> String {
@@ -139,6 +172,7 @@ struct KeyboardSurfaceStrings {
 }
 
 struct KeyboardSurfaceKeys {
+    static let modes: [VowelMode] = [.full, .internalOnly, .endings, .literal]
     let strings: KeyboardSurfaceStrings
 
     func rows(
@@ -258,35 +292,47 @@ struct KeyboardSurfaceKeys {
     func strip(snapshot: KeyboardSurfaceSnapshot, localeDirection: UIUserInterfaceLayoutDirection, showMenu: Bool = false)
         -> [KeyboardControlSpec]
     {
-        let availableModes: [VowelMode] = [.full, .internalOnly, .literal]
-        var ordered = snapshot.candidates
-        if let selected = ordered.firstIndex(where: { $0.mode == snapshot.mode }) {
-            let choice = ordered.remove(at: selected)
-            ordered.insert(choice, at: 0)
-        }
-        var seen = Set<[UInt8]>()
-        var seenModes = Set<VowelMode>()
-        let unique = ordered.filter {
-            !$0.text.isEmpty && seen.insert(Array($0.text.utf8)).inserted && seenModes.insert($0.mode).inserted
-        }
-
-        let options: [KeyboardControlSpec]
+        let unique = snapshot.reviewChoices
+        var options: [KeyboardControlSpec]
         if unique.isEmpty {
-            options = availableModes.map { modeKey($0, current: snapshot.mode) }
+            options = Self.modes.map { modeKey($0, current: snapshot.mode) }
         } else {
-            options = unique.enumerated().map { index, candidate in
+            // Reserve three slots for the preview, completion or a reading, and
+            // the original. Review exposes every remaining choice at full size.
+            var visible = Array(unique.prefix(1))
+            if let extra = unique.dropFirst().first(where: { $0.variant == .completion })
+                ?? unique.dropFirst().first(where: { $0.isReading }) {
+                visible.append(extra)
+            }
+            if let original = unique.first(where: { $0.mode == .literal }), visible.first?.id != original.id {
+                visible.append(original)
+            }
+            for candidate in unique where visible.count < 3 && !visible.contains(where: { $0.id == candidate.id }) {
+                visible.append(candidate)
+            }
+            options = visible.enumerated().map { index, candidate in
                 let isPrimary = index == 0 && (snapshot.hasPendingWord || candidate.mode == snapshot.mode)
+                let keepOriginal = !snapshot.hasPendingWord && candidate.mode == .literal
+                let hint = snapshot.hasPendingWord ? "hint.candidatePending" : "hint.candidateSelection"
                 return KeyboardControlSpec(
-                    id: "candidate.\(candidate.mode.rawValue)", title: candidate.text,
-                    accessory: isPrimary ? "checkmark.circle.fill" : nil,
+                    id: candidate.id, title: candidate.text,
+                    accessory: isPrimary ? "checkmark.circle.fill" : (candidate.isReading ? "arrow.triangle.branch" : nil),
                     label: strings.candidateLabel(
                         candidate.text, isPending: index == 0 && snapshot.hasPendingWord,
-                        mode: candidate.mode),
-                    hint: strings[snapshot.hasPendingWord ? "hint.candidatePending" : "hint.candidateSelection"],
-                    command: .action(.acceptCandidate(mode: candidate.mode, revision: snapshot.revision)),
+                        title: candidate.title(in: strings)),
+                    hint: strings[keepOriginal ? "hint.keepOriginal" : hint],
+                    command: .action(candidate.action(revision: snapshot.revision)),
                     style: .strip, weight: isPrimary ? 1.7 : 1, isSelected: isPrimary,
                     reviewText: candidate.text
                 )
+            }
+            let hidden = unique.filter { choice in !visible.contains { $0.id == choice.id } }
+            if let first = hidden.first(where: { $0.isReading }) ?? hidden.first {
+                options.append(KeyboardControlSpec(
+                    id: "candidate.more", symbol: "ellipsis.circle", label: strings["review.more"],
+                    command: .reviewCandidates(revision: snapshot.revision, firstHiddenID: first.id),
+                    style: .strip, weight: 0, minimumWidth: 44
+                ))
             }
         }
 

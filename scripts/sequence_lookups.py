@@ -120,6 +120,61 @@ def apply_sequence(compiler, sequence):
     compiler.lookup(make_single_lookup(original), active=True)
 
 
+def preserve_sense_vowels(compiler):
+    """Constrain a neighbouring unmarked letter using a supplied stem vowel.
+
+    Outer rules use full word boundaries. Only the inner rule observes marks.
+    If multiple senses permit a different neighbour, do not infer it here.
+    Already marked targets cannot match the native vowel helpers.
+    """
+    from build_font import parse_word
+
+    families = [
+        ("الْعَلَم", "الْعِلْم"),
+        ("بِالْعَلَم", "بِالْعِلْم"),
+        ("الدَّيْن", "الدِّين"),
+        ("الشَّعْر", "الشِّعْر"),
+        ("الْمَلِك", "الْمُلْك", "الْمَلَك", "الْمِلْك"),
+    ]
+    entries = []
+    for family in families:
+        forms = [parse_word(template) for template in family]
+        word = forms[0][0]
+        if {text for text, _ in forms} != {word}:
+            raise ValueError("Sense alternatives do not have the same spelling")
+        actions = []
+        for target, anchor in ((len(word) - 2, len(word) - 3), (len(word) - 3, len(word) - 2)):
+            implied = defaultdict(set)
+            for _, marks in forms:
+                cue = marks[anchor].replace("ّ", "")
+                if cue:
+                    implied[cue].add(marks[target])
+            if len(implied) < 2:
+                continue
+            base = MIDDLE[word[target]][0]
+            neighbour = dict.fromkeys(MIDDLE[word[anchor]], 1)
+            neighbour["uni0651"] = 2
+            rules = []
+            for code, (cue, vowels) in enumerate(sorted(implied.items()), 3):
+                if len(vowels) != 1:
+                    continue
+                neighbour[DIAC_TO_MARK_GLYPHS[cue][0]] = code
+                action = [(0, DIAC_CLASSES.index(next(iter(vowels))))]
+                # Some shapers reorder shadda before the short vowel.
+                for marks in ([code], [2, code], [code, 2]):
+                    if anchor < target:
+                        rules.append(([*reversed(marks), 1], [], [], action))
+                    else:
+                        rules.append(([], [], [1, *marks], action))
+            if rules:
+                table = make_chain_fmt2_subtable(compiler.gmap, {base: 1}, neighbour, neighbour,
+                                                  {1: rules}, [base])
+                actions.append((target, compiler.lookup(wrap_extension_lookup([table]))))
+        if actions:
+            entries.append((word, "", "", actions))
+    compiler.apply_words(entries, indices=True)
+
+
 def preserve_typed_vowels(compiler):
     """Keep typed and already reserved vowels outside the final harmony pass."""
     protected = {g: compiler.glyph("manual." + g, gdef_class=3) for g in ("uni064F", "uni0650")}

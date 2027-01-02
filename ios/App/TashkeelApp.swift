@@ -8,7 +8,15 @@ struct TashkeelApp: App {
             if ProcessInfo.processInfo.arguments.contains("-keyboard-host") {
                 KeyboardHost()
             } else {
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("-writer-lifecycle") {
+                    WriterLifecycleHost()
+                } else {
+                    editor
+                }
+                #else
                 editor
+                #endif
             }
             #else
             editor

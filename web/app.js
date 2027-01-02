@@ -2,10 +2,18 @@
 const DIAC_RE = /[\u064B-\u0652\u0670]/g;
 const countMarks = (s) => (s.match(DIAC_RE) || []).length;
 
+// WebKit can split pre-wrapped Arabic at every space. Use a continuous
+// text run for ordinary prose. Never collapse a writer's tabs, indentation,
+// multiple spaces or unfinished trailing space.
+const syncSpacing = (element, value) => {
+  element.classList.toggle("keep-spacing", /\t| {2}|^ | $/m.test(value));
+};
+
 // Hero specimen
 const heroProof = document.getElementById("hero-proof");
 const heroDomBadge = document.getElementById("hero-dom-badge");
 const syncHeroBadge = () => {
+  syncSpacing(heroProof, heroProof.value);
   const n = countMarks(heroProof.value);
   heroDomBadge.textContent = `${n} marks in DOM`;
 };
@@ -57,6 +65,7 @@ const socialBody = document.getElementById("social-body");
 const setBubble = (el, text, timeStr) => {
   el.textContent = "";
   el.appendChild(document.createTextNode(text));
+  syncSpacing(el, text);
   const t = document.createElement("span");
   t.className = "time";
   t.textContent = timeStr;
@@ -69,6 +78,7 @@ const syncPlayground = (val) => {
   if (cmpPlain.value !== val) cmpPlain.value = val;
   bookBody.textContent = val;
   socialBody.textContent = val;
+  for (const element of [pgText, cmpAuto, bookBody, socialBody]) syncSpacing(element, val);
   const lines = val.split("\n").map((l) => l.trim()).filter(Boolean);
   setBubble(chatB1, lines[0] || "السلام عليكم ورحمة الله", "14:21");
   setBubble(chatB2, lines.slice(1).join("\n") || "الحمد لله رب العالمين", "14:22");

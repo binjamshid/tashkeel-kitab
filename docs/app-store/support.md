@@ -8,13 +8,21 @@
 
 افتح حقلًا نصّيًا، ثم المس زر الكرة الأرضية مطوّلًا واختر «لوحة التشكيل — تشكيل». إذا لم تظهر اللوحة، جرّب حقلًا عاديًا في «الملاحظات». يستخدم النظام لوحته الخاصة في حقول كلمات المرور، وقد تمنع بعض التطبيقات لوحات المفاتيح الأخرى.
 
-## جرّب الأوضاع الثلاثة
+## جرّب أوضاع الكتابة
 
 «مباشر» يُدخل الحروف فورًا. لإضافة حركة على الآيفون، المس زر الحركات مطوّلًا واسحب نحو الحركة المطلوبة. على الآيباد بالعرض الكامل، اسحب المفتاح إلى أسفل لإدخال الرمز العلوي.
 
 «كامل» يعرض الكلمة بالحركات المقترحة. اكتب «في» ثم اضغط المسافة، واكتب «البيت» ثم اضغط علامة الصح. ستظهر «فِي الْبَيْتِ». المس إحدى الصيغ لاختيارها لهذه الكلمة فقط.
 
 «داخلي» يستثني الحركات القصيرة والتنوين والسكون المقترح في آخر الكلمة ويحافظ على الحركات اليدوية. راجع المقترحات، ولا سيّما الأسماء وأواخر الكلمات والنصوص المنقولة.
+
+«الأواخر» يضيف الحركة المقترحة في موضع الإعراب ويُبقي حركاتك. قد يكون موضعها قبل ضمير متصل. عند تعدد الأوجه اختر القراءة المناسبة قبل تأكيد الكلمة. لا تتغيّر الكلمات السابقة تلقائيًا.
+
+## الإعراب والشواهد والخطوط
+
+افتح «الإعراب والمراجعة» لاختيار كلمة في موضعها ومراجعة العلامة والتعليل. يمكنك الرجوع عن اختيارك. في «الشواهد ومصادرها» ابحث بالنص أو القاعدة، أو تحقّق من آية برقمها. الشروح محدودة وتحتاج إلى مراجعة مستقلة.
+
+في «معالجة الخطوط» اختر ملفًا محليًا تملك حق استخدامه. عاين الوجه ثم اختر اسمًا جديدًا، وتحقّق من حقوق التعديل والتصدير قبل الحفظ. إذا تعذّر تحويل الخط يمكنك حفظ النص المشكول وفتحه بخط مناسب.
 
 ## إذا غابت الكلمة الأخيرة
 
@@ -40,13 +48,21 @@ In Settings, open General → Keyboard → Keyboards → Add New Keyboard. Choos
 
 Open a text field, hold the globe key and choose Tashkeel Keyboard — Tashkeel. If it is missing, try a regular field in Notes. Password fields use the system keyboard. Some apps also restrict third-party keyboards.
 
-## Try three ways to type
+## Try the typing modes
 
 Direct enters letters immediately. On iPhone, hold the vowel key and slide to the mark you want. On a full-width iPad keyboard, flick down on a key to type its upper character.
 
 Full shows the word with suggested vowels. Type في and press Space, then type البيت and tap the checkmark. You’ll see فِي الْبَيْتِ. Tap a form to choose it for one word.
 
 Internal omits predicted final short vowels, tanwin and sukun. It preserves the marks you enter yourself. Proofread suggestions, especially names, endings and quotations.
+
+Endings adds the suggested grammatical vowel and keeps the marks you typed. The vowel may fall before an attached pronoun. Choose a reading before confirming the word. Later words never silently rewrite earlier ones.
+
+## Grammar, evidence and fonts
+
+Choose Grammar and review, then select a word in context. Inspect its proposed role, sign and reason. You can undo your preview choices. Sources and examples supports text and rule lookup and a local surah and verse number lookup. The explanations cover selected examples and await independent review.
+
+Open Font workshop and choose a local file you have permission to use. Preview a face, choose a new family name and confirm modification and export rights before saving. When conversion is unavailable, you can save the marked Unicode text to use with another font.
 
 ## If the last word is missing
 

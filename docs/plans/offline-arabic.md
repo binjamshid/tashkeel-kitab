@@ -1,6 +1,6 @@
 # Tashkeel Kitab • Offline implementation plan
 
-30 December 2026 · Planning baseline `a9d93129793bdf773f752245f6d959ffec9d1eee` · Implementation pending
+30 December 2026 · Planning baseline `a9d93129793bdf773f752245f6d959ffec9d1eee` · Implementation and local qualification in progress. See the [execution record](offline-execution.md).
 
 ## Release contract
 

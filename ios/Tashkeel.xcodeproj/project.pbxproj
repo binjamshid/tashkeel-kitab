@@ -61,6 +61,7 @@
 		D3AEC323061A55D07E6ABD68A3481092 /* TashkeelEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */; };
 		D86053E9984DA1D97A85ECF9147FD324 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 840FE2605ABF2BC1580EB94CFF4EA3AD /* OFL.txt */; };
 		DBB15DCA7C45E204074C37EB76374073 /* KeyboardHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63652B6E9E556E04F24C15B25620F38F /* KeyboardHost.swift */; };
+		E672C5526F38D8FFD597990676374073 /* WriterLifecycleHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7394349F9F59FDBEF61CFAFB5620F38F /* WriterLifecycleHost.swift */; };
 		E05DC200CDDF3867CBFE67B70932980D /* EngineGlyphTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B497CB9313D5645EBF8197039C0A1C41 /* EngineGlyphTests.swift */; };
 		E0DA1BAECB13CEFE0862783DE4A51FA1 /* WritingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B9B6F4877AB18F78D796EB73A9CBB8D /* WritingView.swift */; };
 		E2C721976749A1D5A54788D2990132AC /* TashkeelKitab.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 978F5783C63B6687B30F1D3A4DD79F96 /* TashkeelKitab.ttf */; };
@@ -69,6 +70,116 @@
 		F43CD1B74538421F948B3A6813621735 /* KeyboardInputSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12A9EAE23A89824E6DA2347C830E1C0 /* KeyboardInputSession.swift */; };
 		F7975BE0E2CFDE901DD7EA645424354A /* PassageEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F34E8CCF2EE08286D121453EE5DFCB /* PassageEditor.swift */; };
 		FBC7FD52DE2F9ECD3477996EBDF98542 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */; };
+		1CFB2478F36F715152F05C02 /* ArabicAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A82424FD2C8DC8B51C330CC /* ArabicAnalysis.swift */; };
+		8F98BA867D7D03498EF4F404 /* ArabicAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A82424FD2C8DC8B51C330CC /* ArabicAnalysis.swift */; };
+		7F189904499F33DC91558298 /* ArabicAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A82424FD2C8DC8B51C330CC /* ArabicAnalysis.swift */; };
+		9B08015E3691830067617C11 /* AnalysisPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE5C80AF7914B1E1EA25ED6 /* AnalysisPanel.swift */; };
+		9AF3EF436D0D7EAC64FEB03C /* ProsodyPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3768A2595560B5FF836553B8 /* ProsodyPanel.swift */; };
+		9FD9F6BAFE2A695F6B28AD7C /* tanzil-plain.txt in Resources */ = {isa = PBXBuildFile; fileRef = 25C57EF6419B4963B53387A6 /* tanzil-plain.txt */; };
+		A7557F332214C353733D9C9A /* tanzil-plain.txt in Resources */ = {isa = PBXBuildFile; fileRef = 25C57EF6419B4963B53387A6 /* tanzil-plain.txt */; };
+		AF4DE33BEAEC53A2707EB5A1 /* AnalysisTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75B61E847160870136EF870D /* AnalysisTests.swift */; };
+		691FA6D8EF3C6C226928D5FC /* ArabicGrammar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AA4C3CE192B07BC4C511BE /* ArabicGrammar.swift */; };
+		A28684A108480D5FA206D9CB /* ArabicPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 560BDA2F4D631B9804A7B7EB /* ArabicPause.swift */; };
+		D9A7760130C86FA38C4D3F6B /* ArabicProsody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF740F59F61E6D279E82B81 /* ArabicProsody.swift */; };
+		8E966BD5CE098108950AB7C0 /* ArabicProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D28E52B8FCC622027CEB866 /* ArabicProviders.swift */; };
+		B5256A62F5926FF31A1338E2 /* ArabicSyntax.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB9F3BF74375B72AE5A3B0D9 /* ArabicSyntax.swift */; };
+		17E1D4D6F54989A40773DCE9 /* ArabicSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B1E2E4410731AAC5CCCF7C /* ArabicSelection.swift */; };
+		6586967162DDD10A33784797 /* ArabicNumbers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90088F8F31CD057596DDC8BA /* ArabicNumbers.swift */; };
+		B7B05B939E30EC4F1B8B83B6 /* ArabicSentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DC5A9650D7518F29490E1D /* ArabicSentence.swift */; };
+		53002B3A22F34084BD1B9EC7 /* ArabicSenses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647913CEF5E8008AD825F604 /* ArabicSenses.swift */; };
+		82CAE7B2616BA9649F2166C8 /* ArabicInflection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E6043CB77E039C1001DFD3 /* ArabicInflection.swift */; };
+		242513099D59D1CECC7E4817 /* ArabicConstruction.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB46B4D93E2EBBB2C44D734 /* ArabicConstruction.swift */; };
+		6951E71D597F270741D11386 /* ArabicClause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43584DBF7F90D427F21232C2 /* ArabicClause.swift */; };
+		B5EAADFD7BDED599417A61AB /* ArabicResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB87EAB75EE1E880B9F9BD1 /* ArabicResponse.swift */; };
+		26F0BBB1037AD99A136892DE /* ArabicWaw.swift in Sources */ = {isa = PBXBuildFile; fileRef = 403D38CEE27D97968723DA65 /* ArabicWaw.swift */; };
+		8AE639BDF18F5EAB60B3B10F /* ArabicGrammar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AA4C3CE192B07BC4C511BE /* ArabicGrammar.swift */; };
+		1FA318AF9059132BA452C964 /* ArabicPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 560BDA2F4D631B9804A7B7EB /* ArabicPause.swift */; };
+		6C9A63FD11DF9369074380BD /* ArabicProsody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF740F59F61E6D279E82B81 /* ArabicProsody.swift */; };
+		3C001B3AAFBF65E52BEB7C41 /* ArabicProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D28E52B8FCC622027CEB866 /* ArabicProviders.swift */; };
+		F11C5CDEDE722165BF32E5AE /* ArabicSyntax.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB9F3BF74375B72AE5A3B0D9 /* ArabicSyntax.swift */; };
+		89154E23CE985BB3B3767423 /* ArabicSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B1E2E4410731AAC5CCCF7C /* ArabicSelection.swift */; };
+		4F2A0315B884A184EC116AB3 /* ArabicNumbers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90088F8F31CD057596DDC8BA /* ArabicNumbers.swift */; };
+		55308696EEA85BC74D3D3ECD /* ArabicSentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DC5A9650D7518F29490E1D /* ArabicSentence.swift */; };
+		6A56C9AAA23F3B44B051D214 /* ArabicSenses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647913CEF5E8008AD825F604 /* ArabicSenses.swift */; };
+		330593631CD0D8F58F0E771F /* ArabicInflection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E6043CB77E039C1001DFD3 /* ArabicInflection.swift */; };
+		378D1588AEDB8B0089C20199 /* ArabicConstruction.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB46B4D93E2EBBB2C44D734 /* ArabicConstruction.swift */; };
+		8DF45153AD2C886DBF9C23A9 /* ArabicClause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43584DBF7F90D427F21232C2 /* ArabicClause.swift */; };
+		21D7E4671C605ED359E37656 /* ArabicResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB87EAB75EE1E880B9F9BD1 /* ArabicResponse.swift */; };
+		C249EADB6D837F1FF3F0DE24 /* ArabicWaw.swift in Sources */ = {isa = PBXBuildFile; fileRef = 403D38CEE27D97968723DA65 /* ArabicWaw.swift */; };
+		1B52EB98C97170E6B0FCD90D /* ArabicGrammar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AA4C3CE192B07BC4C511BE /* ArabicGrammar.swift */; };
+		3FE94BC90E56243F6D6DA587 /* ArabicPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 560BDA2F4D631B9804A7B7EB /* ArabicPause.swift */; };
+		CCE21CA77E5B8F17009FF82B /* ArabicProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D28E52B8FCC622027CEB866 /* ArabicProviders.swift */; };
+		15D350150E619F48F1F934FC /* ArabicSyntax.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB9F3BF74375B72AE5A3B0D9 /* ArabicSyntax.swift */; };
+		F9E5F4EDA71840077F086AB1 /* ArabicSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B1E2E4410731AAC5CCCF7C /* ArabicSelection.swift */; };
+		4C56B9E42E6C5D97E387143E /* ArabicNumbers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90088F8F31CD057596DDC8BA /* ArabicNumbers.swift */; };
+		4C42BBECC2B8EF0BEF4DA770 /* ArabicSentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DC5A9650D7518F29490E1D /* ArabicSentence.swift */; };
+		83DC47571C92564454DC20E9 /* ArabicSenses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647913CEF5E8008AD825F604 /* ArabicSenses.swift */; };
+		B8595A40266227DCF0D54D15 /* ArabicInflection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E6043CB77E039C1001DFD3 /* ArabicInflection.swift */; };
+		885CAA31D6DFA57A215B5CA8 /* ArabicConstruction.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB46B4D93E2EBBB2C44D734 /* ArabicConstruction.swift */; };
+		3F6AEA598A8A543F07DE82D4 /* ArabicClause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43584DBF7F90D427F21232C2 /* ArabicClause.swift */; };
+		1367E8E24D363A9A2E339EB5 /* ArabicResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB87EAB75EE1E880B9F9BD1 /* ArabicResponse.swift */; };
+		93A749D0C47C280E9B61F8C2 /* ArabicWaw.swift in Sources */ = {isa = PBXBuildFile; fileRef = 403D38CEE27D97968723DA65 /* ArabicWaw.swift */; };
+		B4B33A70D0310E25A64E0D91 /* ArabicScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01928D465EC09D7DCB192E8 /* ArabicScorer.swift */; };
+		CDA39E9540794547E8F0F370 /* ArabicScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01928D465EC09D7DCB192E8 /* ArabicScorer.swift */; };
+		9D965C26B3AC3A0CFFB4EBEB /* ArabicScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01928D465EC09D7DCB192E8 /* ArabicScorer.swift */; };
+		A216474F887D81F34049EE27 /* ArabicWitness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05F408519DF0D8A60D54890 /* ArabicWitness.swift */; };
+		AD660333FF7CE811C975DF0A /* ArabicVerseGrammar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF2E678CD01CC615C9199B /* ArabicVerseGrammar.swift */; };
+		0416AE3556D62634F0DCF291 /* ArabicWitness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05F408519DF0D8A60D54890 /* ArabicWitness.swift */; };
+		5B451AA05168745EFB2652B9 /* ArabicVerseGrammar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF2E678CD01CC615C9199B /* ArabicVerseGrammar.swift */; };
+		A98C748142B0A9092042C427 /* ArabicWitness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05F408519DF0D8A60D54890 /* ArabicWitness.swift */; };
+		6CE9A59E248CD1EACD363DC7 /* ArabicGrammarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C301047482963F3FB8E083 /* ArabicGrammarTests.swift */; };
+		4C447410A3A566CF380F21A3 /* SyntaxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48CFD1BB95AE75D69B86628B /* SyntaxTests.swift */; };
+		6432331DE2F965371C4B7EC7 /* JudgmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C459AD5D83B7BAAD20AE1EA0 /* JudgmentTests.swift */; };
+		44AAA61CC5134520A6EBED97 /* NumberGrammarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C5996A5CB0C2D7AF03F67E7 /* NumberGrammarTests.swift */; };
+		AF8C64BE1AD36B9AD02F73AD /* SentenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF2C464126EC72F2A663200 /* SentenceTests.swift */; };
+		5DBD76484EC4B192F0554C6E /* SenseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D679E3C2ADE1E77EE65416A3 /* SenseTests.swift */; };
+		AFC360CBE4AD926EF2FD3392 /* InflectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D629D418322B5D589D1FD711 /* InflectionTests.swift */; };
+		771DB120D7EFC574F1EEB0E1 /* ConstructionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39A66B13F1B621656C09E0F /* ConstructionTests.swift */; };
+		52CE4934AE1CAB09FC42033A /* ProsodyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B94456A66323FA23FA034B2 /* ProsodyTests.swift */; };
+		296189D1EC3EAC9610D9D50E /* ArabicScorerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3FE51826FB0744B51C1C03 /* ArabicScorerTests.swift */; };
+		54CBDAED8EC89DC33AEAE7A2 /* WitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10085A4916C786D16B56C37A /* WitnessTests.swift */; };
+		6DB083F26F20313904675B96 /* WitnessExplorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE854818A4A1C5A9428E0239 /* WitnessExplorer.swift */; };
+		73B5C69AE7255D14E09229EE /* VerseGrammarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A454FFC49C2AC12F57FFE40E /* VerseGrammarView.swift */; };
+		7CF556E76A57C6643FDD1FC4 /* VerseExamplesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD8FA5CA09CE9807D2469D8C /* VerseExamplesView.swift */; };
+		C5D3E147A62BECC9C7A6F3C2 /* Witnesses.json in Resources */ = {isa = PBXBuildFile; fileRef = 27EC902E1C5E5D865531FF18 /* Witnesses.json */; };
+		6B7A6B5592B77BDC6F761290 /* MASAQ-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DB647B14C8A7D2EC6B8A94EA /* MASAQ-LICENSE.txt */; };
+		23CC18BDD7BA72B153E39B58 /* VerseGrammar.json in Resources */ = {isa = PBXBuildFile; fileRef = 995D34ED618C55CBDEC594B0 /* VerseGrammar.json */; };
+		C18E0B2A1D841FC6A6429E0B /* Witnesses.json in Resources */ = {isa = PBXBuildFile; fileRef = 27EC902E1C5E5D865531FF18 /* Witnesses.json */; };
+		07822570FD983A8DA1DCAE86 /* MASAQ-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DB647B14C8A7D2EC6B8A94EA /* MASAQ-LICENSE.txt */; };
+		14F2C04316E5AB3CF99C8E91 /* VerseGrammar.json in Resources */ = {isa = PBXBuildFile; fileRef = 995D34ED618C55CBDEC594B0 /* VerseGrammar.json */; };
+		D7C9C156B276D7C78192B71A /* FontWorkshopCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D67882E4E5C46A9EF74C23 /* FontWorkshopCompiler.swift */; };
+		0751FF42D5C2548D1868A8B3 /* FontWorkshopCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D67882E4E5C46A9EF74C23 /* FontWorkshopCompiler.swift */; };
+		36310A512AB775899F8D644B /* FontWorkshopFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38154289E7127B211C17802 /* FontWorkshopFile.swift */; };
+		52AE56E91BCB4D7438E7222A /* FontWorkshopFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38154289E7127B211C17802 /* FontWorkshopFile.swift */; };
+		B709B442A8D5E19429EF59BA /* FontWorkshopLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 050B4E0D0FCD581AEB7D73D9 /* FontWorkshopLayout.swift */; };
+		4F4A3EC70F143B89073E0469 /* FontWorkshopLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 050B4E0D0FCD581AEB7D73D9 /* FontWorkshopLayout.swift */; };
+		BE5E47A6C1F283D033E40327 /* FontWorkshopOutlines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD482A22C453C91F44CB4D3 /* FontWorkshopOutlines.swift */; };
+		627ED39EC912F132E8F50BA1 /* FontWorkshopOutlines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD482A22C453C91F44CB4D3 /* FontWorkshopOutlines.swift */; };
+		41B8CF8F4B8F55B7C279AFBD /* FontWorkshopPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB2BB9D48BCA90CE7CC1A35 /* FontWorkshopPin.swift */; };
+		790C8AADCCA61328952C1D55 /* FontWorkshopPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB2BB9D48BCA90CE7CC1A35 /* FontWorkshopPin.swift */; };
+		8196ADC2D93032A1C8D46948 /* FontWorkshopRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72487B8408F2084C037DC155 /* FontWorkshopRules.swift */; };
+		27407621E7B61FD76D7846D5 /* FontWorkshopRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72487B8408F2084C037DC155 /* FontWorkshopRules.swift */; };
+		2D1940295863E152973C7FE8 /* FontWorkshopStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 375B52720BC05400D2A3C8F7 /* FontWorkshopStorage.swift */; };
+		0C11967F600925A985F90890 /* ArabicWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F882D8C9D4616B8705450F8 /* ArabicWriter.swift */; };
+		3F4D65198DBE81B8F5C54486 /* FontWorkshopStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 375B52720BC05400D2A3C8F7 /* FontWorkshopStorage.swift */; };
+		2CC226D2DDFDAD3A10D4F378 /* ArabicWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F882D8C9D4616B8705450F8 /* ArabicWriter.swift */; };
+		213C8C4581784268D1FA8B5E /* FontWorkshopWeb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E88BEC401E79ADFA6304438 /* FontWorkshopWeb.swift */; };
+		32B189D6C7740378E246FF17 /* FontWorkshopWeb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E88BEC401E79ADFA6304438 /* FontWorkshopWeb.swift */; };
+		6AC5FE565FB55E9D3BC997BD /* FontWorkshopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E504AD79B939402F9B53F0 /* FontWorkshopTests.swift */; };
+		097E134E8B2479CC8F7BA23B /* FontWorkshopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219776B212D2BCFDCC4703AC /* FontWorkshopView.swift */; };
+		BC56D4E28DA050DD0D6DC892 /* ArabicScorer-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6049BDCCF9BC9AEAE475D0DE /* ArabicScorer-LICENSE.txt */; };
+		4C9A167449F46432C4E4BBA4 /* ArabicScorer-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6049BDCCF9BC9AEAE475D0DE /* ArabicScorer-LICENSE.txt */; };
+		BE923CF044E3BE1263E346BC /* ArabicScorer-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6049BDCCF9BC9AEAE475D0DE /* ArabicScorer-LICENSE.txt */; };
+		7ABE24B5B61882838378D50F /* ArabicScorer.bin in Resources */ = {isa = PBXBuildFile; fileRef = C9AB95C1FD7502EDA2620C0A /* ArabicScorer.bin */; };
+		C8F9EDAB2BC2CEE4179D359C /* ArabicScorer.bin in Resources */ = {isa = PBXBuildFile; fileRef = C9AB95C1FD7502EDA2620C0A /* ArabicScorer.bin */; };
+		C48ACCA49FECF621D983BA86 /* ArabicScorer.bin in Resources */ = {isa = PBXBuildFile; fileRef = C9AB95C1FD7502EDA2620C0A /* ArabicScorer.bin */; };
+		B0E5ABAB7B7D5E7FE3E80C7B /* WorkshopRules.br in Resources */ = {isa = PBXBuildFile; fileRef = 99961E3D46059A4FC136511E /* WorkshopRules.br */; };
+		8F55603328BE1DABC1B8165D /* WorkshopRules.br in Resources */ = {isa = PBXBuildFile; fileRef = 99961E3D46059A4FC136511E /* WorkshopRules.br */; };
+		FD9FA482F76144CC318EFBC4 /* Kitab-Regular.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */; };
+		5360F6CA436CE6D86B35249C /* Kitab-Regular.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */; };
+		D194D33D246BA3C758B4393F /* ArabicScorer-policy.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */; };
+		3F769DC172940A7ED0379AFC /* ArabicScorer-policy.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */; };
+		EFCB9A27D2A7A0AB517325CF /* OfflinePerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BE1A42EB170AC2A92B245A7 /* OfflinePerformanceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -129,6 +240,7 @@
 		4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		58C175E9B2D04CCD355CE3D696EFD572 /* KeyboardSurfaceButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardSurfaceButton.swift; sourceTree = "<group>"; };
 		63652B6E9E556E04F24C15B25620F38F /* KeyboardHost.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardHost.swift; sourceTree = "<group>"; };
+		7394349F9F59FDBEF61CFAFB5620F38F /* WriterLifecycleHost.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WriterLifecycleHost.swift; sourceTree = "<group>"; };
 		68F849D2A9EBF17C4A97B8A303F9B671 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		6DD767F6B791DF794D14D76C364D6F73 /* WriterUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WriterUITests.swift; sourceTree = "<group>"; };
 		6EA4D5427FB9086C35315145D67288CF /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -160,6 +272,62 @@
 		D4887D15171EB9E12D53C9E7468E3C5B /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		ECBA45849E74DE0310F71E907C9423BB /* LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = LICENSE.txt; sourceTree = "<group>"; };
 		F1F34E8CCF2EE08286D121453EE5DFCB /* PassageEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PassageEditor.swift; sourceTree = "<group>"; };
+		9A82424FD2C8DC8B51C330CC /* ArabicAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicAnalysis.swift"; sourceTree = "<group>"; };
+		6FE5C80AF7914B1E1EA25ED6 /* AnalysisPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AnalysisPanel.swift"; sourceTree = "<group>"; };
+		3768A2595560B5FF836553B8 /* ProsodyPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProsodyPanel.swift"; sourceTree = "<group>"; };
+		25C57EF6419B4963B53387A6 /* tanzil-plain.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "tanzil-plain.txt"; sourceTree = "<group>"; };
+		75B61E847160870136EF870D /* AnalysisTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AnalysisTests.swift"; sourceTree = "<group>"; };
+		A0AA4C3CE192B07BC4C511BE /* ArabicGrammar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicGrammar.swift"; sourceTree = "<group>"; };
+		560BDA2F4D631B9804A7B7EB /* ArabicPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicPause.swift"; sourceTree = "<group>"; };
+		5EF740F59F61E6D279E82B81 /* ArabicProsody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicProsody.swift"; sourceTree = "<group>"; };
+		4D28E52B8FCC622027CEB866 /* ArabicProviders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicProviders.swift"; sourceTree = "<group>"; };
+		FB9F3BF74375B72AE5A3B0D9 /* ArabicSyntax.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicSyntax.swift"; sourceTree = "<group>"; };
+		34B1E2E4410731AAC5CCCF7C /* ArabicSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicSelection.swift"; sourceTree = "<group>"; };
+		90088F8F31CD057596DDC8BA /* ArabicNumbers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicNumbers.swift"; sourceTree = "<group>"; };
+		D2DC5A9650D7518F29490E1D /* ArabicSentence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicSentence.swift"; sourceTree = "<group>"; };
+		647913CEF5E8008AD825F604 /* ArabicSenses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicSenses.swift"; sourceTree = "<group>"; };
+		A0E6043CB77E039C1001DFD3 /* ArabicInflection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicInflection.swift"; sourceTree = "<group>"; };
+		DCB46B4D93E2EBBB2C44D734 /* ArabicConstruction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicConstruction.swift"; sourceTree = "<group>"; };
+		43584DBF7F90D427F21232C2 /* ArabicClause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicClause.swift"; sourceTree = "<group>"; };
+		AEB87EAB75EE1E880B9F9BD1 /* ArabicResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicResponse.swift"; sourceTree = "<group>"; };
+		403D38CEE27D97968723DA65 /* ArabicWaw.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicWaw.swift"; sourceTree = "<group>"; };
+		C01928D465EC09D7DCB192E8 /* ArabicScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicScorer.swift"; sourceTree = "<group>"; };
+		B05F408519DF0D8A60D54890 /* ArabicWitness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicWitness.swift"; sourceTree = "<group>"; };
+		BEEF2E678CD01CC615C9199B /* ArabicVerseGrammar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicVerseGrammar.swift"; sourceTree = "<group>"; };
+		57C301047482963F3FB8E083 /* ArabicGrammarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicGrammarTests.swift"; sourceTree = "<group>"; };
+		48CFD1BB95AE75D69B86628B /* SyntaxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SyntaxTests.swift"; sourceTree = "<group>"; };
+		C459AD5D83B7BAAD20AE1EA0 /* JudgmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JudgmentTests.swift"; sourceTree = "<group>"; };
+		4C5996A5CB0C2D7AF03F67E7 /* NumberGrammarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NumberGrammarTests.swift"; sourceTree = "<group>"; };
+		1AF2C464126EC72F2A663200 /* SentenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SentenceTests.swift"; sourceTree = "<group>"; };
+		D679E3C2ADE1E77EE65416A3 /* SenseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SenseTests.swift"; sourceTree = "<group>"; };
+		D629D418322B5D589D1FD711 /* InflectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InflectionTests.swift"; sourceTree = "<group>"; };
+		A39A66B13F1B621656C09E0F /* ConstructionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ConstructionTests.swift"; sourceTree = "<group>"; };
+		7B94456A66323FA23FA034B2 /* ProsodyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProsodyTests.swift"; sourceTree = "<group>"; };
+		AE3FE51826FB0744B51C1C03 /* ArabicScorerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicScorerTests.swift"; sourceTree = "<group>"; };
+		10085A4916C786D16B56C37A /* WitnessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WitnessTests.swift"; sourceTree = "<group>"; };
+		CE854818A4A1C5A9428E0239 /* WitnessExplorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WitnessExplorer.swift"; sourceTree = "<group>"; };
+		A454FFC49C2AC12F57FFE40E /* VerseGrammarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VerseGrammarView.swift"; sourceTree = "<group>"; };
+		DD8FA5CA09CE9807D2469D8C /* VerseExamplesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VerseExamplesView.swift"; sourceTree = "<group>"; };
+		27EC902E1C5E5D865531FF18 /* Witnesses.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Witnesses.json"; sourceTree = "<group>"; };
+		DB647B14C8A7D2EC6B8A94EA /* MASAQ-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MASAQ-LICENSE.txt"; sourceTree = "<group>"; };
+		995D34ED618C55CBDEC594B0 /* VerseGrammar.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "VerseGrammar.json"; sourceTree = "<group>"; };
+		43D67882E4E5C46A9EF74C23 /* FontWorkshopCompiler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopCompiler.swift"; sourceTree = "<group>"; };
+		F38154289E7127B211C17802 /* FontWorkshopFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopFile.swift"; sourceTree = "<group>"; };
+		050B4E0D0FCD581AEB7D73D9 /* FontWorkshopLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopLayout.swift"; sourceTree = "<group>"; };
+		4CD482A22C453C91F44CB4D3 /* FontWorkshopOutlines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopOutlines.swift"; sourceTree = "<group>"; };
+		1AB2BB9D48BCA90CE7CC1A35 /* FontWorkshopPin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopPin.swift"; sourceTree = "<group>"; };
+		72487B8408F2084C037DC155 /* FontWorkshopRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopRules.swift"; sourceTree = "<group>"; };
+		375B52720BC05400D2A3C8F7 /* FontWorkshopStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopStorage.swift"; sourceTree = "<group>"; };
+		3F882D8C9D4616B8705450F8 /* ArabicWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArabicWriter.swift"; sourceTree = "<group>"; };
+		1E88BEC401E79ADFA6304438 /* FontWorkshopWeb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopWeb.swift"; sourceTree = "<group>"; };
+		77E504AD79B939402F9B53F0 /* FontWorkshopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopTests.swift"; sourceTree = "<group>"; };
+		219776B212D2BCFDCC4703AC /* FontWorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontWorkshopView.swift"; sourceTree = "<group>"; };
+		6049BDCCF9BC9AEAE475D0DE /* ArabicScorer-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ArabicScorer-LICENSE.txt"; sourceTree = "<group>"; };
+		C9AB95C1FD7502EDA2620C0A /* ArabicScorer.bin */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ArabicScorer.bin"; sourceTree = "<group>"; };
+		99961E3D46059A4FC136511E /* WorkshopRules.br */ = {isa = PBXFileReference; lastKnownFileType = file; path = "WorkshopRules.br"; sourceTree = "<group>"; };
+		3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "../../base/Kitab-Regular.woff2"; sourceTree = "<group>"; };
+		2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "ArabicScorer-policy.json"; sourceTree = "<group>"; };
+		4BE1A42EB170AC2A92B245A7 /* OfflinePerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OfflinePerformanceTests.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -201,6 +369,33 @@
 		06543301B6F4EB577EC64C574ED86923 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				9A82424FD2C8DC8B51C330CC /* ArabicAnalysis.swift */,
+				A0AA4C3CE192B07BC4C511BE /* ArabicGrammar.swift */,
+				560BDA2F4D631B9804A7B7EB /* ArabicPause.swift */,
+				5EF740F59F61E6D279E82B81 /* ArabicProsody.swift */,
+				4D28E52B8FCC622027CEB866 /* ArabicProviders.swift */,
+				FB9F3BF74375B72AE5A3B0D9 /* ArabicSyntax.swift */,
+				34B1E2E4410731AAC5CCCF7C /* ArabicSelection.swift */,
+				90088F8F31CD057596DDC8BA /* ArabicNumbers.swift */,
+				D2DC5A9650D7518F29490E1D /* ArabicSentence.swift */,
+				647913CEF5E8008AD825F604 /* ArabicSenses.swift */,
+				A0E6043CB77E039C1001DFD3 /* ArabicInflection.swift */,
+				DCB46B4D93E2EBBB2C44D734 /* ArabicConstruction.swift */,
+				43584DBF7F90D427F21232C2 /* ArabicClause.swift */,
+				AEB87EAB75EE1E880B9F9BD1 /* ArabicResponse.swift */,
+				403D38CEE27D97968723DA65 /* ArabicWaw.swift */,
+				C01928D465EC09D7DCB192E8 /* ArabicScorer.swift */,
+				B05F408519DF0D8A60D54890 /* ArabicWitness.swift */,
+				BEEF2E678CD01CC615C9199B /* ArabicVerseGrammar.swift */,
+				43D67882E4E5C46A9EF74C23 /* FontWorkshopCompiler.swift */,
+				F38154289E7127B211C17802 /* FontWorkshopFile.swift */,
+				050B4E0D0FCD581AEB7D73D9 /* FontWorkshopLayout.swift */,
+				4CD482A22C453C91F44CB4D3 /* FontWorkshopOutlines.swift */,
+				1AB2BB9D48BCA90CE7CC1A35 /* FontWorkshopPin.swift */,
+				72487B8408F2084C037DC155 /* FontWorkshopRules.swift */,
+				375B52720BC05400D2A3C8F7 /* FontWorkshopStorage.swift */,
+				3F882D8C9D4616B8705450F8 /* ArabicWriter.swift */,
+				1E88BEC401E79ADFA6304438 /* FontWorkshopWeb.swift */,
 				291E52388F1A8691C25753C0D0E46798 /* EngineGlyph.swift */,
 				B5D86F96BEB00118DE4EE806FB3E3AF3 /* TashkeelEngine.swift */,
 			);
@@ -268,6 +463,15 @@
 				978F5783C63B6687B30F1D3A4DD79F96 /* TashkeelKitab.ttf */,
 				ECBA45849E74DE0310F71E907C9423BB /* LICENSE.txt */,
 				840FE2605ABF2BC1580EB94CFF4EA3AD /* OFL.txt */,
+				25C57EF6419B4963B53387A6 /* tanzil-plain.txt */,
+				27EC902E1C5E5D865531FF18 /* Witnesses.json */,
+				DB647B14C8A7D2EC6B8A94EA /* MASAQ-LICENSE.txt */,
+				995D34ED618C55CBDEC594B0 /* VerseGrammar.json */,
+				6049BDCCF9BC9AEAE475D0DE /* ArabicScorer-LICENSE.txt */,
+				C9AB95C1FD7502EDA2620C0A /* ArabicScorer.bin */,
+				99961E3D46059A4FC136511E /* WorkshopRules.br */,
+				3FE0C51CA4498B0F92ACA6A0 /* Kitab-Regular.woff2 */,
+				2D32BE3B66B300FCA1E9974E /* ArabicScorer-policy.json */,
 				4C90FAE86EBB1728C2B6DD9A7CE2A222 /* PrivacyInfo.xcprivacy */,
 				35AD18FF7C01AC49442E5983FAA592C9 /* Assets.xcassets */,
 			);
@@ -346,6 +550,7 @@
 			isa = PBXGroup;
 			children = (
 				63652B6E9E556E04F24C15B25620F38F /* KeyboardHost.swift */,
+				7394349F9F59FDBEF61CFAFB5620F38F /* WriterLifecycleHost.swift */,
 			);
 			name = UITestHost;
 			path = UITestHost;
@@ -366,6 +571,20 @@
 			children = (
 				B497CB9313D5645EBF8197039C0A1C41 /* EngineGlyphTests.swift */,
 				C2BA070130D4A8269C886F09CB227A4D /* EngineLoaderTests.swift */,
+				75B61E847160870136EF870D /* AnalysisTests.swift */,
+				57C301047482963F3FB8E083 /* ArabicGrammarTests.swift */,
+				48CFD1BB95AE75D69B86628B /* SyntaxTests.swift */,
+				C459AD5D83B7BAAD20AE1EA0 /* JudgmentTests.swift */,
+				4C5996A5CB0C2D7AF03F67E7 /* NumberGrammarTests.swift */,
+				1AF2C464126EC72F2A663200 /* SentenceTests.swift */,
+				D679E3C2ADE1E77EE65416A3 /* SenseTests.swift */,
+				D629D418322B5D589D1FD711 /* InflectionTests.swift */,
+				A39A66B13F1B621656C09E0F /* ConstructionTests.swift */,
+				7B94456A66323FA23FA034B2 /* ProsodyTests.swift */,
+				AE3FE51826FB0744B51C1C03 /* ArabicScorerTests.swift */,
+				10085A4916C786D16B56C37A /* WitnessTests.swift */,
+				77E504AD79B939402F9B53F0 /* FontWorkshopTests.swift */,
+				4BE1A42EB170AC2A92B245A7 /* OfflinePerformanceTests.swift */,
 				325071928B51CC46464404998BE82C0D /* EngineTests.swift */,
 				3A5E0EFEC4796F83E6846218014320B8 /* InputDirectionTests.swift */,
 				AF24A0ED86BD22740F69EB6562267BB9 /* InputSessionTests.swift */,
@@ -384,6 +603,12 @@
 				705F1F4A4E6B49E72940A5C2E4320DAE /* KeyboardSetupView.swift */,
 				F1F34E8CCF2EE08286D121453EE5DFCB /* PassageEditor.swift */,
 				029EA8334E44C52BC8696F79C67C81EC /* TashkeelApp.swift */,
+				6FE5C80AF7914B1E1EA25ED6 /* AnalysisPanel.swift */,
+				3768A2595560B5FF836553B8 /* ProsodyPanel.swift */,
+				CE854818A4A1C5A9428E0239 /* WitnessExplorer.swift */,
+				A454FFC49C2AC12F57FFE40E /* VerseGrammarView.swift */,
+				DD8FA5CA09CE9807D2469D8C /* VerseExamplesView.swift */,
+				219776B212D2BCFDCC4703AC /* FontWorkshopView.swift */,
 				7B9B6F4877AB18F78D796EB73A9CBB8D /* WritingView.swift */,
 				7AE8DBFF937BA63FE3683CD94110BB0B /* Localizable.strings */,
 			);
@@ -522,6 +747,15 @@
 			files = (
 				7B079C850075F4C56675267B6F0D2126 /* Localizable.strings in Resources */,
 				1C677C4AE752BF940A7F57DE79B9CD6C /* InfoPlist.strings in Resources */,
+				9FD9F6BAFE2A695F6B28AD7C /* tanzil-plain.txt in Resources */,
+				C5D3E147A62BECC9C7A6F3C2 /* Witnesses.json in Resources */,
+				6B7A6B5592B77BDC6F761290 /* MASAQ-LICENSE.txt in Resources */,
+				23CC18BDD7BA72B153E39B58 /* VerseGrammar.json in Resources */,
+				BC56D4E28DA050DD0D6DC892 /* ArabicScorer-LICENSE.txt in Resources */,
+				7ABE24B5B61882838378D50F /* ArabicScorer.bin in Resources */,
+				B0E5ABAB7B7D5E7FE3E80C7B /* WorkshopRules.br in Resources */,
+				5360F6CA436CE6D86B35249C /* Kitab-Regular.woff2 in Resources */,
+				D194D33D246BA3C758B4393F /* ArabicScorer-policy.json in Resources */,
 				E2C721976749A1D5A54788D2990132AC /* TashkeelKitab.ttf in Resources */,
 				7C9AD5FDEF4E612943732E49F8157042 /* LICENSE.txt in Resources */,
 				D86053E9984DA1D97A85ECF9147FD324 /* OFL.txt in Resources */,
@@ -541,6 +775,15 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A7557F332214C353733D9C9A /* tanzil-plain.txt in Resources */,
+				C18E0B2A1D841FC6A6429E0B /* Witnesses.json in Resources */,
+				07822570FD983A8DA1DCAE86 /* MASAQ-LICENSE.txt in Resources */,
+				14F2C04316E5AB3CF99C8E91 /* VerseGrammar.json in Resources */,
+				4C9A167449F46432C4E4BBA4 /* ArabicScorer-LICENSE.txt in Resources */,
+				C8F9EDAB2BC2CEE4179D359C /* ArabicScorer.bin in Resources */,
+				8F55603328BE1DABC1B8165D /* WorkshopRules.br in Resources */,
+				FD9FA482F76144CC318EFBC4 /* Kitab-Regular.woff2 in Resources */,
+				3F769DC172940A7ED0379AFC /* ArabicScorer-policy.json in Resources */,
 				BB08E3D017BB1164F6C41635CA35FEC8 /* TashkeelKitab.ttf in Resources */,
 				9FA6505F7980A99917CE1FBCC122B181 /* EnginePredictions.json in Resources */,
 			);
@@ -552,6 +795,8 @@
 			files = (
 				2393F90534970CC383F6EEAC82D7F7F3 /* InfoPlist.strings in Resources */,
 				BE35AAE430D7E0105F179F6401089544 /* Localizable.strings in Resources */,
+				BE923CF044E3BE1263E346BC /* ArabicScorer-LICENSE.txt in Resources */,
+				C48ACCA49FECF621D983BA86 /* ArabicScorer.bin in Resources */,
 				9DBAFF9A9742CB45634A0E8E0E83AFAA /* TashkeelKitab.ttf in Resources */,
 				AED1DC029687C527ADD24428C9F22DD9 /* LICENSE.txt in Resources */,
 				8EB36BD59A69731D934D302923F55C8A /* OFL.txt in Resources */,
@@ -569,10 +814,44 @@
 				7E448129902A22EAE17AE9DF944E4762 /* KeyboardSetupView.swift in Sources */,
 				F7975BE0E2CFDE901DD7EA645424354A /* PassageEditor.swift in Sources */,
 				CF218742CEF49CDADAD13D3B1F9E66E1 /* TashkeelApp.swift in Sources */,
+				9B08015E3691830067617C11 /* AnalysisPanel.swift in Sources */,
+				9AF3EF436D0D7EAC64FEB03C /* ProsodyPanel.swift in Sources */,
+				6DB083F26F20313904675B96 /* WitnessExplorer.swift in Sources */,
+				73B5C69AE7255D14E09229EE /* VerseGrammarView.swift in Sources */,
+				7CF556E76A57C6643FDD1FC4 /* VerseExamplesView.swift in Sources */,
+				097E134E8B2479CC8F7BA23B /* FontWorkshopView.swift in Sources */,
 				E0DA1BAECB13CEFE0862783DE4A51FA1 /* WritingView.swift in Sources */,
 				832C8D93CF5876ABD12D1F8C9E6E94CD /* EngineGlyph.swift in Sources */,
+				1CFB2478F36F715152F05C02 /* ArabicAnalysis.swift in Sources */,
+				691FA6D8EF3C6C226928D5FC /* ArabicGrammar.swift in Sources */,
+				A28684A108480D5FA206D9CB /* ArabicPause.swift in Sources */,
+				D9A7760130C86FA38C4D3F6B /* ArabicProsody.swift in Sources */,
+				8E966BD5CE098108950AB7C0 /* ArabicProviders.swift in Sources */,
+				B5256A62F5926FF31A1338E2 /* ArabicSyntax.swift in Sources */,
+				17E1D4D6F54989A40773DCE9 /* ArabicSelection.swift in Sources */,
+				6586967162DDD10A33784797 /* ArabicNumbers.swift in Sources */,
+				B7B05B939E30EC4F1B8B83B6 /* ArabicSentence.swift in Sources */,
+				53002B3A22F34084BD1B9EC7 /* ArabicSenses.swift in Sources */,
+				82CAE7B2616BA9649F2166C8 /* ArabicInflection.swift in Sources */,
+				242513099D59D1CECC7E4817 /* ArabicConstruction.swift in Sources */,
+				6951E71D597F270741D11386 /* ArabicClause.swift in Sources */,
+				B5EAADFD7BDED599417A61AB /* ArabicResponse.swift in Sources */,
+				26F0BBB1037AD99A136892DE /* ArabicWaw.swift in Sources */,
+				B4B33A70D0310E25A64E0D91 /* ArabicScorer.swift in Sources */,
+				A216474F887D81F34049EE27 /* ArabicWitness.swift in Sources */,
+				AD660333FF7CE811C975DF0A /* ArabicVerseGrammar.swift in Sources */,
+				D7C9C156B276D7C78192B71A /* FontWorkshopCompiler.swift in Sources */,
+				36310A512AB775899F8D644B /* FontWorkshopFile.swift in Sources */,
+				B709B442A8D5E19429EF59BA /* FontWorkshopLayout.swift in Sources */,
+				BE5E47A6C1F283D033E40327 /* FontWorkshopOutlines.swift in Sources */,
+				41B8CF8F4B8F55B7C279AFBD /* FontWorkshopPin.swift in Sources */,
+				8196ADC2D93032A1C8D46948 /* FontWorkshopRules.swift in Sources */,
+				2D1940295863E152973C7FE8 /* FontWorkshopStorage.swift in Sources */,
+				0C11967F600925A985F90890 /* ArabicWriter.swift in Sources */,
+				213C8C4581784268D1FA8B5E /* FontWorkshopWeb.swift in Sources */,
 				713C3F5BA267293B345C41BAAD51141F /* TashkeelEngine.swift in Sources */,
 				DBB15DCA7C45E204074C37EB76374073 /* KeyboardHost.swift in Sources */,
+				E672C5526F38D8FFD597990676374073 /* WriterLifecycleHost.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -591,6 +870,22 @@
 				1CE5B505C31ABD6F4DB2EB5C9345AAE4 /* KeyboardSurfaceLayout.swift in Sources */,
 				2AC43472D215A14E9E234F1F2962F557 /* KeyboardSurfaceView.swift in Sources */,
 				91115AFA75081E092281B849B46FAB89 /* EngineGlyph.swift in Sources */,
+				7F189904499F33DC91558298 /* ArabicAnalysis.swift in Sources */,
+				1B52EB98C97170E6B0FCD90D /* ArabicGrammar.swift in Sources */,
+				3FE94BC90E56243F6D6DA587 /* ArabicPause.swift in Sources */,
+				CCE21CA77E5B8F17009FF82B /* ArabicProviders.swift in Sources */,
+				15D350150E619F48F1F934FC /* ArabicSyntax.swift in Sources */,
+				F9E5F4EDA71840077F086AB1 /* ArabicSelection.swift in Sources */,
+				4C56B9E42E6C5D97E387143E /* ArabicNumbers.swift in Sources */,
+				4C42BBECC2B8EF0BEF4DA770 /* ArabicSentence.swift in Sources */,
+				83DC47571C92564454DC20E9 /* ArabicSenses.swift in Sources */,
+				B8595A40266227DCF0D54D15 /* ArabicInflection.swift in Sources */,
+				885CAA31D6DFA57A215B5CA8 /* ArabicConstruction.swift in Sources */,
+				3F6AEA598A8A543F07DE82D4 /* ArabicClause.swift in Sources */,
+				1367E8E24D363A9A2E339EB5 /* ArabicResponse.swift in Sources */,
+				93A749D0C47C280E9B61F8C2 /* ArabicWaw.swift in Sources */,
+				9D965C26B3AC3A0CFFB4EBEB /* ArabicScorer.swift in Sources */,
+				A98C748142B0A9092042C427 /* ArabicWitness.swift in Sources */,
 				D3AEC323061A55D07E6ABD68A3481092 /* TashkeelEngine.swift in Sources */,
 				003DBF850BEDB30A50B9BF07 /* KeyboardPadKeys.swift in Sources */,
 			);
@@ -610,9 +905,50 @@
 				60B4B9DA6E12DCEA7ADA744A711C0F95 /* KeyboardSurfaceLayout.swift in Sources */,
 				BF283CA655E16F23DDCB3903F979B67B /* KeyboardSurfaceView.swift in Sources */,
 				108E37FD3C5F10672E0CCBA7D6AB1820 /* EngineGlyph.swift in Sources */,
+				8F98BA867D7D03498EF4F404 /* ArabicAnalysis.swift in Sources */,
+				8AE639BDF18F5EAB60B3B10F /* ArabicGrammar.swift in Sources */,
+				1FA318AF9059132BA452C964 /* ArabicPause.swift in Sources */,
+				6C9A63FD11DF9369074380BD /* ArabicProsody.swift in Sources */,
+				3C001B3AAFBF65E52BEB7C41 /* ArabicProviders.swift in Sources */,
+				F11C5CDEDE722165BF32E5AE /* ArabicSyntax.swift in Sources */,
+				89154E23CE985BB3B3767423 /* ArabicSelection.swift in Sources */,
+				4F2A0315B884A184EC116AB3 /* ArabicNumbers.swift in Sources */,
+				55308696EEA85BC74D3D3ECD /* ArabicSentence.swift in Sources */,
+				6A56C9AAA23F3B44B051D214 /* ArabicSenses.swift in Sources */,
+				330593631CD0D8F58F0E771F /* ArabicInflection.swift in Sources */,
+				378D1588AEDB8B0089C20199 /* ArabicConstruction.swift in Sources */,
+				8DF45153AD2C886DBF9C23A9 /* ArabicClause.swift in Sources */,
+				21D7E4671C605ED359E37656 /* ArabicResponse.swift in Sources */,
+				C249EADB6D837F1FF3F0DE24 /* ArabicWaw.swift in Sources */,
+				CDA39E9540794547E8F0F370 /* ArabicScorer.swift in Sources */,
+				0416AE3556D62634F0DCF291 /* ArabicWitness.swift in Sources */,
+				5B451AA05168745EFB2652B9 /* ArabicVerseGrammar.swift in Sources */,
+				0751FF42D5C2548D1868A8B3 /* FontWorkshopCompiler.swift in Sources */,
+				52AE56E91BCB4D7438E7222A /* FontWorkshopFile.swift in Sources */,
+				4F4A3EC70F143B89073E0469 /* FontWorkshopLayout.swift in Sources */,
+				627ED39EC912F132E8F50BA1 /* FontWorkshopOutlines.swift in Sources */,
+				790C8AADCCA61328952C1D55 /* FontWorkshopPin.swift in Sources */,
+				27407621E7B61FD76D7846D5 /* FontWorkshopRules.swift in Sources */,
+				3F4D65198DBE81B8F5C54486 /* FontWorkshopStorage.swift in Sources */,
+				2CC226D2DDFDAD3A10D4F378 /* ArabicWriter.swift in Sources */,
+				32B189D6C7740378E246FF17 /* FontWorkshopWeb.swift in Sources */,
 				8DBCE473E473B35191BFEBB4EAF4C9DB /* TashkeelEngine.swift in Sources */,
 				E05DC200CDDF3867CBFE67B70932980D /* EngineGlyphTests.swift in Sources */,
 				102B39A09FDFF977283869D5DEE27A1C /* EngineLoaderTests.swift in Sources */,
+				AF4DE33BEAEC53A2707EB5A1 /* AnalysisTests.swift in Sources */,
+				6CE9A59E248CD1EACD363DC7 /* ArabicGrammarTests.swift in Sources */,
+				4C447410A3A566CF380F21A3 /* SyntaxTests.swift in Sources */,
+				6432331DE2F965371C4B7EC7 /* JudgmentTests.swift in Sources */,
+				44AAA61CC5134520A6EBED97 /* NumberGrammarTests.swift in Sources */,
+				AF8C64BE1AD36B9AD02F73AD /* SentenceTests.swift in Sources */,
+				5DBD76484EC4B192F0554C6E /* SenseTests.swift in Sources */,
+				AFC360CBE4AD926EF2FD3392 /* InflectionTests.swift in Sources */,
+				771DB120D7EFC574F1EEB0E1 /* ConstructionTests.swift in Sources */,
+				52CE4934AE1CAB09FC42033A /* ProsodyTests.swift in Sources */,
+				296189D1EC3EAC9610D9D50E /* ArabicScorerTests.swift in Sources */,
+				54CBDAED8EC89DC33AEAE7A2 /* WitnessTests.swift in Sources */,
+				6AC5FE565FB55E9D3BC997BD /* FontWorkshopTests.swift in Sources */,
+				EFCB9A27D2A7A0AB517325CF /* OfflinePerformanceTests.swift in Sources */,
 				8AE7FA840B31B47CE1E5918290FEC6DC /* EngineTests.swift in Sources */,
 				1CF7C8BCD6BC181032DEAF5C1AEF4D3D /* InputDirectionTests.swift in Sources */,
 				7E5D9BF06002AC7F020AD2DC612C1B55 /* InputSessionTests.swift in Sources */,
@@ -776,6 +1112,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -DACCELERATE_NEW_LAPACK";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -978,6 +1315,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -DACCELERATE_NEW_LAPACK";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";

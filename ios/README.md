@@ -4,6 +4,10 @@
 
 The development identifier is `binjamshid.TashkeelKitab`, with the extension under `.Keyboard`. The extension declares Arabic with [PrimaryLanguage](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/AppExtensionKeys.html). On the iOS 27.2 simulators a `com` prefix added a spurious language during activation, and an `ar` prefix caused a pre-existing Arabic language to disappear on removal. With the current identifier, the iPhone retained its original preferred languages through setup, typing and removal. Neither product writes language preferences.
 
+## Offline bundles
+
+The original TTF stays pinned as the fallback. The keyboard and app each contain a private copy of ArabicScorer.bin. Only the app contains the witness pack, numbered verse text and portable WorkshopRules.br. Regenerate rules with the pinned environment using `uv run scripts/export_workshop.py` and check determinism with `--check`. Verify the installed products with `uv run --no-project ios/Tools/verify_offline.py PATH_TO_SIMULATOR_APP`. Keep the iOS 17 minimum and Full Access disabled. Run AnalysisTests, ArabicGrammarTests, ArabicScorerTests, WitnessTests and FontWorkshopTests alongside affected input and layout selectors.
+
 ## Build and check
 
 Use Xcode with an installed iOS simulator. Run the commands below from the repository root. Choose a destination that exists on your Mac. Do not use a shared simulator while someone else is testing it.
@@ -59,8 +63,16 @@ The app links to the [privacy policy](https://binjamshid.com/tashkeel/privacy.ht
 
 The [software notice](Resources/LICENSE.txt) is identical to [the upstream licence](../LICENSE). The [font notice](Resources/OFL.txt) uses the font’s embedded copyright and reserved names, followed by the [official SIL OFL 1.1 text](https://openfontlicense.org/documents/OFL.txt). The template downloaded for this fork has SHA-256 `1d361a8f8e8ce6e68457dcd93fb56e162e6baa3bbb7e7573a290d44399f6b57e`. To regenerate the original icon, run `xcrun swift ios/Tools/RenderIcon.swift`.
 
-The editor processes up to 4,096 UTF-16 units without modifying the source. The keyboard limits selection review to 512 units with visible boundaries. Its pending input is capped at 48 base letters and 144 units, with at most three compatible marks per letter. Longer words continue as typed. A selection above 512 units is never vocalized. Larger direct edits require a matching selection fingerprint. When a selection exceeds the 16 KiB verification bound, shorten the selection in the host before editing. The keyboard never reads the clipboard. Only the containing app's explicit Copy action writes to it.
+The editor accepts up to 262,144 UTF-16 units. It preserves word offsets while processing bounded windows, and the original font shaper remains capped at 4,096 UTF-16 units per call. The keyboard limits selection review to 512 units with visible boundaries. Its pending input is capped at 48 base letters and 144 units, with at most three compatible marks per letter. Longer words continue as typed. A selection above 512 units is never vocalized. Larger direct edits require a matching selection fingerprint. When a selection exceeds the 16 KiB verification bound, shorten the selection in the host before editing. The keyboard never reads the clipboard. Only the containing app's explicit Copy action writes to it.
 
 ## Verification history
 
 See the [implementation and verification record](../docs/archive/plans/ios-keyboard-execution.md) for the tested revision, simulator coverage, reference accuracy and remaining device checks. The [archive index](../docs/archive/INDEX.md) links the original plan and both review records.
+
+### Editor loading and interrupted work
+
+The [writer](Shared/ArabicWriter.swift) loads the verified editor face or the pinned original, the scorer and the optional providers on its actor. The same reader supplies the Release editor timing workload. Corrupt optional weights leave the editor in its visible rules-only fallback. The [application regression](Tests/AnalysisTests.swift) compares each mode, word role, head, carrier, sign and uncertainty before and after releasing the reader. A second test constructs a temporary bundle with a damaged provider. No private weight is required in CI.
+
+On the iPhone and iPad simulators run the two writer lifecycle UI tests in Debug. Only the simulator Debug host accepts the extra launch flag. The tests deliberately insert 3,200 identical synthetic sentences into the normal UIKit editor, switch the SwiftUI language, layout direction, appearance and text size while analysis is in progress, stop work and background the app. Both verify the original bytes after activation. They resume the task, replace its source with a different sentence, verify that the new preview wins, and paste the explicit copy into the unmodified Kitab sample face. They then relaunch and check for an empty draft. These tests exercise the app environment. They do not change the simulator's language settings or establish VoiceOver coverage.
+
+The activation check includes waiting for accessibility and comparing all source bytes. A ten-second regression ceiling catches the previous delay of over twenty seconds. The result is distinct from first launch, cache warm-up and model inference.

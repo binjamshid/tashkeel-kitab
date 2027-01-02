@@ -1,0 +1,2 @@
+# Keep the exact Tanzil edition and its original licence notice across platforms.
+ios/Resources/tanzil-plain.txt -text whitespace=-blank-at-eol,-blank-at-eof

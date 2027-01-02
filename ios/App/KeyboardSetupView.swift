@@ -64,9 +64,35 @@ struct KeyboardSetupView: View {
                 Text("setup.privacy.text")
             }
 
+            Section("analysis.help") {
+                Text("analysis.help.body")
+                Text("analysis.help.source")
+                Link("Tanzil.net", destination: URL(string: "https://tanzil.net/")!)
+                    .accessibilityHint(Text("links.opensInBrowser"))
+            }
+
             Section("setup.credits.heading") {
                 Text("setup.credits.font")
                 Text("setup.credits.outlines")
+                NavigationLink("analysis.modelNotice") {
+                    LicenseNoticeView(title: "analysis.modelNotice", resource: "ArabicScorer-LICENSE")
+                }
+                if ArabicProviders.sentencePin != nil || ArabicProviders.keyboardPin != nil {
+                    Text("analysis.researchNotice")
+                    Text(verbatim: "github.com/qcri/advancing-arabic-diacritization")
+                        .font(.caption).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
+                }
+                if ArabicProviders.syntaxPin != nil {
+                    Text("analysis.syntaxNotice")
+                    Text(verbatim: "github.com/UniversalDependencies/UD_Arabic-PADT/tree/r2.17")
+                        .font(.caption).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
+                    NavigationLink("analysis.syntaxLicense") {
+                        LicenseNoticeView(title: "analysis.syntaxLicense", resource: "ArabicSyntax-LICENSE")
+                    }
+                }
+                NavigationLink("verse.credits") {
+                    LicenseNoticeView(title: "verse.credits", resource: "MASAQ-LICENSE")
+                }
                 NavigationLink("setup.license.code") {
                     LicenseNoticeView(title: "setup.license.code", resource: "LICENSE")
                 }

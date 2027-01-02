@@ -64,4 +64,81 @@ SEQUENCE_CASES = [
     ("جاء القاضي", "جَاءَ الْقَاضِي"),
     ("فهم الطالب المعاني", "فَهِمَ الطَّالِبُ الْمَعَانِيَ"),
     ("في هذه المعاني", "فِي هَٰذِهِ الْمَعَانِي"),
+    ("في مساجد", "فِي مَسَاجِدَ"),
+    ("في المساجد", "فِي الْمَسَاجِدِ"),
+    ("في مساجد المدينة", "فِي مَسَاجِدِ الْمَدِينَةِ"),
+    ("في مساجد كثيرة", "فِي مَسَاجِدَ كَثِيرَةٍ"),
+    ("في مساجدِ", "فِي مَسَاجِدِ"),
+    ("بمساجد", "بِمَسَاجِدَ"),
+    ("بمساجد المدينة", "بِمَسَاجِدِ الْمَدِينَةِ"),
+    ("في مدارس", "فِي مَدَارِسَ"),
+    ("في مدارس القرية", "فِي مَدَارِسِ الْقَرْيَةِ"),
+    ("إلى مكاتب", "إِلَى مَكَاتِبَ"),
+    ("إلى حدائق واسعة", "إِلَى حَدَائِقَ وَاسِعَةٍ"),
+    ("في مشاريع", "فِي مَشَارِيعَ"),
+    ("في شوارع", "فِي شَوَارِعَ"),
+    ("لم يكن الطالب غائبا", "لَمْ يَكُنِ الطَّالِبُ غَائِبًا"),
+    ("لم يكتب الذي حضر", "لَمْ يَكْتُبِ الَّذِي حَضَرَ"),
+    ("لم يكنْ الطالب غائبا", "لَمْ يَكُنْ الطَّالِبُ غَائِبًا"),
 ]
+
+# The editorial overlay is optional. Keep the original model's port checks
+# usable and run these separately against the enhanced TTF and WOFF2.
+SENSE_CASES = [
+    ("رفع الحارس العلم", "رَفَعَ الْحَارِسُ الْعَلَمَ"),
+    ("فرفع الطالب العلم", "فَرَفَعَ الطَّالِبُ الْعَلَمَ"),
+    ("أحرق الرجل العلم", "أَحْرَقَ الرَّجُلُ الْعَلَمَ"),
+    ("لوح بالعلم", "لَوَّحَ بِالْعَلَمِ"),
+    ("رفرف العلم", "رَفْرَفَ الْعَلَمُ"),
+    ("طلب الطالب العلم", "طَلَبَ الطَّالِبُ الْعِلْمَ"),
+    ("في طلب العلم", "فِي طَلَبِ الْعِلْمِ"),
+    ("أنشد الشاعر الشعر", "أَنْشَدَ الشَّاعِرُ الشِّعْرَ"),
+    ("قرأ الطالب الشعر", "قَرَأَ الطَّالِبُ الشِّعْرَ"),
+    ("مشطت الفتاة الشعر", "مَشَطَتِ الْفَتَاةُ الشَّعْرَ"),
+    ("جلس الملك", "جَلَسَ الْمَلِكُ"),
+    ("مقاليد الملك", "مَقَالِيدُ الْمُلْكِ"),
+    ("سدد التاجر الدين", "سَدَّدَ التَّاجِرُ الدَّيْنَ"),
+    ("أصول الدين", "أُصُولُ الدِّينِ"),
+    ("رفع الحارس العِلْمِ", "رَفَعَ الْحَارِسُ الْعِلْمِ"),
+    ("طلب الطالب العَلَمَ", "طَلَبَ الطَّالِبُ الْعَلَمَ"),
+    ("أنشد الشاعر الشَّعْرِ", "أَنْشَدَ الشَّاعِرُ الشَّعْرِ"),
+    ("سدد التاجر الدِّينُ", "سَدَّدَ التَّاجِرُ الدِّينُ"),
+    ("قضاء الدِّينِ", "قَضَاءُ الدِّينِ"),
+    ("أصول الدَّينِ", "أُصُولُ الدَّيْنِ"),
+    ("رفع الحارس العِلم", "رَفَعَ الْحَارِسُ الْعِلْمَ"),
+    ("طلب الطالب العَلم", "طَلَبَ الطَّالِبُ الْعَلَمَ"),
+]
+
+
+def check_senses(base_path, paths):
+    """Check a static face against its own marked original in both language modes."""
+    from check_font_port import shape, shaping_font
+    from fontTools.ttLib import TTFont
+
+    if not paths or not SENSE_CASES:
+        raise ValueError("No sense checks to run")
+    with TTFont(base_path) as base:
+        reference = shaping_font(base)
+    for path in paths:
+        with TTFont(path) as output:
+            candidate = shaping_font(output)
+        failures = []
+        for raw, full in SENSE_CASES:
+            for language in (None, "ar"):
+                expected = shape(reference, full, language)
+                if not expected or any(not g[0] for g in expected) or shape(candidate, raw, language) != expected:
+                    failures.append((raw, language or "default"))
+        if failures:
+            raise ValueError(f"{path}: {len(failures)} failed sense checks: {failures}")
+        print(f"{path}: {2 * len(SENSE_CASES)} sense checks passed")
+
+
+if __name__ == "__main__":
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=check_senses.__doc__)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("outputs", type=Path, nargs="+")
+    args = parser.parse_args()
+    check_senses(args.base, args.outputs)
